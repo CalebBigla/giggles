@@ -1,0 +1,384 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796161605856,
+      "tag": "0000_noop_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796161606856,
+      "tag": "0001_create_initial_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796161607856,
+      "tag": "0002_create_products_and_inventory",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796161608856,
+      "tag": "0003_create_customers_and_sales",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796161609856,
+      "tag": "0004_create_financial_workflows",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796161610856,
+      "tag": "0005_create_operations_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796161611856,
+      "tag": "0006_create_system_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796161612856,
+      "tag": "0007_enable_rls_and_policies",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796161613856,
+      "tag": "0008_create_business_logic_triggers",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796161614856,
+      "tag": "0009_reconcile_users_for_auth",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796161615856,
+      "tag": "0010_restructure_onboardings",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796161616856,
+      "tag": "0011_rls_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796161617856,
+      "tag": "0012_onboarding_rpcs_and_storage",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796161618856,
+      "tag": "0013_fix_rls_recursion",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796161619856,
+      "tag": "0014_fix_rls_helper_set_scope",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796161620856,
+      "tag": "0015_fix_save_onboarding_progress_ambiguity",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796161621856,
+      "tag": "0016_require_branch_for_onboarding",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796161622856,
+      "tag": "0017_secure_branch_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796161623856,
+      "tag": "0018_branch_select_tenant",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796161624856,
+      "tag": "0019_reconcile_core_table_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796161625856,
+      "tag": "0020_drop_flawed_rls_policies",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796161626856,
+      "tag": "0021_reconcile_remaining_rls_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796161627856,
+      "tag": "0022_rpc_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796161628856,
+      "tag": "0023_stock_rpcs",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796161629856,
+      "tag": "0024_finance_rpcs",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796161630856,
+      "tag": "0025_catalog_team_settings_rpcs",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796161631856,
+      "tag": "0026_fix_onboarding_rpc_ambiguity",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796161632856,
+      "tag": "0027_unique_company_email_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796161633856,
+      "tag": "0028_fix_onboarding_file_policies",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796161634856,
+      "tag": "0029_require_guarantor_before_submit",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796161635856,
+      "tag": "0030_onboarding_request_corrections",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796161636856,
+      "tag": "0031_refuse_registered_email_on_submit",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796161637856,
+      "tag": "0032_reject_deletes_onboarding",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796161638856,
+      "tag": "0033_restore_storekeeper_stock_request_read",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796161639856,
+      "tag": "0034_branch_targets",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796161640856,
+      "tag": "0035_customer_assignment",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796161641856,
+      "tag": "0036_sale_discounts_and_promo_goods",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796161642856,
+      "tag": "0037_sales_use_rep_stock_first",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796161643856,
+      "tag": "0038_login_attempt_limit",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796161644856,
+      "tag": "0039_owner_only_product_cost",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796161645856,
+      "tag": "0040_writes_only_through_rpcs",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796161646856,
+      "tag": "0041_approval_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796161647856,
+      "tag": "0042_rls_helpers_once_per_query",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796161648856,
+      "tag": "0043_owner_only_discounts_and_promos",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796161649856,
+      "tag": "0044_supervisor_reports",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796161650856,
+      "tag": "0045_indexes_and_manager_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796161651856,
+      "tag": "0046_stock_exchanges",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796161652856,
+      "tag": "0047_rep_accounts_issued_stock",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796161653856,
+      "tag": "0048_customer_orders",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796161654856,
+      "tag": "0049_order_void_and_storekeeper_cancel",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796161655856,
+      "tag": "0050_cash_by_manager_and_payment_void",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796161656856,
+      "tag": "0051_order_prices_and_promo_stock",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796161657856,
+      "tag": "0052_rep_payin_dates_and_remittance",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796161657857,
+      "tag": "0053_apply_restored_setup_retry",
+      "breakpoints": true
+    }
+  ]
+}

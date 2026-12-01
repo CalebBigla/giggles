@@ -1,7 +1,7 @@
 # Supabase Local Development Configuration
 # This file configures the local Supabase instance for development
 
-project_id = "salesflow-pro"
+project_id = "imhgrasahfpeenhzvkak"
 
 [api]
 # Port to use for the API URL.
