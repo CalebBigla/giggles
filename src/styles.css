@@ -1,0 +1,316 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design system definition.
+ *
+ * The @theme inline block maps CSS custom properties to Tailwind utility
+ * classes (e.g. --color-primary -> bg-primary, text-primary).
+ *
+ * The :root and .dark blocks define the actual color values using oklch.
+ * All colors MUST use oklch format.
+ *
+ * To add a new semantic color:
+ * 1. Add the variable to :root (light value) and .dark (dark value)
+ * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-brand-soft: var(--brand-soft);
+  --color-violet: var(--violet);
+  --color-violet-soft: var(--violet-soft);
+  --color-overlay: var(--overlay);
+  --color-chart: var(--chart);
+  --color-chart-target: var(--chart-target);
+  --color-avatar: var(--avatar);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--violet);
+  --color-info-soft: var(--violet-soft);
+
+  /* Typography: Inter, then the system UI font. */
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-light-copy: var(--font-sans);
+
+  /*
+   * Type scale. Use these instead of pixel sizes:
+   *   text-page     page title            22/30
+   *   text-section  card / section title  15/22
+   *   text-body     body copy             14/22  (same as text-sm)
+   *   text-label    form labels, nav      13/20
+   *   text-table    table cells           13/20
+   *   text-caption  helper text, meta     12/16  (same as text-xs)
+   *   text-metric   key figures           26/32
+   */
+  --text-page: 1.375rem;
+  --text-page--line-height: 1.875rem;
+  --text-page--font-weight: 600;
+  --text-page--letter-spacing: -0.018em;
+  --text-section: 0.9375rem;
+  --text-section--line-height: 1.375rem;
+  --text-section--font-weight: 600;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.375rem;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.25rem;
+  --text-table: 0.8125rem;
+  --text-table--line-height: 1.25rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-metric: 1.625rem;
+  --text-metric--line-height: 2rem;
+  --text-metric--font-weight: 600;
+  --text-metric--letter-spacing: -0.02em;
+
+  /* Spacing: Tailwind's 4px scale (p-1 = 4px … p-8 = 32px). Layout steps: */
+  --spacing-page: 1.5rem;    /* page padding, gap between page sections */
+  --spacing-card: 1.25rem;   /* padding inside cards */
+  --spacing-gutter: 1rem;    /* gap between cards in a grid */
+
+  /* Elevation */
+  --shadow-panel: 0 1px 2px color-mix(in oklab, var(--foreground) 5%, transparent);
+  --shadow-raised: 0 4px 12px color-mix(in oklab, var(--foreground) 7%, transparent), 0 1px 3px color-mix(in oklab, var(--foreground) 4%, transparent);
+  --shadow-overlay: 0 16px 40px color-mix(in oklab, var(--foreground) 14%, transparent), 0 2px 6px color-mix(in oklab, var(--foreground) 6%, transparent);
+}
+
+:root {
+  --radius: 0.5rem;
+  --background: oklch(0.984 0.002 255);
+  --foreground: oklch(0.21 0.025 262);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.025 262);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.025 262);
+  --primary: oklch(0.45 0.16 260);
+  --primary-foreground: oklch(0.985 0.003 248);
+  --secondary: oklch(0.955 0.012 260);
+  --secondary-foreground: oklch(0.25 0.04 262);
+  --muted: oklch(0.967 0.004 255);
+  --muted-foreground: oklch(0.5 0.02 258);
+  --accent: oklch(0.955 0.02 260);
+  --accent-foreground: oklch(0.3 0.08 260);
+  --destructive: oklch(0.577 0.215 27.3);
+  --destructive-foreground: oklch(0.985 0.003 248);
+  --border: oklch(0.925 0.004 255);
+  --input: oklch(0.895 0.006 255);
+  --ring: oklch(0.55 0.15 260);
+  --avatar: oklch(0.94 0.03 260);
+  --danger-soft: oklch(0.965 0.025 25);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.21 0.025 262);
+  --sidebar-primary: oklch(0.45 0.16 260);
+  --sidebar-primary-foreground: oklch(0.985 0.003 248);
+  --sidebar-accent: oklch(0.955 0.02 260);
+  --sidebar-accent-foreground: oklch(0.38 0.14 260);
+  --sidebar-border: oklch(0.922 0.006 255);
+  --sidebar-ring: oklch(0.6 0.13 260);
+  --success: oklch(0.52 0.13 155);
+  --success-soft: oklch(0.962 0.035 155);
+  --warning: oklch(0.56 0.14 55);
+  --warning-soft: oklch(0.968 0.035 75);
+  --brand-soft: oklch(0.955 0.025 260);
+  --violet: oklch(0.52 0.19 295);
+  --violet-soft: oklch(0.962 0.028 295);
+  --overlay: oklch(0.15 0.02 260 / 45%);
+  --chart: oklch(0.72 0.12 257);
+  --chart-target: oklch(0.62 0.025 255);
+}
+
+/* Dark: deep navy charcoal. Surfaces step up in lightness (page < sidebar < card
+   < popover); accents are brighter so they read on the dark background. */
+.dark {
+  --background: oklch(0.165 0.018 262);
+  --foreground: oklch(0.955 0.006 255);
+  --card: oklch(0.205 0.021 262);
+  --card-foreground: oklch(0.955 0.006 255);
+  --popover: oklch(0.225 0.022 262);
+  --popover-foreground: oklch(0.955 0.006 255);
+  --primary: oklch(0.64 0.165 259);
+  --primary-foreground: oklch(0.99 0.002 255);
+  --secondary: oklch(0.255 0.022 262);
+  --secondary-foreground: oklch(0.93 0.008 255);
+  --muted: oklch(0.245 0.02 262);
+  --muted-foreground: oklch(0.7 0.02 258);
+  --accent: oklch(0.27 0.035 260);
+  --accent-foreground: oklch(0.93 0.02 258);
+  --destructive: oklch(0.68 0.19 22);
+  --destructive-foreground: oklch(0.99 0.002 255);
+  --border: oklch(1 0 0 / 8%);
+  --input: oklch(1 0 0 / 13%);
+  --ring: oklch(0.66 0.15 259);
+  --chart-1: oklch(0.65 0.17 259);
+  --chart-2: oklch(0.72 0.14 162);
+  --chart-3: oklch(0.8 0.14 75);
+  --chart-4: oklch(0.7 0.17 300);
+  --chart-5: oklch(0.7 0.18 20);
+  --sidebar: oklch(0.185 0.02 262);
+  --sidebar-foreground: oklch(0.955 0.006 255);
+  --sidebar-primary: oklch(0.64 0.165 259);
+  --sidebar-primary-foreground: oklch(0.99 0.002 255);
+  --sidebar-accent: oklch(0.27 0.045 260);
+  --sidebar-accent-foreground: oklch(0.86 0.08 258);
+  --sidebar-border: oklch(1 0 0 / 7%);
+  --sidebar-ring: oklch(0.66 0.15 259);
+  --success: oklch(0.74 0.14 155);
+  --success-soft: oklch(0.29 0.05 155);
+  --warning: oklch(0.8 0.13 75);
+  --warning-soft: oklch(0.31 0.055 70);
+  --brand-soft: oklch(0.29 0.055 260);
+  --violet: oklch(0.76 0.14 295);
+  --violet-soft: oklch(0.29 0.055 295);
+  --overlay: oklch(0.08 0.015 262 / 70%);
+  --chart: oklch(0.68 0.13 257);
+  --chart-target: oklch(0.6 0.025 255);
+  --avatar: oklch(0.3 0.055 260);
+  --danger-soft: oklch(0.29 0.06 25);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+    letter-spacing: -0.006em;
+  }
+
+  h1, h2, h3, h4, h5, h6, strong, th {
+    font-family: var(--font-sans);
+    letter-spacing: -0.01em;
+  }
+
+  p, td, label, input, textarea, select {
+    font-weight: 400;
+  }
+
+  /* Figures line up in tables, totals and metric cards. */
+  td, .tabular-nums { font-variant-numeric: tabular-nums; }
+
+  /*
+   * Data tables: every page writes its own <table>; these rules give them one
+   * consistent look (readable header, row dividers, hover) without touching the
+   * pages. Header cells set their own size here so a tiny uppercase class on the
+   * header row no longer applies.
+   */
+  table thead th {
+    font-size: var(--text-caption);
+    line-height: var(--text-caption--line-height);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    text-transform: none;
+    color: var(--color-muted-foreground);
+    background-color: var(--color-muted);
+    white-space: nowrap;
+  }
+  table thead th button { text-transform: inherit; }
+  table tbody tr { transition: background-color 120ms ease; }
+  table tbody tr:hover { background-color: color-mix(in oklab, var(--color-muted) 60%, transparent); }
+
+  /* One visible keyboard focus style everywhere. */
+  :focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+  input:focus-visible, textarea:focus-visible, select:focus-visible, [role="combobox"]:focus-visible { outline: none; }
+
+  .dark .shadow-panel { box-shadow: 0 1px 0 oklch(1 0 0 / 3%) inset, 0 1px 2px oklch(0 0 0 / 30%); }
+  .dark .shadow-raised, .dark .hover\:shadow-raised:hover { box-shadow: 0 1px 0 oklch(1 0 0 / 4%) inset, 0 8px 24px oklch(0 0 0 / 40%); }
+
+  ::selection { background-color: color-mix(in oklab, var(--color-primary) 18%, transparent); }
+
+  * { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--color-foreground) 18%, transparent) transparent; }
+}
+
+@layer components {
+  .panel-title { @apply text-section font-semibold tracking-tight text-foreground; }
+  .metric-icon { @apply grid size-8 place-items-center rounded-lg; }
+  .metric-icon-success { @apply bg-success-soft text-success; }
+  .metric-icon-brand { @apply bg-brand-soft text-primary; }
+  .metric-icon-violet { @apply bg-violet-soft text-violet; }
+  .metric-icon-warning { @apply bg-warning-soft text-warning; }
+  /* Status pill: sentence case, readable size, a leading dot in the status colour. */
+  .status {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-transparent px-2 py-0.5 text-caption font-medium normal-case;
+  }
+  .status::before { content: ""; @apply size-1.5 shrink-0 rounded-full bg-current opacity-80; }
+  .status-success { @apply border-success/15 bg-success-soft text-success; }
+  .status-brand { @apply border-primary/15 bg-brand-soft text-primary; }
+  .status-violet { @apply border-violet/15 bg-violet-soft text-violet; }
+  .status-warning { @apply border-warning/20 bg-warning-soft text-warning; }
+  .status-danger { @apply border-destructive/15 bg-danger-soft text-destructive; }
+  .status-muted { @apply border-border bg-muted text-muted-foreground; }
+  /* Content fades in on navigation instead of popping. */
+  .page-enter { animation: page-enter 220ms ease-out both; }
+  @keyframes page-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .page-enter { animation: none; } }
+  /* Cards lift slightly under the pointer. */
+  .motion-lift { transition: translate 200ms ease-out, box-shadow 200ms ease-out; }
+  .motion-lift:hover { translate: 0 -2px; box-shadow: var(--shadow-raised); }
+  @media (prefers-reduced-motion: reduce) { .motion-lift, .motion-lift:hover { transition: none; translate: none; } }
+  .alert { @apply rounded-md border p-3; }
+  .alert-danger { @apply border-destructive/15 bg-destructive/5 text-destructive; }
+  .alert-warning { @apply border-warning/20 bg-warning-soft text-warning; }
+  .alert-neutral { @apply border-border bg-muted text-foreground; }
+  .inventory-bar-0 { @apply bg-success; }
+  .inventory-bar-1 { @apply bg-warning; }
+  .inventory-bar-2 { @apply bg-destructive; }
+  .font-light-copy { font-family: var(--font-light-copy); font-weight: 300; }
+}
