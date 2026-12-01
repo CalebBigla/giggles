@@ -30,7 +30,7 @@ export async function downloadImportTemplate(withCost = true) {
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Products");
   const out = XLSX.write(wb, { type: "array", bookType: "xlsx" });
-  download("friscontech-products-template.xlsx", new Blob([out], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+  download("giggles-products-template.xlsx", new Blob([out], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
 }
 
 export function ImportProductsDialog({ open, onOpenChange, db, scope }: { open: boolean; onOpenChange: (o: boolean) => void; db: Db; scope: AccessScope }) {

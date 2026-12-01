@@ -70,8 +70,7 @@ export async function buildOnboardingPdf(o: Onboarding): Promise<Blob> {
   };
 
   // Header
-  doc.setFont("helvetica", "bold").setFontSize(20).setTextColor(...BRAND).text("Friscon", M, y + 16);
-  doc.setTextColor(...ACCENT).text("tech", M + doc.getTextWidth("Friscon"), y + 16);
+  doc.setFont("helvetica", "bold").setFontSize(20).setTextColor(...BRAND).text("Giggles", M, y + 16);
   doc.setFontSize(13).setTextColor(20, 20, 20).text("Employee Data Form", M, y + 38);
   doc.setFont("helvetica", "normal").setFontSize(9).setTextColor(...MUTED)
     .text([o.employeeId, o.jobTitle, o.department].filter(Boolean).join(" · "), M, y + 54);

@@ -172,7 +172,7 @@ export function TeamMemberDialog({
           </div>
           <div>
             <Label htmlFor="t-email" className="text-xs">Email *</Label>
-            <Input id="t-email" type="email" value={form.email} disabled={!!member} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1.5 h-9" placeholder="name@friscontech.ng" aria-invalid={!!errors.email} />
+            <Input id="t-email" type="email" value={form.email} disabled={!!member} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1.5 h-9" placeholder="name@giggles.ng" aria-invalid={!!errors.email} />
             <FieldError message={errors.email} />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">

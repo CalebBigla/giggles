@@ -1,7 +1,7 @@
 import type { Onboarding } from "@/data/onboarding";
 import type { OwnerRemittance } from "./remittances";
 /**
- * Domain types for Friscon Tech LTD. Data is read from Supabase; see src/hooks/.
+ * Domain types for Giggles. Data is read from Supabase; see src/hooks/.
  * Records mirror future PostgreSQL tables: every relationship is expressed through IDs.
  * Derived values (revenue, staff counts, performance) are NEVER stored here —
  * they are computed in src/lib/calculations.ts.
