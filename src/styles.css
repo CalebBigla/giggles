@@ -75,9 +75,9 @@
   --color-info-soft: var(--violet-soft);
 
   /* Typography: Inter, then the system UI font. */
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Nunito", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-light-copy: var(--font-sans);
-  --font-display: "Bricolage Grotesque", var(--font-sans);
+  --font-display: "Nunito", var(--font-sans);
 
   /*
    * Type scale. Use these instead of pixel sizes:
@@ -115,32 +115,32 @@
   --spacing-gutter: 1rem;    /* gap between cards in a grid */
 
   /* Elevation */
-  --shadow-panel: 0 1px 2px color-mix(in oklab, var(--foreground) 5%, transparent);
-  --shadow-raised: 0 4px 12px color-mix(in oklab, var(--foreground) 7%, transparent), 0 1px 3px color-mix(in oklab, var(--foreground) 4%, transparent);
+  --shadow-panel: 0 2px 10px -2px color-mix(in oklab, oklch(0.5 0.08 40) 10%, transparent), 0 1px 2px color-mix(in oklab, var(--foreground) 4%, transparent);
+  --shadow-raised: 0 12px 28px -8px color-mix(in oklab, oklch(0.55 0.12 35) 20%, transparent), 0 2px 6px color-mix(in oklab, var(--foreground) 5%, transparent);
   --shadow-overlay: 0 16px 40px color-mix(in oklab, var(--foreground) 14%, transparent), 0 2px 6px color-mix(in oklab, var(--foreground) 6%, transparent);
 }
 
 :root {
   --radius: 0.875rem;
-  --background: oklch(0.975 0.008 140);
-  --foreground: oklch(0.2 0.03 160);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.03 160);
+  --background: oklch(0.2 0.015 45);
+  --foreground: oklch(0.96 0.01 85);
+  --card: oklch(0.24 0.018 45);
+  --card-foreground: oklch(0.96 0.01 85);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.2 0.03 160);
-  --primary: oklch(0.52 0.15 150);
-  --primary-foreground: oklch(0.985 0.003 248);
-  --secondary: oklch(0.95 0.025 145);
-  --secondary-foreground: oklch(0.27 0.06 155);
-  --muted: oklch(0.955 0.01 140);
-  --muted-foreground: oklch(0.5 0.025 155);
-  --accent: oklch(0.95 0.04 25);
-  --accent-foreground: oklch(0.45 0.18 25);
+  --primary: oklch(0.72 0.15 35);
+  --primary-foreground: oklch(0.2 0.03 40);
+  --secondary: oklch(0.32 0.05 178);
+  --secondary-foreground: oklch(0.92 0.04 175);
+  --muted: oklch(0.28 0.015 45);
+  --muted-foreground: oklch(0.74 0.02 70);
+  --accent: oklch(0.35 0.07 90);
+  --accent-foreground: oklch(0.94 0.08 95);
   --destructive: oklch(0.58 0.22 25);
   --destructive-foreground: oklch(0.985 0.003 248);
   --border: oklch(0.91 0.012 145);
   --input: oklch(0.88 0.015 145);
-  --ring: oklch(0.55 0.15 150);
+  --ring: oklch(0.72 0.15 35);
   --avatar: oklch(0.93 0.05 150);
   --danger-soft: oklch(0.965 0.025 25);
   --chart-1: oklch(0.55 0.15 150);
@@ -148,12 +148,12 @@
   --chart-3: oklch(0.75 0.15 85);
   --chart-4: oklch(0.45 0.08 200);
   --chart-5: oklch(0.7 0.12 150);
-  --sidebar: oklch(0.25 0.055 158);
-  --sidebar-foreground: oklch(0.96 0.015 150);
-  --sidebar-primary: oklch(0.72 0.17 148);
-  --sidebar-primary-foreground: oklch(0.2 0.05 158);
-  --sidebar-accent: oklch(0.33 0.07 156);
-  --sidebar-accent-foreground: oklch(0.98 0.01 150);
+  --sidebar: oklch(0.24 0.018 45);
+  --sidebar-foreground: oklch(0.96 0.01 85);
+  --sidebar-primary: oklch(0.72 0.15 35);
+  --sidebar-primary-foreground: oklch(0.2 0.03 40);
+  --sidebar-accent: oklch(0.3 0.04 40);
+  --sidebar-accent-foreground: oklch(0.95 0.04 40);
   --sidebar-border: oklch(1 0 0 / 9%);
   --sidebar-ring: oklch(0.72 0.17 148);
   --success: oklch(0.52 0.13 155);

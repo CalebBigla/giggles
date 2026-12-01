@@ -1,4 +1,5 @@
 import { ExpiringSoonPanel } from "@/components/expiry/expiry-widgets";
+import { StorekeeperToday } from "@/components/dashboards/today-hero";
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle, ArrowRight, ClipboardList, Layers, Package, PackageX } from "lucide-react";
 
@@ -28,8 +29,8 @@ export function StorekeeperDashboard() {
   const branchName = db.branches.find((b) => b.id === scope.user.branchId)?.name;
 
   return (
-    <AppShell title="Stock control" subtitle={branchName ? `Operational branch: ${branchName}` : undefined}>
-      <div className="mb-5"><h1 className="text-xl font-bold">Stock situation</h1><p className="mt-1 text-xs text-muted-foreground">What needs your attention right now.</p></div>
+    <AppShell title="Today" subtitle={branchName ? `Operational branch: ${branchName}` : undefined}>
+      <StorekeeperToday db={db} scope={scope} />
 
       <DataGate isLoading={isLoading || loadingOrders} error={error ?? ordersError}>
       <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">

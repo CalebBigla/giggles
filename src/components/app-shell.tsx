@@ -15,8 +15,6 @@ import {
   LogOut,
   MoreHorizontal,
   Package,
-  PanelLeftClose,
-  PanelLeftOpen,
   Receipt,
   Settings,
   ShoppingCart,
@@ -34,7 +32,6 @@ import { useTheme, type ThemeChoice } from "@/lib/theme";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,7 +40,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/contexts/auth-context";
-import { useBranches } from "@/hooks/use-branches";
 import { isEnabled, type Feature } from "@/lib/features";
 import { useTenant } from "@/hooks/use-tenant";
 import * as auth from "@/services/auth";
@@ -132,29 +128,39 @@ type NavItem = {
 };
 type NavSection = { title: string; items: NavItem[] };
 const managementSections: NavSection[] = [
-  { title: "Overview", items: [{ label: "Dashboard", icon: LayoutDashboard, to: "/" }] },
+  { title: "Today", items: [{ label: "Today", icon: LayoutDashboard, to: "/" }] },
   {
-    title: "Operations",
+    title: "Sales",
     items: [
-      { label: "Branches", icon: Store, to: "/branches", needsBranches: true, feature: "multiBranch" },
       { label: "Sales", icon: ShoppingCart, to: "/sales", needsSales: true },
-      { label: "Payment", icon: Wallet, to: "/payment" },
+      { label: "Orders", icon: ClipboardList, to: "/orders" },
       { label: "Customers", icon: Contact, to: "/customers", managerOnly: true },
       { label: "Visits", icon: MapPin, to: "/visits", managerOnly: true },
-      { label: "Expenses", icon: Receipt, to: "/expenses", managerOnly: true },
-      { label: "Manager Remittance", icon: Landmark, to: "/remittance", managerOnly: true },
-      { label: "Manager Remittance Approvals", icon: Landmark, to: "/remittance", ownerOnly: true },
-      { label: "Inventory", icon: Boxes, to: "/inventory" },
-      { label: "Orders", icon: ClipboardList, to: "/orders" },
       { label: "Exchanges", icon: ArrowLeftRight, to: "/exchanges", feature: "exchanges" },
-      { label: "Products", icon: Package, to: "/products" },
       { label: "Targets", icon: Target, to: "/targets", ownerOnly: true },
-      { label: "Reports", icon: BarChart3, to: "/reports" },
-      { label: "Approvals", icon: BadgeCheck, to: "/approvals" },
     ],
   },
   {
-    title: "Administration",
+    title: "Stock",
+    items: [
+      { label: "Inventory", icon: Boxes, to: "/inventory" },
+      { label: "Products", icon: Package, to: "/products" },
+      { label: "Branches", icon: Store, to: "/branches", needsBranches: true, feature: "multiBranch" },
+    ],
+  },
+  {
+    title: "Money",
+    items: [
+      { label: "Payments", icon: Wallet, to: "/payment" },
+      { label: "Expenses", icon: Receipt, to: "/expenses", managerOnly: true },
+      { label: "Remit to Owner", icon: Landmark, to: "/remittance", managerOnly: true },
+      { label: "Manager Remittance Approvals", icon: Landmark, to: "/remittance", ownerOnly: true },
+    ],
+  },
+  { title: "Approvals", items: [{ label: "Approvals", icon: BadgeCheck, to: "/approvals" }] },
+  { title: "Reports", items: [{ label: "Reports", icon: BarChart3, to: "/reports" }] },
+  {
+    title: "Admin",
     items: [
       { label: "Team", icon: Users, to: "/team" },
       { label: "Audit Log", icon: ClipboardCheck, to: "/audit-log" },
@@ -163,37 +169,47 @@ const managementSections: NavSection[] = [
   },
 ];
 const ownerSections: NavSection[] = [
-  { title: "Overview", items: [{ label: "Dashboard", icon: LayoutDashboard, to: "/" }] },
+  { title: "Today", items: [{ label: "Today", icon: LayoutDashboard, to: "/" }] },
   {
-    title: "Operations",
+    title: "Sales",
     items: [
-      { label: "Branches", icon: Store, to: "/branches", feature: "multiBranch" },
       { label: "Sales", icon: ShoppingCart, to: "/sales" },
-      { label: "Remittance", icon: Landmark, to: "/owner/remittance" },
-      { label: "Inventory", icon: Boxes, to: "/inventory" },
-      { label: "Products", icon: Package, to: "/products" },
-      { label: "Targets", icon: Target, to: "/targets" },
-      { label: "Team", icon: Users, to: "/team" },
-      { label: "Reports", icon: BarChart3, to: "/reports" },
-      { label: "Payment", icon: Wallet, to: "/payment" },
-      { label: "Manager Remittances", icon: Landmark, to: "/manager-remittances" },
+      { label: "Orders", icon: ClipboardList, to: "/orders" },
       { label: "Customers", icon: Contact, to: "/customers" },
       { label: "Visits", icon: MapPin, to: "/visits" },
-      { label: "Orders", icon: ClipboardList, to: "/orders" },
       { label: "Exchanges", icon: ArrowLeftRight, to: "/exchanges", feature: "exchanges" },
-      { label: "Expenses", icon: Receipt, to: "/expenses" },
+      { label: "Targets", icon: Target, to: "/targets" },
     ],
   },
   {
-    title: "Settings",
+    title: "Stock",
     items: [
+      { label: "Inventory", icon: Boxes, to: "/inventory" },
+      { label: "Products", icon: Package, to: "/products" },
+      { label: "Branches", icon: Store, to: "/branches", feature: "multiBranch" },
+    ],
+  },
+  {
+    title: "Money",
+    items: [
+      { label: "Payments", icon: Wallet, to: "/payment" },
+      { label: "Manager Remittances", icon: Landmark, to: "/manager-remittances" },
+      { label: "Remittance", icon: Landmark, to: "/owner/remittance" },
+      { label: "Expenses", icon: Receipt, to: "/expenses" },
+    ],
+  },
+  { title: "Reports", items: [{ label: "Reports", icon: BarChart3, to: "/reports" }] },
+  {
+    title: "Admin",
+    items: [
+      { label: "Team", icon: Users, to: "/team" },
       { label: "Audit Log", icon: ClipboardCheck, to: "/audit-log" },
       { label: "Settings", icon: Settings, to: "/settings" },
     ],
   },
 ];
 const repSections: NavSection[] = [
-  { title: "Overview", items: [{ label: "Dashboard", icon: LayoutDashboard, to: "/" }] },
+  { title: "Today", items: [{ label: "Today", icon: LayoutDashboard, to: "/" }] },
   {
     title: "Sales",
     items: [
@@ -222,19 +238,19 @@ const supervisorSections: NavSection[] = [
 const supervisorPaths = new Set(["/", "/settings"]);
 
 const storekeeperSections: NavSection[] = [
-  { title: "Overview", items: [{ label: "Dashboard", icon: LayoutDashboard, to: "/" }] },
+  { title: "Today", items: [{ label: "Today", icon: LayoutDashboard, to: "/" }] },
   {
-    title: "Inventory",
+    title: "Stock",
     items: [
       { label: "Inventory", icon: Boxes, to: "/inventory" },
       { label: "Products", icon: Package, to: "/products" },
       { label: "Stock Movements", icon: ArrowLeftRight, to: "/stock-movements" },
-      { label: "Customers", icon: Contact, to: "/customers" },
     ],
   },
   {
-    title: "Operations",
+    title: "Sales",
     items: [
+      { label: "Customers", icon: Contact, to: "/customers" },
       { label: "Order Fulfilment", icon: ClipboardList, to: "/orders" },
       { label: "Exchanges", icon: ArrowLeftRight, to: "/exchanges", feature: "exchanges" },
       { label: "My Approvals", icon: BadgeCheck, to: "/approvals" },
@@ -283,7 +299,6 @@ const sectionsFor = (role: string) =>
  * AppShell, so without this each navigation would start expanded and then
  * collapse, which looks like the page reloading.
  */
-let sidebarCollapsedPreference: boolean | null = null;
 
 /**
  * Pages render only once the sign-in and profile are loaded. Until then the
@@ -333,36 +348,13 @@ export function AppShell({
   // Screens update on their own when others change things (no manual refresh).
   useLiveUpdates();
   const [moreOpen, setMoreOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(sidebarCollapsedPreference ?? false);
-  const [sidebarPreferenceReady, setSidebarPreferenceReady] = useState(sidebarCollapsedPreference !== null);
-  useEffect(() => {
-    if (sidebarCollapsedPreference !== null) return;
-    try {
-      sidebarCollapsedPreference = window.localStorage.getItem("friscontech-sidebar-collapsed") === "true";
-    } catch {
-      sidebarCollapsedPreference = false;
-    }
-    setSidebarCollapsed(sidebarCollapsedPreference);
-    setSidebarPreferenceReady(true);
-  }, []);
-  useEffect(() => {
-    if (!sidebarPreferenceReady) return;
-    sidebarCollapsedPreference = sidebarCollapsed;
-    try {
-      window.localStorage.setItem("friscontech-sidebar-collapsed", String(sidebarCollapsed));
-    } catch {
-      // The sidebar remains usable if local storage is unavailable.
-    }
-  }, [sidebarCollapsed, sidebarPreferenceReady]);
   const session = useSessionReady();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { user: authUser } = useAuth();
   const legacyUserId = useCurrentUserId();
   const userId = authUser?.id ?? legacyUserId;
   const scope = getScopeForUser(authUser ?? null, userId);
-  const { data: branches = [] } = useBranches();
   const { data: tenant } = useTenant();
-  const branch = branches.find((b) => b.id === scope.user.branchId);
   const { data: photos = {} } = useMemberPhotos(!!authUser);
 
   if (!session.ready) return session.gate;
@@ -373,84 +365,39 @@ export function AppShell({
   const moreSections = sections
     .map((section) => ({ ...section, items: section.items.filter((i) => !i.to || !tabPaths.has(i.to)) }))
     .filter((section) => section.items.length > 0);
-  // The sidebar section holding this page, shown above the title on wide screens.
-  const sectionTitle = sections.find((section) =>
-    section.items.some((i) => i.to && (i.to === "/" ? pathname === "/" : pathname.startsWith(i.to))),
-  )?.title;
-  // Tablets always get the narrow rail; desktops follow the saved preference.
-  const collapsedLg = sidebarCollapsed;
-
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* Sidebar: tablet (rail) and desktop. Phones use the bottom bar. */}
-      <aside
-        aria-label="Main navigation"
-        className={`fixed inset-y-0 left-0 z-40 hidden w-16 flex-col bg-sidebar text-sidebar-foreground md:flex ${collapsedLg ? "" : "lg:w-60"}`}
-      >
-        <div className={`flex h-16 shrink-0 items-center gap-2.5 px-4 ${collapsedLg ? "justify-center px-0" : "justify-center lg:justify-start"}`}>
-          <BrandMark />
-          <div className={`min-w-0 ${collapsedLg ? "hidden" : "hidden lg:block"}`}>
-            <p className="truncate font-[family-name:var(--font-display)] text-lg font-bold leading-tight">{BRAND_NAME}</p>
-            <p className="truncate text-caption text-sidebar-foreground/60">{tenant?.name ?? `${roleLabel[scope.user.role]} console`}</p>
-          </div>
-        </div>
-        <TooltipProvider delayDuration={200}>
-          <nav className="flex-1 overflow-y-auto px-2.5 py-3">
+      {/* Top bar: brand, grouped menus (tablet and desktop), then theme, notifications and account. */}
+      <header className="sticky top-0 z-30 border-b border-border/70 bg-card/85 backdrop-blur-md">
+        <div className="mx-auto flex h-16 w-full max-w-[1400px] items-center gap-3 px-4 sm:px-6 lg:px-8">
+          <Link to="/" className="flex shrink-0 items-center gap-2.5 rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+            <BrandMark />
+            <span className="hidden font-[family-name:var(--font-display)] text-lg font-extrabold tracking-tight sm:inline">
+              Giggles<span className="ml-1 rounded-full bg-accent px-1.5 py-0.5 align-middle text-[0.65rem] font-extrabold text-accent-foreground">ERP</span>
+            </span>
+          </Link>
+          <nav aria-label="Main navigation" className="hidden min-w-0 flex-1 items-center gap-1 md:flex">
             {sections.map((section) => (
-              <div key={section.title} className="mb-4 last:mb-0">
-                <p className={`px-2.5 pb-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/45 ${collapsedLg ? "sr-only" : "sr-only lg:not-sr-only lg:block"}`}>
-                  {section.title}
-                </p>
-                <ul className="space-y-0.5">
-                  {section.items.map((item) => (
-                    <li key={item.label}>
-                      <SidebarLink item={item} collapsed={collapsedLg} />
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <TopNavGroup key={section.title} section={section} pathname={pathname} />
             ))}
           </nav>
-        </TooltipProvider>
-        <div className="hidden border-t border-sidebar-border p-2.5 lg:block">
-          <Button
-            variant="ghost"
-            size="sm"
-            className={`w-full text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground ${collapsedLg ? "justify-center px-0" : "justify-start"}`}
-            onClick={() => setSidebarCollapsed((value) => !value)}
-            aria-label={collapsedLg ? "Expand sidebar" : "Collapse sidebar"}
-            title={collapsedLg ? "Expand sidebar" : "Collapse sidebar"}
-          >
-            {collapsedLg ? <PanelLeftOpen /> : <PanelLeftClose />}
-            {!collapsedLg && "Collapse"}
-          </Button>
-        </div>
-      </aside>
-
-      <div className={`md:pl-16 ${collapsedLg ? "" : "lg:pl-60"}`}>
-        {/* Top bar: where you are on the left; theme, notifications and your account on the right. */}
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-border/60 bg-background/75 px-4 backdrop-blur-md sm:px-6 lg:px-8">
-          <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            <span className="md:hidden"><BrandMark /></span>
-            <p className="min-w-0 truncate text-label text-muted-foreground">
-              <span className="md:hidden">{tenant?.name ?? BRAND_NAME}</span>
-              <span className="hidden md:inline">
-                {sectionTitle && sectionTitle !== title ? <>{sectionTitle}<span className="mx-1.5 text-border">/</span></> : null}
-                <span className="font-semibold text-foreground">{title}</span>
-              </span>
-            </p>
+          <p className="min-w-0 flex-1 truncate text-label font-bold md:hidden">{title}</p>
+          <div className="flex shrink-0 items-center gap-1">
+            <ThemeToggle />
+            <NotificationBell />
+            <AccountMenu
+              name={scope.user.name ?? "—"}
+              email={scope.user.email ?? ""}
+              detail={`${roleLabel[scope.user.role]}${tenant?.name ? ` · ${tenant.name}` : ""}`}
+              photo={photos[userId]}
+              onSignOut={() => auth.signOut(userId)}
+            />
           </div>
-          <ThemeToggle />
-          <NotificationBell />
-          <AccountMenu
-            name={scope.user.name ?? "—"}
-            email={scope.user.email ?? ""}
-            detail={`${roleLabel[scope.user.role]}${branch?.name ? ` · ${branch.name}` : tenant?.name ? ` · ${tenant.name}` : ""}`}
-            photo={photos[userId]}
-            onSignOut={() => auth.signOut(userId)}
-          />
-        </header>
-        <main key={pathname} className={`mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8 ${tabs.length ? "pb-28 md:pb-8" : ""}`}>
+        </div>
+      </header>
+
+      <div>
+        <main key={pathname} className={`mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8 ${tabs.length ? "pb-32 md:pb-8" : ""}`}>
           {scope.user.role === "supervisor" && !isEnabled("supervisor") ? (
             <RestrictedNotice message="Your role is not used in Giggles ERP. Ask the Owner to change it." />
           ) : scope.user.role === "supervisor" && !supervisorPaths.has(pathname) ? (
@@ -468,7 +415,7 @@ export function AppShell({
       {tabs.length > 0 && (
         <nav
           aria-label="Quick navigation"
-          className="fixed inset-x-0 bottom-0 z-30 grid border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+          className="fixed inset-x-3 bottom-3 z-30 grid rounded-3xl border border-border bg-card/95 p-1.5 pb-[calc(env(safe-area-inset-bottom)+0.375rem)] shadow-raised backdrop-blur md:hidden"
           style={{ gridTemplateColumns: `repeat(${tabs.length + (moreSections.length ? 1 : 0)}, minmax(0, 1fr))` }}
         >
           {tabs.map(({ label, icon: Icon, to }) => (
@@ -476,10 +423,10 @@ export function AppShell({
               key={to}
               to={to}
               activeOptions={{ exact: to === "/" }}
-              className="relative flex min-h-14 flex-col items-center justify-center gap-1 text-caption font-medium text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-              activeProps={{ className: "!text-primary before:absolute before:inset-x-6 before:top-0 before:h-0.5 before:rounded-b-full before:bg-primary", "aria-current": "page" }}
+              className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl text-caption font-bold text-muted-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              activeProps={{ className: "!bg-primary !text-primary-foreground", "aria-current": "page" }}
             >
-              <Icon className="size-5" />
+              <Icon className="size-6" />
               {label}
             </Link>
           ))}
@@ -488,7 +435,7 @@ export function AppShell({
               type="button"
               onClick={() => setMoreOpen(true)}
               aria-haspopup="dialog"
-              className="flex min-h-14 flex-col items-center justify-center gap-1 text-caption font-medium text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl text-caption font-bold text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             >
               <MoreHorizontal className="size-5" />
               More
@@ -533,43 +480,45 @@ export function AppShell({
 
 function BrandMark() {
   return (
-    <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm ring-2 ring-destructive/70 ring-offset-2 ring-offset-sidebar">
-      <span className="font-[family-name:var(--font-display)] text-base font-bold leading-none">G</span>
+    <span className="relative grid size-9 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-raised">
+      <span className="font-[family-name:var(--font-display)] text-lg font-black leading-none">g</span>
+      <span aria-hidden className="absolute -right-1 -top-1 size-3.5 rounded-full border-2 border-card bg-accent" />
+      <span aria-hidden className="absolute -bottom-0.5 -left-0.5 size-2.5 rounded-full border-2 border-card bg-secondary" />
     </span>
   );
 }
 
-function SidebarLink({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
-  const { label, icon: Icon, to } = item;
-  if (!to) {
-    return (
-      <button
-        type="button"
-        onClick={() => toast(`${label} is coming in the next phase`)}
-        className="flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-label font-medium text-sidebar-foreground/70 hover:bg-sidebar-accent"
-      >
-        <Icon className="size-4 shrink-0" />
-        <span className={collapsed ? "sr-only" : "sr-only lg:not-sr-only"}>{label}</span>
-      </button>
-    );
+const isActive = (to: string, pathname: string) => (to === "/" ? pathname === "/" : pathname.startsWith(to));
+
+/** One top-bar group: a plain link when it has one item, otherwise a menu. */
+function TopNavGroup({ section, pathname }: { section: NavSection; pathname: string }) {
+  const items = section.items.filter((i) => i.to);
+  const active = items.some((i) => isActive(i.to!, pathname));
+  const base = "flex h-10 items-center gap-1.5 rounded-full px-3.5 text-label font-bold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+  const tone = active ? "bg-primary text-primary-foreground shadow-panel" : "text-muted-foreground hover:bg-muted hover:text-foreground";
+  if (items.length === 1) {
+    const only = items[0]!;
+    return <Link to={only.to!} activeOptions={{ exact: only.to === "/" }} className={`${base} ${tone}`}>{only.to === "/" ? "Today" : only.label}</Link>;
   }
-  const link = (
-    <Link
-      to={to}
-      activeOptions={{ exact: to === "/" }}
-      className={`relative flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-label font-medium text-sidebar-foreground/70 transition-all duration-200 hover:translate-x-0.5 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring ${collapsed ? "justify-center px-0" : "justify-center px-0 lg:justify-start lg:px-2.5"}`}
-      activeProps={{ className: "!bg-sidebar-accent !text-sidebar-accent-foreground before:absolute before:inset-y-2 before:-left-2.5 before:w-1 before:rounded-r-full before:bg-destructive", "aria-current": "page" }}
-    >
-      <Icon className="size-4 shrink-0" />
-      <span className={collapsed ? "sr-only" : "sr-only lg:not-sr-only lg:truncate"}>{label}</span>
-    </Link>
-  );
-  // Icon-only rail: the name shows on hover and focus.
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>{link}</TooltipTrigger>
-      <TooltipContent side="right" className={collapsed ? "" : "lg:hidden"}>{label}</TooltipContent>
-    </Tooltip>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button type="button" className={`${base} ${tone}`}>
+          {section.title}
+          <ChevronDown className="size-3.5" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-60 rounded-2xl p-2">
+        {items.map(({ label, icon: Icon, to }) => (
+          <DropdownMenuItem key={label} asChild className="rounded-xl py-2.5">
+            <Link to={to!} activeOptions={{ exact: to === "/" }} activeProps={{ className: "!bg-secondary !text-secondary-foreground font-bold" }}>
+              <Icon className="size-4" />
+              {label}
+            </Link>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

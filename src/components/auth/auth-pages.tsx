@@ -29,7 +29,7 @@ import { BRAND_NAME } from "@/lib/brand";
 // ─────────────────────────── Layout ───────────────────────────
 
 const highlights: { icon: LucideIcon; title: string; detail: string }[] = [
-  { icon: Boxes, title: "Live stock", detail: "One count, every branch." },
+  { icon: Boxes, title: "Live stock", detail: "Diapers and wipes, counted live." },
   { icon: TrendingUp, title: "Real-time sales", detail: "Progress as it happens." },
   { icon: ShieldCheck, title: "Role-based access", detail: "Each role sees what it needs." },
 ];
@@ -260,7 +260,7 @@ export function LoginPage() {
     <AuthFrame
       title={setup ? "Create the Owner account" : "Welcome back"}
       subtitle={setup ? "The first account becomes the Owner." : undefined}
-      footer={!setup && <>New to the team? Ask the Owner for an onboarding link.</>}
+      footer={!setup && <>New to the team? Ask your manager for an invite.</>}
     >
       <form onSubmit={submit} className="space-y-5">
         {setup && (
