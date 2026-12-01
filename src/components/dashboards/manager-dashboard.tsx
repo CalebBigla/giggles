@@ -1,5 +1,4 @@
 import { ExpiringSoonPanel } from "@/components/expiry/expiry-widgets";
-import { ManagerToday } from "@/components/dashboards/today-hero";
 import { Link } from "@tanstack/react-router";
 import { BadgeCheck, Boxes, CircleDollarSign, ClipboardList, Wallet } from "lucide-react";
 
@@ -60,10 +59,15 @@ function ManagerDashboardContent() {
 
   return (
     <AppShell
-      title="Today"
+      title={`${branch.name} dashboard`}
       subtitle="Branch revenue, collections and items needing your attention"
     >
-      <ManagerToday db={db} scope={scope} />
+      <div className="mb-5">
+        <h1 className="text-xl font-bold">Good morning, {(scope.user.name ?? "").split(" ")[0]}</h1>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {branch.name} · {branch.location}
+        </p>
+      </div>
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
           icon={CircleDollarSign}

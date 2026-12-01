@@ -1,5 +1,4 @@
 import { ExpiringSoonPanel } from "@/components/expiry/expiry-widgets";
-import { OwnerToday } from "@/components/dashboards/today-hero";
 import { isEnabled } from "@/lib/features";
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -146,7 +145,7 @@ function OwnerDashboardContent() {
 
   return (
     <AppShell
-      title="Today"
+      title="Dashboard"
       subtitle={`${greeting}, ${(scope.user.name ?? "").split(" ")[0]} · Week ${isoWeek(today)}`}
       actions={
         <Button
@@ -162,7 +161,6 @@ function OwnerDashboardContent() {
         </Button>
       }
     >
-      <OwnerToday db={db} scope={scope} />
       <FilterBar>
         <PeriodFilter today={today} value={period} onChange={setPeriod} />
       </FilterBar>

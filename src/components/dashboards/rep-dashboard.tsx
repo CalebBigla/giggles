@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from "react";
-import { RepToday } from "@/components/dashboards/today-hero";
 import { Link } from "@tanstack/react-router";
 import {
   Banknote,
@@ -78,7 +77,7 @@ function RepDashboardContent() {
 
   return (
     <AppShell
-      title="Today"
+      title="My workspace"
       subtitle={branchName ? `Current branch: ${branchName}` : undefined}
       actions={
         <Button className="min-h-10" onClick={() => setOrderOpen(true)}>
@@ -87,7 +86,12 @@ function RepDashboardContent() {
         </Button>
       }
     >
-      <RepToday db={db} scope={scope} />
+      <div className="mb-4">
+        <h1 className="text-xl font-bold">Good day, {(scope.user.name ?? "").split(" ")[0]}</h1>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Your sales, target, payment and orders for {formatMonth(month)}.
+        </p>
+      </div>
 
       <MetricCard
         icon={CircleDollarSign}
