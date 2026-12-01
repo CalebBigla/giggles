@@ -47,7 +47,7 @@ module.exports = async function run(db) {
     UPDATE public.branches SET manager_id = '${ID.mgrB1}' WHERE id = '${ID.brB1}';
     UPDATE public.users SET manager_id = '${ID.mgrA1}' WHERE id IN ('${ID.skA1}', '${ID.repA1}');
     INSERT INTO public.products (id, tenant_id, name, sku, category, unit_price, unit_cost) VALUES
-      ('${ID.prodB}', '${ID.tenantB}', 'Other rice', 'B-RICE', 'Food', 100, 50);
+      ('${ID.prodB}', '${ID.tenantB}', 'Other rice', 'B-RICE', 'Large', 100, 50);
   `);
 
   // Run one statement as a signed-in user. Returns { rows } or { error }.
@@ -84,26 +84,26 @@ module.exports = async function run(db) {
 
   // ---------------- products ----------------
   const p1 = ok("create_product: owner valid", await as(ID.owner,
-    `SELECT * FROM public.create_product('Rice 50kg','rice-50','Food','Bag',60000,45000,10,'Long grain')`));
+    `SELECT * FROM public.create_product('Rice 50kg','rice-50','Large','Bag',60000,45000,10,'Long grain')`));
   check("create_product: SKU upper-cased", p1?.sku === "RICE-50");
   const invCount = await one(`SELECT count(*)::int n FROM public.inventory_records WHERE product_id = $1`, [p1.id]);
   check("create_product: owner opens records in all active branches", invCount.n === 2, `got ${invCount.n}`);
   err("create_product: duplicate SKU", await as(ID.owner,
-    `SELECT public.create_product('Rice 2','RICE-50','Food','Bag',1,1,1,null)`), { hint: "sku" });
+    `SELECT public.create_product('Rice 2','RICE-50','Large','Bag',1,1,1,null)`), { hint: "sku" });
   err("create_product: cost above price", await as(ID.owner,
-    `SELECT public.create_product('Oil','oil-1','Food','Tin',10,20,1,null)`), { hint: "unitCost" });
+    `SELECT public.create_product('Oil','oil-1','Large','Tin',10,20,1,null)`), { hint: "unitCost" });
   err("create_product: wrong role (rep)", await as(ID.repA1,
-    `SELECT public.create_product('Oil','oil-1','Food','Tin',20,10,1,null)`), DENY);
+    `SELECT public.create_product('Oil','oil-1','Large','Tin',20,10,1,null)`), DENY);
   const p2 = ok("create_product: storekeeper valid", await as(ID.skA1,
-    `SELECT * FROM public.create_product('Oil 5L','oil-5','Food','Tin',9000,7000,5,null)`));
+    `SELECT * FROM public.create_product('Oil 5L','oil-5','Large','Tin',9000,7000,5,null)`));
   const p2inv = await one(`SELECT count(*)::int n FROM public.inventory_records WHERE product_id = $1`, [p2.id]);
   check("create_product: storekeeper opens record in own branch only", p2inv.n === 1, `got ${p2inv.n}`);
   ok("update_product: valid", await as(ID.skA1,
-    `SELECT public.update_product($1,'Oil 5L','OIL-5','Food','Tin',9500,7000,8,null)`, [p2.id]));
+    `SELECT public.update_product($1,'Oil 5L','OIL-5','Large','Tin',9500,7000,8,null)`, [p2.id]));
   const thr = await one(`SELECT low_stock_threshold FROM public.inventory_records WHERE product_id = $1`, [p2.id]);
   check("update_product: branch threshold follows product default", thr.low_stock_threshold === 8);
   err("update_product: wrong tenant (row not visible)", await as(ID.skB1,
-    `SELECT public.update_product($1,'X','X1','Food','Tin',2,1,1,null)`, [p2.id]), { includes: "not found" });
+    `SELECT public.update_product($1,'X','X1','Large','Tin',2,1,1,null)`, [p2.id]), { includes: "not found" });
 
   // ---------------- add_stock / adjust_stock ----------------
   const key1 = "11111111-1111-1111-1111-111111111111";
@@ -390,9 +390,9 @@ module.exports = async function run(db) {
   // ---------------- import ----------------
   const impKey = "77777777-7777-7777-7777-777777777777";
   const rows = [
-    { row_number: 2, name: "Sugar", sku: "SUG-1", category: "Food", unit: "Bag", unit_price: 5000, unit_cost: 4000, low_stock_threshold: 5,
+    { row_number: 2, name: "Sugar", sku: "SUG-1", category: "Small", unit: "Bag", unit_price: 5000, unit_cost: 4000, low_stock_threshold: 5,
       description: null, opening_quantity: 10, batch_number: null, expiry_date: "2027-01-01" },
-    { row_number: 3, name: "Bad", sku: "BAD-1", category: "Food", unit: "Bag", unit_price: 10, unit_cost: 20, low_stock_threshold: 1,
+    { row_number: 3, name: "Bad", sku: "BAD-1", category: "Small", unit: "Bag", unit_price: 10, unit_cost: 20, low_stock_threshold: 1,
       description: null, opening_quantity: 0, batch_number: null, expiry_date: null },
   ];
   const imp = ok("import_products: owner", await as(ID.owner, `SELECT public.import_products($1::jsonb,'skip',$2,$3) r`,

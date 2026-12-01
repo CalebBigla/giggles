@@ -1,3 +1,4 @@
+import { isEnabled } from "@/lib/features";
 /**
  * Session + RBAC scope with Supabase Auth integration.
  * Use useAuth() from auth-context for real authentication state.
@@ -124,7 +125,13 @@ export function getAccessScope(db: Db, userId: string): AccessScope {
 
 /** Access scope from a profile alone (the shell and role gates need nothing else). */
 export function getScopeForUser(user: User | null, userId: string = user?.id ?? ""): AccessScope {
-  const s = baseScope(user, userId);
+  const raw = baseScope(user, userId);
+  // Switched-off modules (src/lib/features.ts) hide their actions everywhere.
+  const s = {
+    ...raw,
+    canConvertToPromo: raw.canConvertToPromo && isEnabled("promo"),
+    canViewBranches: raw.canViewBranches && isEnabled("multiBranch"),
+  };
 
   // Do not let the convenience flags below restore permissions for a missing,
   // pending, or inactive profile. This includes flags derived from the
@@ -161,7 +168,7 @@ export function getScopeForUser(user: User | null, userId: string = user?.id ?? 
     canConfirmPayments: r === "owner",
     // Managers read their branch's customers (read-only).
     canViewCustomers: r === "sales_rep" || r === "storekeeper" || r === "owner" || r === "manager",
-    canManageCustomers: r === "sales_rep",
+    canManageCustomers: r === "sales_rep" || r === "storekeeper",
     canSetCreditLimit: r === "owner",
     canSeeCost: r === "owner",
   };

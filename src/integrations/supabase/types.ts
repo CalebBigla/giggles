@@ -489,11 +489,99 @@ export type Database = {
           },
         ]
       }
+      customer_visits: {
+        Row: {
+          branch_id: string | null
+          check_in_accuracy: number | null
+          check_in_at: string
+          check_in_lat: number | null
+          check_in_lng: number | null
+          check_in_received_at: string
+          check_out_at: string | null
+          check_out_lat: number | null
+          check_out_lng: number | null
+          created_at: string
+          customer_id: string
+          id: string
+          note: string | null
+          outcome: string | null
+          rep_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          branch_id?: string | null
+          check_in_accuracy?: number | null
+          check_in_at: string
+          check_in_lat?: number | null
+          check_in_lng?: number | null
+          check_in_received_at?: string
+          check_out_at?: string | null
+          check_out_lat?: number | null
+          check_out_lng?: number | null
+          created_at?: string
+          customer_id: string
+          id?: string
+          note?: string | null
+          outcome?: string | null
+          rep_id: string
+          tenant_id: string
+        }
+        Update: {
+          branch_id?: string | null
+          check_in_accuracy?: number | null
+          check_in_at?: string
+          check_in_lat?: number | null
+          check_in_lng?: number | null
+          check_in_received_at?: string
+          check_out_at?: string | null
+          check_out_lat?: number | null
+          check_out_lng?: number | null
+          created_at?: string
+          customer_id?: string
+          id?: string
+          note?: string | null
+          outcome?: string | null
+          rep_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_visits_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_visits_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_visits_rep_id_fkey"
+            columns: ["rep_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_visits_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customers: {
         Row: {
           address: string
           assigned_rep_id: string | null
           branch_id: string | null
+          channel: string
           contact_person: string
           created_at: string
           created_by: string
@@ -511,6 +599,7 @@ export type Database = {
           address: string
           assigned_rep_id?: string | null
           branch_id?: string | null
+          channel?: string
           contact_person: string
           created_at?: string
           created_by: string
@@ -527,6 +616,7 @@ export type Database = {
           address?: string
           assigned_rep_id?: string | null
           branch_id?: string | null
+          channel?: string
           contact_person?: string
           created_at?: string
           created_by?: string
@@ -2124,6 +2214,90 @@ export type Database = {
           },
         ]
       }
+      team_invites: {
+        Row: {
+          branch_id: string | null
+          created_at: string
+          email: string
+          expires_at: string
+          first_name: string
+          id: string
+          invited_by: string
+          last_name: string
+          phone: string | null
+          revoked_at: string | null
+          role: string
+          tenant_id: string
+          token_hash: string
+          used_at: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          branch_id?: string | null
+          created_at?: string
+          email: string
+          expires_at?: string
+          first_name: string
+          id?: string
+          invited_by: string
+          last_name?: string
+          phone?: string | null
+          revoked_at?: string | null
+          role: string
+          tenant_id: string
+          token_hash: string
+          used_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          branch_id?: string | null
+          created_at?: string
+          email?: string
+          expires_at?: string
+          first_name?: string
+          id?: string
+          invited_by?: string
+          last_name?: string
+          phone?: string | null
+          revoked_at?: string | null
+          role?: string
+          tenant_id?: string
+          token_hash?: string
+          used_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_invites_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_invites_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_invites_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_invites_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenants: {
         Row: {
           business_email: string
@@ -2776,6 +2950,75 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      check_in_visit: {
+        Args: {
+          p_accuracy: number
+          p_client_time?: string
+          p_customer_id: string
+          p_idempotency_key?: string
+          p_lat: number
+          p_lng: number
+        }
+        Returns: {
+          branch_id: string | null
+          check_in_accuracy: number | null
+          check_in_at: string
+          check_in_lat: number | null
+          check_in_lng: number | null
+          check_in_received_at: string
+          check_out_at: string | null
+          check_out_lat: number | null
+          check_out_lng: number | null
+          created_at: string
+          customer_id: string
+          id: string
+          note: string | null
+          outcome: string | null
+          rep_id: string
+          tenant_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "customer_visits"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      check_out_visit: {
+        Args: {
+          p_client_time?: string
+          p_idempotency_key?: string
+          p_lat: number
+          p_lng: number
+          p_note: string
+          p_outcome: string
+          p_visit_id: string
+        }
+        Returns: {
+          branch_id: string | null
+          check_in_accuracy: number | null
+          check_in_at: string
+          check_in_lat: number | null
+          check_in_lng: number | null
+          check_in_received_at: string
+          check_out_at: string | null
+          check_out_lat: number | null
+          check_out_lng: number | null
+          created_at: string
+          customer_id: string
+          id: string
+          note: string | null
+          outcome: string | null
+          rep_id: string
+          tenant_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "customer_visits"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       clear_login_failures: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -2921,37 +3164,72 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      create_customer: {
-        Args: {
-          p_address: string
-          p_contact_person: string
-          p_email: string
-          p_name: string
-          p_phone: string
-        }
-        Returns: {
-          address: string
-          assigned_rep_id: string | null
-          branch_id: string | null
-          contact_person: string
-          created_at: string
-          created_by: string
-          credit_limit: number | null
-          email: string | null
-          id: string
-          name: string
-          phone: string
-          status: string
-          tenant_id: string
-          updated_at: string
-        }
-        SetofOptions: {
-          from: "*"
-          to: "customers"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
+      create_customer:
+        | {
+            Args: {
+              p_address: string
+              p_contact_person: string
+              p_email: string
+              p_name: string
+              p_phone: string
+            }
+            Returns: {
+              address: string
+              assigned_rep_id: string | null
+              branch_id: string | null
+              channel: string
+              contact_person: string
+              created_at: string
+              created_by: string
+              credit_limit: number | null
+              email: string | null
+              id: string
+              name: string
+              phone: string
+              status: string
+              tenant_id: string
+              updated_at: string
+            }
+            SetofOptions: {
+              from: "*"
+              to: "customers"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+        | {
+            Args: {
+              p_address: string
+              p_channel: string
+              p_contact_person: string
+              p_email: string
+              p_name: string
+              p_phone: string
+            }
+            Returns: {
+              address: string
+              assigned_rep_id: string | null
+              branch_id: string | null
+              channel: string
+              contact_person: string
+              created_at: string
+              created_by: string
+              credit_limit: number | null
+              email: string | null
+              id: string
+              name: string
+              phone: string
+              status: string
+              tenant_id: string
+              updated_at: string
+            }
+            SetofOptions: {
+              from: "*"
+              to: "customers"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
       create_expense: {
         Args: {
           p_amount: number
@@ -3084,6 +3362,17 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      create_team_invite: {
+        Args: {
+          p_email: string
+          p_first_name: string
+          p_idempotency_key?: string
+          p_last_name: string
+          p_phone: string
+          p_role: string
+        }
+        Returns: Json
       }
       decline_customer_payment: {
         Args: { p_payment_id: string; p_reason: string }
@@ -3348,6 +3637,16 @@ export type Database = {
           unit_cost: number
         }[]
       }
+      get_product_report: {
+        Args: {
+          p_category?: string
+          p_channel?: string
+          p_from: string
+          p_product_id?: string
+          p_to: string
+        }
+        Returns: Json
+      }
       get_rep_total_sales: {
         Args: {
           p_include_customer_sales?: boolean
@@ -3357,6 +3656,16 @@ export type Database = {
         Returns: number
       }
       get_report_data: { Args: { p_request_id: string }; Returns: Json }
+      get_sales_report: {
+        Args: {
+          p_category?: string
+          p_channel?: string
+          p_from: string
+          p_product_id?: string
+          p_to: string
+        }
+        Returns: Json
+      }
       get_target_achievement: { Args: { p_target_id: string }; Returns: number }
       get_tenant_reference_date: {
         Args: Record<PropertyKey, never>
@@ -3446,6 +3755,7 @@ export type Database = {
           address: string
           assigned_rep_id: string | null
           branch_id: string | null
+          channel: string
           contact_person: string
           created_at: string
           created_by: string
@@ -3519,6 +3829,91 @@ export type Database = {
       record_sale: {
         Args: {
           p_branch_id: string
+          p_customer_id: string
+          p_idempotency_key?: string
+          p_items: Json
+          p_sale_date: string
+          p_walk_in_name: string
+          p_walk_in_phone: string
+        }
+        Returns: {
+          branch_id: string
+          code: string
+          created_at: string
+          customer_id: string | null
+          discount_amount: number
+          discount_type: string | null
+          discount_value: number | null
+          exchange_id: string | null
+          id: string
+          is_promo: boolean
+          line_total: number | null
+          order_id: string | null
+          product_id: string
+          quantity: number
+          quantity_from_rep_stock: number
+          quantity_returned: number
+          sale_date: string
+          sales_rep_id: string
+          status: string
+          tenant_id: string
+          unit_price: number
+          updated_at: string
+          walk_in_name: string | null
+          walk_in_phone: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "sales"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      record_warehouse_payment: {
+        Args: {
+          p_amount: number
+          p_customer_id: string
+          p_idempotency_key?: string
+          p_method: string
+          p_note: string
+          p_payment_date: string
+          p_reference: string
+        }
+        Returns: {
+          acknowledged_at: string | null
+          acknowledged_by: string | null
+          amount: number
+          branch_id: string
+          confirmed_at: string | null
+          confirmed_by: string | null
+          created_at: string
+          customer_id: string
+          decline_reason: string | null
+          declined_at: string | null
+          declined_by: string | null
+          id: string
+          manager_id: string
+          method: string
+          note: string | null
+          order_id: string | null
+          payment_date: string
+          proof_name: string | null
+          received_by: string
+          reference: string | null
+          status: string
+          submitted_at: string
+          tenant_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "customer_payments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      record_warehouse_sale: {
+        Args: {
           p_customer_id: string
           p_idempotency_key?: string
           p_items: Json
@@ -3825,6 +4220,32 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      revoke_team_invite: {
+        Args: { p_invite_id: string }
+        Returns: {
+          branch_id: string | null
+          created_at: string
+          email: string
+          expires_at: string
+          first_name: string
+          id: string
+          invited_by: string
+          last_name: string
+          phone: string | null
+          revoked_at: string | null
+          role: string
+          tenant_id: string
+          token_hash: string
+          used_at: string | null
+          user_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "team_invites"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       save_onboarding_progress: {
         Args: {
           p_data: Json
@@ -3845,6 +4266,7 @@ export type Database = {
           address: string
           assigned_rep_id: string | null
           branch_id: string | null
+          channel: string
           contact_person: string
           created_at: string
           created_by: string
@@ -3870,6 +4292,7 @@ export type Database = {
           address: string
           assigned_rep_id: string | null
           branch_id: string | null
+          channel: string
           contact_person: string
           created_at: string
           created_by: string
@@ -4109,38 +4532,74 @@ export type Database = {
               isSetofReturn: false
             }
           }
-      update_customer: {
-        Args: {
-          p_address: string
-          p_contact_person: string
-          p_customer_id: string
-          p_email: string
-          p_name: string
-          p_phone: string
-        }
-        Returns: {
-          address: string
-          assigned_rep_id: string | null
-          branch_id: string | null
-          contact_person: string
-          created_at: string
-          created_by: string
-          credit_limit: number | null
-          email: string | null
-          id: string
-          name: string
-          phone: string
-          status: string
-          tenant_id: string
-          updated_at: string
-        }
-        SetofOptions: {
-          from: "*"
-          to: "customers"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
+      update_customer:
+        | {
+            Args: {
+              p_address: string
+              p_contact_person: string
+              p_customer_id: string
+              p_email: string
+              p_name: string
+              p_phone: string
+            }
+            Returns: {
+              address: string
+              assigned_rep_id: string | null
+              branch_id: string | null
+              channel: string
+              contact_person: string
+              created_at: string
+              created_by: string
+              credit_limit: number | null
+              email: string | null
+              id: string
+              name: string
+              phone: string
+              status: string
+              tenant_id: string
+              updated_at: string
+            }
+            SetofOptions: {
+              from: "*"
+              to: "customers"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+        | {
+            Args: {
+              p_address: string
+              p_channel: string
+              p_contact_person: string
+              p_customer_id: string
+              p_email: string
+              p_name: string
+              p_phone: string
+            }
+            Returns: {
+              address: string
+              assigned_rep_id: string | null
+              branch_id: string | null
+              channel: string
+              contact_person: string
+              created_at: string
+              created_by: string
+              credit_limit: number | null
+              email: string | null
+              id: string
+              name: string
+              phone: string
+              status: string
+              tenant_id: string
+              updated_at: string
+            }
+            SetofOptions: {
+              from: "*"
+              to: "customers"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
       update_expense: {
         Args: {
           p_amount: number

@@ -1,4 +1,7 @@
 import { useMemo, useState } from "react";
+import { isEnabled } from "@/lib/features";
+import { CHANNEL_OPTIONS } from "@/components/customers/customer-dialogs";
+import { ChannelBadge } from "@/components/customers/channel-badge";
 import { useNavigate } from "@tanstack/react-router";
 import { AlertTriangle, Download, Eye, Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -39,6 +42,7 @@ export function CustomersPage() {
   const [status, setStatus] = useState("active");
   const [balance, setBalance] = useState("all");
   const [branchId, setBranchId] = useState("all");
+  const [channel, setChannel] = useState("all");
   const [addOpen, setAddOpen] = useState(false);
 
   const all = useMemo(
@@ -56,6 +60,7 @@ export function CustomersPage() {
       (repFilter === "all" || (repFilter === "unmanaged" ? unmanaged : c.assignedRepId === repFilter)) &&
       (status === "all" || c.status === status) &&
       (branchId === "all" || c.branchId === branchId) &&
+      (channel === "all" || c.channel === channel) &&
       (balance === "all" || balancePosition(s.balance) === balance) &&
       (!needle ||
         [c.name, c.contactPerson, c.phone, c.email].some((v) => v.toLowerCase().includes(needle))),
@@ -121,6 +126,7 @@ export function CustomersPage() {
   const clearFilters = () => {
     setQ("");
     setStatus("active");
+    setChannel("all");
     setBalance("all");
     setBranchId("all");
     setRepFilter("all");
@@ -173,7 +179,9 @@ export function CustomersPage() {
           active={filtering}
           onClear={clearFilters}
         >
-          {scope.branchIds === null && (
+          <FilterSelect label="Channel" value={channel} onChange={setChannel} className="w-full sm:w-40"
+            options={[{ value: "all", label: "All channels" }, ...CHANNEL_OPTIONS]} />
+          {scope.branchIds === null && isEnabled("multiBranch") && (
             <FilterSelect label="Branch" value={branchId} onChange={setBranchId} className="w-full sm:w-40"
               options={[{ value: "all", label: "All branches" }, ...branches.map((b) => ({ value: b.id, label: b.name }))]} />
           )}
@@ -243,7 +251,7 @@ export function CustomersPage() {
               {paging.pageItems.map(({ customer: c, summary: s, unmanaged }) => (
                 <Tr key={c.id} onClick={() => open(c.id)}>
                   <Td>
-                    <p className="font-medium">{c.name}</p>
+                    <p className="flex flex-wrap items-center gap-2 font-medium">{c.name}<ChannelBadge channel={c.channel} /></p>
                     <p className="text-caption text-muted-foreground">{c.contactPerson || c.email || "—"}</p>
                   </Td>
                   <Td className="whitespace-nowrap">{c.phone}</Td>

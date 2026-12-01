@@ -1,4 +1,5 @@
 import { ExpiringSoonPanel } from "@/components/expiry/expiry-widgets";
+import { isEnabled } from "@/lib/features";
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Check, CircleDollarSign, FileText, Landmark, Target, Users } from "lucide-react";
@@ -67,7 +68,7 @@ function OwnerDashboardContent() {
   const [reviewing, setReviewing] = useState<string | null>(null);
   const [settingTarget, setSettingTarget] = useState<string | null>(null);
   const [editingTarget, setEditingTarget] = useState<SalesTarget | null>(null);
-  const approvalCount = pendingApprovals.length + pendingRemittances.length + pendingOnboardings.length;
+  const approvalCount = pendingApprovals.length + pendingRemittances.length + (isEnabled("onboarding") ? pendingOnboardings.length : 0);
   const approvalTarget = pendingRemittances.length ? "/remittance" : pendingApprovals.length || !pendingOnboardings.length ? "/approvals" : "/team";
 
   const data = useMemo(() => {
@@ -225,7 +226,7 @@ function OwnerDashboardContent() {
         <Panel title="Approvals" subtitle={approvalCount ? `${approvalCount} waiting` : "Nothing waiting"}>
           {approvalCount ? (
             <ul className="divide-y divide-border">
-              {pendingOnboardings.map((o) => (
+              {(isEnabled("onboarding") ? pendingOnboardings : []).map((o) => (
                 <li key={o.id} className="flex items-center gap-3 px-5 py-3">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-label font-medium">{fullName(o.data) || o.employeeId}</p>

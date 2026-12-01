@@ -1,9 +1,13 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { isEnabled } from "@/lib/features";
 import { RoleGate } from "@/components/app-shell";
 import { BranchesPage } from "@/components/branches/branches-page";
 import { BRAND_NAME } from "@/lib/brand";
 
 export const Route = createFileRoute("/branches/")({
+  beforeLoad: () => {
+    if (!isEnabled("multiBranch")) throw redirect({ to: "/" });
+  },
   head: () => ({
     meta: [
       { title: `Branches — ${BRAND_NAME}` },

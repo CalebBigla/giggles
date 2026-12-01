@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { isEnabled } from "@/lib/features";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, CheckCircle2, Copy, Download, Eye, FileText, Loader2, Mail, MessageCircle, Undo2 } from "lucide-react";
 import { toast } from "sonner";
@@ -375,7 +376,7 @@ function ApproveDialog({ open, onOpenChange, o, scope, onDone }: {
                   { value: "manager", label: roleLabel.manager },
                   { value: "storekeeper", label: roleLabel.storekeeper },
                   { value: "sales_rep", label: roleLabel.sales_rep },
-                  { value: "supervisor", label: roleLabel.supervisor },
+                  ...(isEnabled("supervisor") ? [{ value: "supervisor", label: roleLabel.supervisor }] : []),
                 ]} />
             </div>
           </div>

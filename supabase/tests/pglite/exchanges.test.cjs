@@ -32,7 +32,7 @@ module.exports = async function exchanges(db, { ID, tenantA }) {
   const ex = async (id) => one(`SELECT * FROM public.stock_exchanges WHERE id=$1`, [id]);
 
   // Setup: three products at different prices, stock with batches, one customer.
-  const mk = async (name, sku, price) => ok(`setup: ${name}`, await as(ID.owner, `SELECT * FROM public.create_product($1,$2,'Home','Piece',$3,1,1,null)`, [name, sku, price]));
+  const mk = async (name, sku, price) => ok(`setup: ${name}`, await as(ID.owner, `SELECT * FROM public.create_product($1,$2,'Wipes','Piece',$3,1,1,null)`, [name, sku, price]));
   const shirt = await mk("Shirt", "ex-shirt", 1000);
   const shirtL = await mk("Shirt L", "ex-shirt-l", 1000);
   const jacket = await mk("Jacket", "ex-jacket", 3000);

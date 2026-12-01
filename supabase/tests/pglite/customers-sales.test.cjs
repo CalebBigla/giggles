@@ -38,7 +38,7 @@ module.exports = async function customersSales(db, { ID, tenantA }) {
   `);
 
   const product = ok("setup: regular product", await as(ID.owner,
-    `SELECT * FROM public.create_product('Soap Carton','soap-c','Home','Carton',1000,600,5,null)`));
+    `SELECT * FROM public.create_product('Soap Carton','soap-c','Wipes','Carton',1000,600,5,null)`));
   const onHand = async (productId, branchId = ID.brA1) =>
     (await one(`SELECT quantity_on_hand q FROM public.inventory_records WHERE branch_id=$1 AND product_id=$2`, [branchId, productId]))?.q;
   ok("setup: stock in Ikeja", await as(ID.owner,
@@ -143,22 +143,22 @@ module.exports = async function customersSales(db, { ID, tenantA }) {
 
   // ---------------- promo goods ----------------
   const promo = ok("promo: owner adds a promo item", await as(ID.owner,
-    `SELECT * FROM public.create_product('Branded Cap','cap-1','Promo','Piece',0,300,5,null,'promo')`));
+    `SELECT * FROM public.create_product('Branded Cap','cap-1','Pants','Piece',0,300,5,null,'promo')`));
   check("promo: stored as promo at no price", promo.product_type === "promo" && close(promo.unit_price, 0));
   ok("promo: storekeeper adds a promo item", await as(ID.skA1,
-    `SELECT * FROM public.create_product('Branded Pen','pen-1','Promo','Piece',0,50,5,null,'promo')`));
+    `SELECT * FROM public.create_product('Branded Pen','pen-1','Pants','Piece',0,50,5,null,'promo')`));
   err("promo: must have no price", await as(ID.owner,
-    `SELECT public.create_product('Bad','bad-1','Promo','Piece',100,50,5,null,'promo')`), { hint: "unitPrice" });
+    `SELECT public.create_product('Bad','bad-1','Pants','Piece',100,50,5,null,'promo')`), { hint: "unitPrice" });
   err("regular products still need a price", await as(ID.owner,
-    `SELECT public.create_product('Bad','bad-2','Home','Piece',0,0,5,null)`), { hint: "unitPrice" });
+    `SELECT public.create_product('Bad','bad-2','Wipes','Piece',0,0,5,null)`), { hint: "unitPrice" });
   err("promo: rep cannot add", await as(ID.repA1,
-    `SELECT public.create_product('Bad','bad-3','Promo','Piece',0,0,5,null,'promo')`), DENY);
+    `SELECT public.create_product('Bad','bad-3','Pants','Piece',0,0,5,null,'promo')`), DENY);
   ok("promo: can be edited", await as(ID.owner,
-    `SELECT public.update_product($1,'Branded Cap','CAP-1','Promo','Piece',0,350,5,null)`, [promo.id]));
+    `SELECT public.update_product($1,'Branded Cap','CAP-1','Pants','Piece',0,350,5,null)`, [promo.id]));
   err("promo: an edit cannot give it a price", await as(ID.owner,
-    `SELECT public.update_product($1,'Branded Cap','CAP-1','Promo','Piece',100,50,5,null)`, [promo.id]), { hint: "unitPrice" });
+    `SELECT public.update_product($1,'Branded Cap','CAP-1','Pants','Piece',100,50,5,null)`, [promo.id]), { hint: "unitPrice" });
   const imported = ok("promo: import cannot reprice it", await as(ID.owner,
-    `SELECT public.import_products($1::jsonb,'update',null,null) r`, [JSON.stringify([{ row_number: 1, name: "Cap", sku: "CAP-1", category: "Promo", unit: "Piece", unit_price: 500, unit_cost: 100, low_stock_threshold: 5, description: null, opening_quantity: 0 }])]));
+    `SELECT public.import_products($1::jsonb,'update',null,null) r`, [JSON.stringify([{ row_number: 1, name: "Cap", sku: "CAP-1", category: "Small", unit: "Piece", unit_price: 500, unit_cost: 100, low_stock_threshold: 5, description: null, opening_quantity: 0 }])]));
   check("promo: import reports the row as failed", imported?.r?.failed === 1 && imported?.r?.updated === 0, JSON.stringify(imported));
   check("promo: price unchanged after import", close((await one(`SELECT unit_price p FROM public.products WHERE id=$1`, [promo.id])).p, 0));
 

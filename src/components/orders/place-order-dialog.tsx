@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { isEnabled } from "@/lib/features";
 import { ArrowLeft, Loader2, Plus, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -55,7 +56,7 @@ export function PlaceOrderDialog({ open, onOpenChange, db, scope, presetCustomer
   // Products the branch stocks; promo items only while some are available. Promo last.
   const products = db.products
     .filter((p) => p.status === "active" && db.inventory.some((i) => i.branchId === branchId && i.productId === p.id)
-      && (p.productType !== "promo" || available(p.id) > 0))
+      && (p.productType !== "promo" || (isEnabled("promo") && available(p.id) > 0)))
     .sort((a, b) => Number(a.productType === "promo") - Number(b.productType === "promo") || a.name.localeCompare(b.name));
   const isPromo = (id: string) => db.products.find((p) => p.id === id)?.productType === "promo";
   const product = (id: string) => db.products.find((p) => p.id === id);

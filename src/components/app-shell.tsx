@@ -43,6 +43,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/contexts/auth-context";
 import { useBranches } from "@/hooks/use-branches";
+import { isEnabled, type Feature } from "@/lib/features";
 import { useTenant } from "@/hooks/use-tenant";
 import * as auth from "@/services/auth";
 import {
@@ -68,24 +69,24 @@ const mobileTabs: Record<string, { label: string; icon: LucideIcon; to: NavTo }[
   owner: [
     { label: "Home", icon: LayoutDashboard, to: "/" },
     { label: "Sales", icon: ShoppingCart, to: "/sales" },
-    // { label: "Orders", icon: ClipboardList, to: "/orders" },
+    { label: "Orders", icon: ClipboardList, to: "/orders" },
     { label: "Inventory", icon: Boxes, to: "/inventory" },
   ],
   manager: [
     { label: "Home", icon: LayoutDashboard, to: "/" },
     { label: "Sales", icon: ShoppingCart, to: "/sales" },
-    // { label: "Orders", icon: ClipboardList, to: "/orders" },
+    { label: "Orders", icon: ClipboardList, to: "/orders" },
     { label: "Approvals", icon: BadgeCheck, to: "/approvals" },
   ],
   sales_rep: [
     { label: "Home", icon: LayoutDashboard, to: "/" },
-    // { label: "Orders", icon: ClipboardList, to: "/orders" },
+    { label: "Orders", icon: ClipboardList, to: "/orders" },
     { label: "Customers", icon: Contact, to: "/customers" },
     { label: "Payment", icon: Wallet, to: "/payment" },
   ],
   storekeeper: [
     { label: "Home", icon: LayoutDashboard, to: "/" },
-    // { label: "Orders", icon: ClipboardList, to: "/orders" },
+    { label: "Orders", icon: ClipboardList, to: "/orders" },
     { label: "Inventory", icon: Boxes, to: "/inventory" },
     { label: "Approvals", icon: BadgeCheck, to: "/approvals" },
   ],
@@ -124,6 +125,8 @@ type NavItem = {
   managerOnly?: boolean;
   needsSales?: boolean;
   needsBranches?: boolean;
+  /** Hidden while this module is switched off in src/lib/features.ts. */
+  feature?: Feature;
 };
 type NavSection = { title: string; items: NavItem[] };
 const managementSections: NavSection[] = [
@@ -131,18 +134,18 @@ const managementSections: NavSection[] = [
   {
     title: "Operations",
     items: [
-      // { label: "Branches", icon: Store, to: "/branches", needsBranches: true },
+      { label: "Branches", icon: Store, to: "/branches", needsBranches: true, feature: "multiBranch" },
       { label: "Sales", icon: ShoppingCart, to: "/sales", needsSales: true },
       { label: "Payment", icon: Wallet, to: "/payment" },
       { label: "Customers", icon: Contact, to: "/customers", managerOnly: true },
       { label: "Expenses", icon: Receipt, to: "/expenses", managerOnly: true },
-      // { label: "Manager Remittance", icon: Landmark, to: "/remittance", managerOnly: true },
-      // { label: "Manager Remittance Approvals", icon: Landmark, to: "/remittance", ownerOnly: true },
+      { label: "Manager Remittance", icon: Landmark, to: "/remittance", managerOnly: true },
+      { label: "Manager Remittance Approvals", icon: Landmark, to: "/remittance", ownerOnly: true },
       { label: "Inventory", icon: Boxes, to: "/inventory" },
-      // { label: "Orders", icon: ClipboardList, to: "/orders" },
-      // { label: "Exchanges", icon: ArrowLeftRight, to: "/exchanges" },
+      { label: "Orders", icon: ClipboardList, to: "/orders" },
+      { label: "Exchanges", icon: ArrowLeftRight, to: "/exchanges", feature: "exchanges" },
       { label: "Products", icon: Package, to: "/products" },
-      // { label: "Targets", icon: Target, to: "/targets", ownerOnly: true },
+      { label: "Targets", icon: Target, to: "/targets", ownerOnly: true },
       { label: "Reports", icon: BarChart3, to: "/reports" },
       { label: "Approvals", icon: BadgeCheck, to: "/approvals" },
     ],
@@ -161,19 +164,19 @@ const ownerSections: NavSection[] = [
   {
     title: "Operations",
     items: [
-      // { label: "Branches", icon: Store, to: "/branches" },
+      { label: "Branches", icon: Store, to: "/branches", feature: "multiBranch" },
       { label: "Sales", icon: ShoppingCart, to: "/sales" },
-      // { label: "Remittance", icon: Landmark, to: "/owner/remittance" },
+      { label: "Remittance", icon: Landmark, to: "/owner/remittance" },
       { label: "Inventory", icon: Boxes, to: "/inventory" },
       { label: "Products", icon: Package, to: "/products" },
-      // { label: "Targets", icon: Target, to: "/targets" },
+      { label: "Targets", icon: Target, to: "/targets" },
       { label: "Team", icon: Users, to: "/team" },
       { label: "Reports", icon: BarChart3, to: "/reports" },
       { label: "Payment", icon: Wallet, to: "/payment" },
-      // { label: "Manager Remittances", icon: Landmark, to: "/manager-remittances" },
+      { label: "Manager Remittances", icon: Landmark, to: "/manager-remittances" },
       { label: "Customers", icon: Contact, to: "/customers" },
-      // { label: "Orders", icon: ClipboardList, to: "/orders" },
-      // { label: "Exchanges", icon: ArrowLeftRight, to: "/exchanges" },
+      { label: "Orders", icon: ClipboardList, to: "/orders" },
+      { label: "Exchanges", icon: ArrowLeftRight, to: "/exchanges", feature: "exchanges" },
       { label: "Expenses", icon: Receipt, to: "/expenses" },
     ],
   },
@@ -192,9 +195,9 @@ const repSections: NavSection[] = [
     items: [
       { label: "My Sales", icon: ShoppingCart, to: "/sales" },
       { label: "Customers", icon: Contact, to: "/customers" },
-      // { label: "Orders", icon: ClipboardList, to: "/orders" },
+      { label: "Orders", icon: ClipboardList, to: "/orders" },
       { label: "Payment", icon: Wallet, to: "/payment" },
-      // { label: "Exchanges", icon: ArrowLeftRight, to: "/exchanges" },
+      { label: "Exchanges", icon: ArrowLeftRight, to: "/exchanges", feature: "exchanges" },
     ],
   },
   {
@@ -227,8 +230,8 @@ const storekeeperSections: NavSection[] = [
   {
     title: "Operations",
     items: [
-      // { label: "Order Fulfilment", icon: ClipboardList, to: "/orders" },
-      // { label: "Exchanges", icon: ArrowLeftRight, to: "/exchanges" },
+      { label: "Order Fulfilment", icon: ClipboardList, to: "/orders" },
+      { label: "Exchanges", icon: ArrowLeftRight, to: "/exchanges", feature: "exchanges" },
       { label: "My Approvals", icon: BadgeCheck, to: "/approvals" },
     ],
   },
@@ -250,7 +253,8 @@ function visibleSections(scope: AccessScope): NavSection[] {
           (!i.ownerOnly || scope.user.role === "owner") &&
           (!i.managerOnly || scope.user.role === "manager") &&
           (!i.needsSales || scope.canViewSales) &&
-          (!i.needsBranches || scope.canViewBranches),
+          (!i.needsBranches || scope.canViewBranches) &&
+          (!i.feature || isEnabled(i.feature)),
       ),
     }))
     .filter((section) => section.items.length > 0);
@@ -442,7 +446,9 @@ export function AppShell({
           />
         </header>
         <main key={pathname} className={`mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8 ${tabs.length ? "pb-28 md:pb-8" : ""}`}>
-          {scope.user.role === "supervisor" && !supervisorPaths.has(pathname) ? (
+          {scope.user.role === "supervisor" && !isEnabled("supervisor") ? (
+            <RestrictedNotice message="Your role is not used in Giggles ERP. Ask the Owner to change it." />
+          ) : scope.user.role === "supervisor" && !supervisorPaths.has(pathname) ? (
             <RestrictedNotice message="Supervisors request and open reports from their Reports page." />
           ) : (
             <>

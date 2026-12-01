@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { isEnabled } from "@/lib/features";
 import { Gift, Loader2, Percent } from "lucide-react";
 import { toast } from "sonner";
 
@@ -117,7 +118,7 @@ export function OwnerSaleAdjustments({ db, sale, onChanged }: { db: Db; sale: Sa
         <FieldError message={discountError} />
       </form>
 
-      {promoProducts.length > 0 && (
+      {isEnabled("promo") && promoProducts.length > 0 && (
         <form onSubmit={(e) => void submitPromo(e)} className="space-y-2 border-t border-border pt-4" noValidate>
           <Label className="text-xs">Add a promo item to this order</Label>
           <div className="flex gap-2">

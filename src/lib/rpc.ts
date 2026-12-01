@@ -13,7 +13,8 @@
  */
 import { supabase } from "@/lib/supabase";
 import { handleSupabaseError } from "@/lib/supabase-helpers";
-import type { Database } from "@/types/database.types";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 export type PlannedRpcs = {
   /**
@@ -73,6 +74,8 @@ export type PlannedRpcs = {
     p_phone: string;
     p_email: string | null;
     p_address: string;
+    /** "modern_trade" (big stores) or "general_trade" (open markets). */
+    p_channel: CustomerChannel;
   };
   /** Sales rep edits a customer assigned to them. Returns the customers row. */
   update_customer: {
@@ -82,6 +85,7 @@ export type PlannedRpcs = {
     p_phone: string;
     p_email: string | null;
     p_address: string;
+    p_channel: CustomerChannel;
   };
   /** Soft (de)activation; customers are never deleted. Returns the customers row. */
   set_customer_status: {
@@ -518,6 +522,65 @@ export type PlannedRpcs = {
     p_date_format: "MMM D, YYYY" | "DD/MM/YYYY" | "YYYY-MM-DD";
     p_default_report_period: "today" | "week" | "month" | "quarter";
   };
+  /** Storekeeper sale from central stock to a branch customer or a walk-in buyer. Returns the sales rows. */
+  record_warehouse_sale: {
+    p_sale_date: string;
+    p_customer_id: string | null;
+    p_walk_in_name: string | null;
+    p_walk_in_phone: string | null;
+    p_items: { product_id: string; quantity: number }[];
+    p_idempotency_key: string;
+  };
+  /** Storekeeper takes a customer payment; waits for the manager (cash) or Owner (transfer). */
+  record_warehouse_payment: {
+    p_customer_id: string;
+    p_amount: number;
+    p_method: "cash" | "transfer";
+    p_reference: string | null;
+    p_payment_date: string;
+    p_note: string | null;
+    p_idempotency_key: string;
+  };
+  /** Owner or manager invites a team member. Returns { id, email, tokenHash, firstName, lastName }. */
+  create_team_invite: {
+    p_first_name: string;
+    p_last_name: string;
+    p_email: string;
+    p_phone: string | null;
+    p_role: "manager" | "storekeeper" | "sales_rep";
+    p_idempotency_key: string;
+  };
+  revoke_team_invite: { p_invite_id: string };
+  /** Rep checks in at one of their customers (device time and GPS). */
+  check_in_visit: {
+    p_customer_id: string;
+    p_lat: number | null;
+    p_lng: number | null;
+    p_accuracy: number | null;
+    p_client_time: string;
+    p_idempotency_key: string;
+  };
+  check_out_visit: {
+    p_visit_id: string;
+    p_lat: number | null;
+    p_lng: number | null;
+    p_outcome: VisitOutcome;
+    p_note: string | null;
+    p_client_time: string;
+    p_idempotency_key: string;
+  };
+  get_sales_report: ReportFilterArgs;
+  get_product_report: ReportFilterArgs;
+};
+
+export type CustomerChannel = "modern_trade" | "general_trade";
+export type VisitOutcome = "order_taken" | "no_order" | "follow_up";
+export type ReportFilterArgs = {
+  p_from: string;
+  p_to: string;
+  p_product_id: string | null;
+  p_category: string | null;
+  p_channel: CustomerChannel | "walk_in" | null;
 };
 
 type Functions = Database["public"]["Functions"];
@@ -525,7 +588,9 @@ type Functions = Database["public"]["Functions"];
 export async function callRpc<N extends keyof PlannedRpcs & keyof Functions>(name: N, args: PlannedRpcs[N]): Promise<unknown> {
   // PlannedRpcs is the stricter contract (exact values, explicit NULLs). Generated Args
   // type nullable SQL arguments as non-null, so the call narrows to them here.
-  const { data, error } = await supabase.rpc(name, args as unknown as Functions[N]["Args"]);
+  // The shared client is typed with the older hand-kept schema; RPCs use the generated one.
+  const client = supabase as unknown as SupabaseClient<Database>;
+  const { data, error } = await client.rpc(name, args as unknown as Functions[N]["Args"]);
   if (error) handleSupabaseError(error);
   return data;
 }

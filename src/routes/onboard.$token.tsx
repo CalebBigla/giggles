@@ -1,8 +1,12 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { isEnabled } from "@/lib/features";
 import { OnboardingFormPage } from "@/components/onboarding/onboarding-form-page";
 import { BRAND_NAME } from "@/lib/brand";
 
 export const Route = createFileRoute("/onboard/$token")({
+  beforeLoad: () => {
+    if (!isEnabled("onboarding")) throw notFound();
+  },
   head: () => ({
     meta: [
       { title: `Staff Onboarding — ${BRAND_NAME}` },

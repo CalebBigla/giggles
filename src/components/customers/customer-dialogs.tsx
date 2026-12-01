@@ -19,7 +19,7 @@ import { getCustomerOrders } from "@/lib/customer-calculations";
 import { formatNaira } from "@/lib/format";
 import { useLiveWorkspace } from "@/hooks/use-live-workspace";
 import { useCreateCustomer, useCustomerAccounts, useReassignCustomers, useSetCustomerCreditLimit, useUpdateCustomer } from "@/hooks/use-customers";
-import { useRecordCustomerPayment } from "@/hooks/use-customer-payments";
+import { useRecordCustomerPayment, useRecordWarehousePayment } from "@/hooks/use-customer-payments";
 import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
 import { getAccessScope } from "@/lib/session";
 import {
@@ -49,7 +49,12 @@ function Field({
   );
 }
 
-const blank: CustomerInput = { name: "", contactPerson: "", phone: "", email: "", address: "" };
+const blank: CustomerInput = { name: "", contactPerson: "", phone: "", email: "", address: "", channel: "" };
+
+export const CHANNEL_OPTIONS = [
+  { value: "general_trade", label: "General trade" },
+  { value: "modern_trade", label: "Modern trade" },
+];
 
 export function CustomerFormDialog({
   open,
@@ -80,6 +85,7 @@ export function CustomerFormDialog({
             phone: customer.phone,
             email: customer.email,
             address: customer.address,
+            channel: customer.channel,
           }
         : blank,
     );
@@ -96,6 +102,7 @@ export function CustomerFormDialog({
       p_phone: form.phone.trim(),
       p_email: form.email.trim() || null,
       p_address: form.address.trim(),
+      p_channel: (form.channel || "general_trade") as "modern_trade" | "general_trade",
     };
     const result = await runWrite(validateCustomerWrite(db, getAccessScope(db, actorId), form, customer), () =>
       customer
@@ -116,14 +123,19 @@ export function CustomerFormDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{customer ? "Edit customer" : "Add customer"}</DialogTitle>
-          <DialogDescription>
-            Registered customers buy on account. Balances are calculated automatically.
-          </DialogDescription>
+          <DialogDescription>Customers buy on account.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <Field label="Name or business name *" error={errors.name}>
               <Input value={form.name} onChange={set("name")} aria-label="Customer name" />
+            </Field>
+          </div>
+          <div className="sm:col-span-2">
+            <Field label="Channel *" error={errors.channel}>
+              <FilterSelect label="Channel" className="w-full" value={form.channel || "none"}
+                onChange={(v) => setForm((f) => ({ ...f, channel: v === "none" ? "" : (v as "modern_trade" | "general_trade") }))}
+                options={[{ value: "none", label: "Choose a channel" }, ...CHANNEL_OPTIONS]} />
             </Field>
           </div>
           <Field label="Contact person" error={errors.contactPerson}>
@@ -174,6 +186,7 @@ export function RecordCustomerPaymentDialog({
 }) {
   const { db } = useLiveWorkspace();
   const recordPayment = useRecordCustomerPayment();
+  const recordWarehousePayment = useRecordWarehousePayment();
   const idempotencyKey = useIdempotencyKey(open);
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<CustomerPaymentMethod>("cash");
@@ -206,8 +219,19 @@ export function RecordCustomerPaymentDialog({
       note,
       ...(orderId !== "none" ? { orderId } : {}),
     };
+    const isStorekeeper = getAccessScope(db, actorId).user.role === "storekeeper";
     const result = await runWrite(validateCustomerPayment(db, getAccessScope(db, actorId), input), () =>
-      recordPayment.mutateAsync({
+      isStorekeeper
+        ? recordWarehousePayment.mutateAsync({
+            p_customer_id: input.customerId,
+            p_amount: input.amount,
+            p_method: input.method,
+            p_reference: input.reference.trim() || null,
+            p_payment_date: input.paymentDate,
+            p_note: input.note.trim() || null,
+            p_idempotency_key: idempotencyKey,
+          })
+        : recordPayment.mutateAsync({
         p_customer_id: input.customerId,
         p_amount: input.amount,
         p_method: input.method,
@@ -223,7 +247,7 @@ export function RecordCustomerPaymentDialog({
       setErrors(result.errors);
       return;
     }
-    toast.success("Payment recorded · credited to the customer", { description: "Pay the money in through your Payment page." });
+    toast.success(isStorekeeper ? "Payment recorded · awaiting confirmation" : "Payment recorded · credited to the customer");
     onOpenChange(false);
   };
   return (

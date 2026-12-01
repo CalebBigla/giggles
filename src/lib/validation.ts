@@ -182,6 +182,7 @@ export type CustomerInput = {
   phone: string;
   email: string;
   address: string;
+  channel: "modern_trade" | "general_trade" | "";
 };
 
 export function validateCustomer(db: Db, input: CustomerInput, editingId?: string): FieldErrors {
@@ -199,8 +200,10 @@ export function validateCustomer(db: Db, input: CustomerInput, editingId?: strin
 /** Sales reps create customers and edit the ones assigned to them. */
 export function validateCustomerWrite(db: Db, scope: AccessScope, input: CustomerInput, existing?: Customer): FieldErrors | null {
   if (!isActiveActor(db, scope) || !scope.canManageCustomers)
-    return { form: existing ? "You cannot edit this customer" : "Only sales representatives can add customers" };
-  if (existing && existing.assignedRepId !== scope.user.id) return { form: "You cannot edit this customer" };
+    return { form: existing ? "You cannot edit this customer" : "Only sales representatives and the storekeeper can add customers" };
+  if (existing && !(scope.user.role === "storekeeper" ? existing.assignedRepId === null : existing.assignedRepId === scope.user.id))
+    return { form: "You cannot edit this customer" };
+  if (input.channel !== "modern_trade" && input.channel !== "general_trade") return { channel: "Choose a channel" };
   const errors = validateCustomer(db, input, existing?.id);
   return hasErrors(errors) ? errors : null;
 }
@@ -234,7 +237,8 @@ export function validateCustomerPayment(db: Db, scope: AccessScope, input: Custo
     return { form: "Only sales representatives can record customer payments" };
   const errors: FieldErrors = {};
   const customer = db.customers.find((c) => c.id === input.customerId && c.tenantId === db.tenant.id);
-  if (!customer || customer.assignedRepId !== scope.user.id) errors.customerId = "Choose one of your customers";
+  if (!customer || (scope.user.role === "storekeeper" ? customer.branchId !== scope.user.branchId : customer.assignedRepId !== scope.user.id))
+    errors.customerId = "Choose one of your customers";
   if (!Number.isFinite(input.amount) || input.amount <= 0) errors.amount = "Amount must be greater than zero";
   if (input.method !== "cash" && input.method !== "transfer") errors.method = "Choose a method";
   if (input.method === "transfer" && !input.reference?.trim()) errors.reference = "A transfer reference is required";

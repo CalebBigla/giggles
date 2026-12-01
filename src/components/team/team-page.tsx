@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { isEnabled } from "@/lib/features";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpDown, Clock, Eye, MoreHorizontal, Pencil, Plus, Power, ShieldCheck, Trash2, UserCheck, Users, UserRound } from "lucide-react";
 
@@ -9,6 +10,7 @@ import { ALL, DataGate, EmptyState, FilterSelect, MetricCard, Panel, SearchBox, 
 import { MemberStatusBadge, MemberStatusDialog, RoleBadge, TeamMemberDialog } from "@/components/team/team-dialogs";
 import { OnboardingStatusBadge } from "@/components/team/onboarding-panel";
 import { OnboardingReviewDialog } from "@/components/team/onboarding-review";
+import { InviteMemberDialog, PendingInvites } from "@/components/team/invite-member";
 import type { Role, User, UserStatus } from "@/data/mock-db";
 import { useLiveWorkspace } from "@/hooks/use-live-workspace";
 import { useAuth } from "@/contexts/auth-context";
@@ -84,7 +86,7 @@ export function TeamPage() {
         <MetricCard icon={UserRound} tone="warning" label="Sales representatives" value={String(summary.reps)} detail={`${summary.storekeepers} storekeepers`} />
       </div>
       {/* ---- Pending onboarding submissions (owner only) ---- */}
-      {scope.user.role === "owner" && pendingOnboardings.length > 0 && (
+      {isEnabled("onboarding") && scope.user.role === "owner" && pendingOnboardings.length > 0 && (
         <Panel title="Pending review" subtitle={`${pendingOnboardings.length} submission${pendingOnboardings.length !== 1 ? "s" : ""} awaiting your review`} className="mb-5 overflow-hidden">
           <div className="divide-y divide-border">
             {pendingOnboardings.map((o: any) => (
@@ -105,6 +107,8 @@ export function TeamPage() {
           </div>
         </Panel>
       )}
+
+      {!isEnabled("onboarding") && (scope.user.role === "owner" || scope.user.role === "manager") && <PendingInvites />}
 
       <Panel className="overflow-hidden" title="Team members" subtitle={`${rows.length} of ${all.length} members`} action={
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
@@ -134,7 +138,9 @@ export function TeamPage() {
         {!rows.length && <EmptyState title="No team members found." detail={all.length ? "Try a different search or filter." : "Use Add Team Member to invite someone."} />}
       </Panel>
       </DataGate>
-      <TeamMemberDialog open={creating} onOpenChange={setCreating} scope={scope} />
+      {isEnabled("onboarding")
+        ? <TeamMemberDialog open={creating} onOpenChange={setCreating} scope={scope} />
+        : <InviteMemberDialog open={creating} onOpenChange={setCreating} scope={scope} />}
       <TeamMemberDialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)} scope={scope} member={editing} />
       <MemberStatusDialog member={toggling} onClose={() => setToggling(null)} actorId={userId} />
       <OnboardingReviewDialog onboardingId={reviewing} onClose={() => setReviewing(null)} scope={scope} />

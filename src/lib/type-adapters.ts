@@ -440,6 +440,7 @@ export function transformCustomer(dbRow: CustomerMigrationRow): Customer {
     status:       dbRow['status'],
     createdBy:    dbRow['created_by'],
     assignedRepId: dbRow['assigned_rep_id'] ?? null,
+    channel:      ((dbRow as { channel?: string })['channel'] === 'modern_trade' ? 'modern_trade' : 'general_trade'),
     createdAt:    dbRow['created_at'],
     updatedAt:    dbRow['updated_at'],
   };

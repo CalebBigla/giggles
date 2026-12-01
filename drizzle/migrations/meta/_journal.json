@@ -379,6 +379,34 @@
       "when": 1796161657857,
       "tag": "0053_apply_restored_setup_retry",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796164732798,
+      "tag": "0054_giggles_channel_invites_visits_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796164821526,
+      "tag": "0055_giggles_warehouse_sales_and_reports",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796164845863,
+      "tag": "0056_fix_warehouse_payment_notification_type",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1796164877339,
+      "tag": "0057_giggles_category_check_signed_in_only",
+      "breakpoints": true
     }
   ]
 }

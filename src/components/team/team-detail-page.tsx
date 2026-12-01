@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { isEnabled } from "@/lib/features";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Pencil, Power, Trash2 } from "lucide-react";
 
@@ -140,7 +141,7 @@ export function TeamDetailPage({ userId: memberId }: { userId: string }) {
           </div>
         </div>
       </Panel>
-      <OnboardingPanel member={u} scope={scope} />
+      {isEnabled("onboarding") && <OnboardingPanel member={u} scope={scope} />}
       {!pending && u.role === "sales_rep" && (
         <RepSection
           repId={u.id}

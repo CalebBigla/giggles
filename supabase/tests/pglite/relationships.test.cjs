@@ -33,7 +33,7 @@ module.exports = async function relationships(db, { ID, tenantA }) {
       e ? `${e.code} [${e.hint}] ${e.message}` : "expected an error, call succeeded");
   };
 
-  const product = ok("setup: product", await as(ID.owner, `SELECT * FROM public.create_product('Relay Item','relay-1','Home','Piece',500,300,5,null)`));
+  const product = ok("setup: product", await as(ID.owner, `SELECT * FROM public.create_product('Relay Item','relay-1','Wipes','Piece',500,300,5,null)`));
   ok("setup: 100 in Ikeja", await as(ID.owner, `SELECT public.add_stock($1,$2,100,null,null,'2028-01-01',false,null,null)`, [ID.brA1, product.id]));
 
   // ---------------- rep -> storekeeper: customer orders (20261116100000) ----------------
@@ -213,7 +213,7 @@ module.exports = async function relationships(db, { ID, tenantA }) {
   await db.exec("RESET enable_seqscan");
 
   // ---------------- storekeeper cancels; the Owner voids a fulfilled order (20261117100000) ----------------
-  const item = ok("setup: product for voids", await as(ID.owner, `SELECT * FROM public.create_product('Void Item','void-1','Home','Piece',1000,500,1,null)`));
+  const item = ok("setup: product for voids", await as(ID.owner, `SELECT * FROM public.create_product('Void Item','void-1','Wipes','Piece',1000,500,1,null)`));
   ok("setup: 40 with a batch", await as(ID.owner, `SELECT public.add_stock($1,$2,40,null,'LOT-V','2028-01-01',false,null,null)`, [ID.brA1, item.id]));
   const vHand = async () => (await one(`SELECT quantity_on_hand q, quantity_reserved r FROM public.inventory_records WHERE branch_id=$1 AND product_id=$2`, [ID.brA1, item.id]));
   const vLot = async () => (await one(`SELECT sum(quantity_remaining)::int n FROM public.stock_batches WHERE branch_id=$1 AND product_id=$2`, [ID.brA1, item.id])).n;

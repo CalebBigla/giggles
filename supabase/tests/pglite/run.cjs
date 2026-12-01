@@ -109,6 +109,9 @@ async function main() {
     const exchanges = require(path.join(__dirname, "exchanges.test.cjs"));
     await exchanges(db, tests.result);
     failed += exchanges.result.failed;
+    const gigglesTests = require(path.join(__dirname, "giggles.test.cjs"));
+    await gigglesTests(db, tests.result);
+    failed += gigglesTests.result.failed;
     if (process.argv.includes("--rls")) await require(path.join(__dirname, "rls-survey.cjs"))(db, tests.result);
   }
   await db.close();

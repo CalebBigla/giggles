@@ -180,6 +180,8 @@ export type Customer = {
   createdBy: string;
   /** The sales rep who manages this customer. Null, or an inactive rep, means it needs reassigning. */
   assignedRepId: string | null;
+  /** Sales channel: modern trade (big stores) or general trade (open markets). */
+  channel: "modern_trade" | "general_trade";
   createdAt: string;
   updatedAt: string;
 };
