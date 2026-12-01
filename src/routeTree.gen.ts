@@ -25,6 +25,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SalesRouteImport } from './routes/sales'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StockMovementsRouteImport } from './routes/stock-movements'
+import { Route as VisitsRouteImport } from './routes/visits'
 import { Route as BranchesIndexRouteImport } from './routes/branches.index'
 import { Route as BranchesBranchIdRouteImport } from './routes/branches.$branchId'
 import { Route as CustomersIndexRouteImport } from './routes/customers.index'
@@ -120,6 +121,11 @@ const SettingsRoute = SettingsRouteImport.update({
 const StockMovementsRoute = StockMovementsRouteImport.update({
   id: '/stock-movements',
   path: '/stock-movements',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VisitsRoute = VisitsRouteImport.update({
+  id: '/visits',
+  path: '/visits',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BranchesIndexRoute = BranchesIndexRouteImport.update({
@@ -221,6 +227,7 @@ export interface FileRoutesByFullPath {
   '/sales': typeof SalesRoute
   '/settings': typeof SettingsRoute
   '/stock-movements': typeof StockMovementsRoute
+  '/visits': typeof VisitsRoute
   '/branches/$branchId': typeof BranchesBranchIdRoute
   '/customers/$customerId': typeof CustomersCustomerIdRoute
   '/guarantor/$token': typeof GuarantorTokenRoute
@@ -255,6 +262,7 @@ export interface FileRoutesByTo {
   '/sales': typeof SalesRoute
   '/settings': typeof SettingsRoute
   '/stock-movements': typeof StockMovementsRoute
+  '/visits': typeof VisitsRoute
   '/branches/$branchId': typeof BranchesBranchIdRoute
   '/customers/$customerId': typeof CustomersCustomerIdRoute
   '/guarantor/$token': typeof GuarantorTokenRoute
@@ -290,6 +298,7 @@ export interface FileRoutesById {
   '/sales': typeof SalesRoute
   '/settings': typeof SettingsRoute
   '/stock-movements': typeof StockMovementsRoute
+  '/visits': typeof VisitsRoute
   '/branches/$branchId': typeof BranchesBranchIdRoute
   '/customers/$customerId': typeof CustomersCustomerIdRoute
   '/guarantor/$token': typeof GuarantorTokenRoute
@@ -326,6 +335,7 @@ export interface FileRouteTypes {
     | '/sales'
     | '/settings'
     | '/stock-movements'
+    | '/visits'
     | '/branches/$branchId'
     | '/customers/$customerId'
     | '/guarantor/$token'
@@ -360,6 +370,7 @@ export interface FileRouteTypes {
     | '/sales'
     | '/settings'
     | '/stock-movements'
+    | '/visits'
     | '/branches/$branchId'
     | '/customers/$customerId'
     | '/guarantor/$token'
@@ -394,6 +405,7 @@ export interface FileRouteTypes {
     | '/sales'
     | '/settings'
     | '/stock-movements'
+    | '/visits'
     | '/branches/$branchId'
     | '/customers/$customerId'
     | '/guarantor/$token'
@@ -429,6 +441,7 @@ export interface RootRouteChildren {
   SalesRoute: typeof SalesRoute
   SettingsRoute: typeof SettingsRoute
   StockMovementsRoute: typeof StockMovementsRoute
+  VisitsRoute: typeof VisitsRoute
   BranchesBranchIdRoute: typeof BranchesBranchIdRoute
   CustomersCustomerIdRoute: typeof CustomersCustomerIdRoute
   GuarantorTokenRoute: typeof GuarantorTokenRoute
@@ -559,6 +572,13 @@ declare module '@tanstack/react-router' {
       path: '/stock-movements'
       fullPath: '/stock-movements'
       preLoaderRoute: typeof StockMovementsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/visits': {
+      id: '/visits'
+      path: '/visits'
+      fullPath: '/visits'
+      preLoaderRoute: typeof VisitsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/branches/': {
@@ -693,6 +713,7 @@ const rootRouteChildren: RootRouteChildren = {
   SalesRoute: SalesRoute,
   SettingsRoute: SettingsRoute,
   StockMovementsRoute: StockMovementsRoute,
+  VisitsRoute: VisitsRoute,
   BranchesBranchIdRoute: BranchesBranchIdRoute,
   CustomersCustomerIdRoute: CustomersCustomerIdRoute,
   GuarantorTokenRoute: GuarantorTokenRoute,

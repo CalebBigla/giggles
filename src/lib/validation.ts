@@ -21,6 +21,8 @@ import type { AccessScope } from "@/lib/session";
 
 export const FIELD_NAMES = [
   "expiryDate",
+  "channel",
+  "outcome",
   "name",
   "code",
   "location",

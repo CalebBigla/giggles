@@ -198,3 +198,16 @@ export function useRecordSale() {
     },
   });
 }
+
+/** Storekeeper sale from central stock (RPC record_warehouse_sale). */
+export function useRecordWarehouseSale() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (args: PlannedRpcs["record_warehouse_sale"]): Promise<Sale[]> => {
+      const rows = await callRpc("record_warehouse_sale", args);
+      return (rows as Row<"sales">[]).map(transformSale);
+    },
+    onSuccess: () => invalidateSaleChange(queryClient, user?.tenantId || ""),
+  });
+}

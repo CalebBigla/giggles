@@ -10,6 +10,8 @@ export const FEATURES = {
   exchanges: false,
   promo: false,
   multiBranch: false,
+  /** The original reports screen (summary, targets, team). Off: Reports shows the Sales and Product reports. */
+  legacyReports: false,
 } as const;
 
 export type Feature = keyof typeof FEATURES;

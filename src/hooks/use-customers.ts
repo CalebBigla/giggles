@@ -41,7 +41,7 @@ export function useCustomers() {
       const former = (await callRpc("get_former_customer_names", {})) as { id: string; name: string }[];
       return [...customers, ...former.map((c): Customer => ({
         id: c.id, tenantId: user.tenantId, branchId: null, name: c.name, contactPerson: "", phone: "", email: "", address: "",
-        status: "inactive", createdBy: "", assignedRepId: null, createdAt: "", updatedAt: "",
+        status: "inactive", createdBy: "", assignedRepId: null, channel: "general_trade", createdAt: "", updatedAt: "",
       }))];
     },
     enabled: !!user?.tenantId,

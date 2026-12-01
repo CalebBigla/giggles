@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { RoleGate } from "@/components/app-shell";
 import { ReportsPage } from "@/components/reports/reports-page";
+import { GigglesReportsPage } from "@/components/reports/giggles-reports";
+import { isEnabled } from "@/lib/features";
 import { BRAND_NAME } from "@/lib/brand";
 
 export const Route = createFileRoute("/reports")({
@@ -14,5 +16,5 @@ export const Route = createFileRoute("/reports")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: () => <RoleGate allow={(s) => s.canViewReports} title="Reports" message="Company reports are available to Business Owners and Managers. Your own performance is on your dashboard."><ReportsPage /></RoleGate>,
+  component: () => <RoleGate allow={(s) => s.canViewReports} title="Reports" message="Company reports are available to Business Owners and Managers. Your own performance is on your dashboard.">{isEnabled("legacyReports") ? <ReportsPage /> : <GigglesReportsPage />}</RoleGate>,
 });

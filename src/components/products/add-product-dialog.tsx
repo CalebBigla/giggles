@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -77,7 +78,7 @@ export function ProductFormDialog({ open, onOpenChange, product, categories = []
           {field("name", "Product name *", "name", { placeholder: "e.g. Samsung Galaxy A15" })}
           <div className="grid gap-3 sm:grid-cols-3">
             {field("sku", "SKU *", "sku", { placeholder: "SMS-A15" })}
-            <div><Label htmlFor="p-category" className="text-xs">Category *</Label><Input id="p-category" list="product-categories" value={form.category} onChange={(e) => set("category", e.target.value)} className="mt-1.5 h-9" /><datalist id="product-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist><FieldError message={errors.category} /></div>
+            <div><Label htmlFor="p-category" className="text-xs">Category *</Label><div className="mt-1.5"><FilterSelect label="Category" className="w-full" value={form.category || "none"} onChange={(v) => set("category", v === "none" ? "" : v)} options={[{ value: "none", label: "Choose" }, ...PRODUCT_CATEGORIES.map((c) => ({ value: c, label: c })), ...(form.category && !(PRODUCT_CATEGORIES as readonly string[]).includes(form.category) ? [{ value: form.category, label: `${form.category} (old)` }] : [])]} /></div><FieldError message={errors.category} /></div>
             <div><Label className="text-xs">Unit *</Label><div className="mt-1.5"><FilterSelect label="Unit" className="w-full" value={form.unit} onChange={(v) => set("unit", v)} options={units.map((u) => ({ value: u, label: u }))} /></div><FieldError message={errors.unit} /></div>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">{!isPromo && field("unitPrice", "Selling price (₦) *", "unitPrice", { type: "number", min: 0, inputMode: "decimal" })}{canSeeCost && field("unitCost", "Unit cost (₦) *", "unitCost", { type: "number", min: 0, inputMode: "decimal" })}{field("threshold", "Low-stock threshold *", "threshold", { type: "number", min: 0, step: 1, inputMode: "numeric" })}</div>

@@ -10,6 +10,7 @@ import {
   ClipboardList,
   Landmark,
   LayoutDashboard,
+  MapPin,
   ChevronDown,
   LogOut,
   MoreHorizontal,
@@ -79,16 +80,16 @@ const mobileTabs: Record<string, { label: string; icon: LucideIcon; to: NavTo }[
     { label: "Approvals", icon: BadgeCheck, to: "/approvals" },
   ],
   sales_rep: [
-    { label: "Home", icon: LayoutDashboard, to: "/" },
-    { label: "Orders", icon: ClipboardList, to: "/orders" },
+    { label: "Today", icon: LayoutDashboard, to: "/" },
     { label: "Customers", icon: Contact, to: "/customers" },
-    { label: "Payment", icon: Wallet, to: "/payment" },
+    { label: "Orders", icon: ClipboardList, to: "/orders" },
+    { label: "Visits", icon: MapPin, to: "/visits" },
   ],
   storekeeper: [
-    { label: "Home", icon: LayoutDashboard, to: "/" },
+    { label: "Today", icon: LayoutDashboard, to: "/" },
+    { label: "Customers", icon: Contact, to: "/customers" },
     { label: "Orders", icon: ClipboardList, to: "/orders" },
-    { label: "Inventory", icon: Boxes, to: "/inventory" },
-    { label: "Approvals", icon: BadgeCheck, to: "/approvals" },
+    { label: "Stock", icon: Boxes, to: "/inventory" },
   ],
   supervisor: [
     { label: "Reports", icon: BarChart3, to: "/" },
@@ -98,6 +99,7 @@ const mobileTabs: Record<string, { label: string; icon: LucideIcon; to: NavTo }[
 
 type NavTo =
   | "/"
+  | "/visits"
   | "/branches"
   | "/sales"
   | "/payment"
@@ -138,6 +140,7 @@ const managementSections: NavSection[] = [
       { label: "Sales", icon: ShoppingCart, to: "/sales", needsSales: true },
       { label: "Payment", icon: Wallet, to: "/payment" },
       { label: "Customers", icon: Contact, to: "/customers", managerOnly: true },
+      { label: "Visits", icon: MapPin, to: "/visits", managerOnly: true },
       { label: "Expenses", icon: Receipt, to: "/expenses", managerOnly: true },
       { label: "Manager Remittance", icon: Landmark, to: "/remittance", managerOnly: true },
       { label: "Manager Remittance Approvals", icon: Landmark, to: "/remittance", ownerOnly: true },
@@ -175,6 +178,7 @@ const ownerSections: NavSection[] = [
       { label: "Payment", icon: Wallet, to: "/payment" },
       { label: "Manager Remittances", icon: Landmark, to: "/manager-remittances" },
       { label: "Customers", icon: Contact, to: "/customers" },
+      { label: "Visits", icon: MapPin, to: "/visits" },
       { label: "Orders", icon: ClipboardList, to: "/orders" },
       { label: "Exchanges", icon: ArrowLeftRight, to: "/exchanges", feature: "exchanges" },
       { label: "Expenses", icon: Receipt, to: "/expenses" },
@@ -195,6 +199,7 @@ const repSections: NavSection[] = [
     items: [
       { label: "My Sales", icon: ShoppingCart, to: "/sales" },
       { label: "Customers", icon: Contact, to: "/customers" },
+      { label: "Visits", icon: MapPin, to: "/visits" },
       { label: "Orders", icon: ClipboardList, to: "/orders" },
       { label: "Payment", icon: Wallet, to: "/payment" },
       { label: "Exchanges", icon: ArrowLeftRight, to: "/exchanges", feature: "exchanges" },
