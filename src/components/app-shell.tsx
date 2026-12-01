@@ -12,6 +12,7 @@ import {
   LayoutDashboard,
   MapPin,
   ChevronDown,
+  ChevronRight,
   LogOut,
   MoreHorizontal,
   Package,
@@ -59,7 +60,6 @@ import { useMemberPhotos } from "@/hooks/use-onboardings";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { useLiveUpdates } from "@/hooks/use-live-updates";
 import { BRAND_NAME } from "@/lib/brand";
-import { PageHeader } from "@/components/kit/page-header";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 /**
@@ -68,28 +68,28 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
  */
 const mobileTabs: Record<string, { label: string; icon: LucideIcon; to: NavTo }[]> = {
   owner: [
-    { label: "Home", icon: LayoutDashboard, to: "/" },
+    { label: "Overview", icon: LayoutDashboard, to: "/" },
     { label: "Sales", icon: ShoppingCart, to: "/sales" },
     { label: "Orders", icon: ClipboardList, to: "/orders" },
-    { label: "Inventory", icon: Boxes, to: "/inventory" },
+    { label: "Stock", icon: Boxes, to: "/inventory" },
   ],
   manager: [
-    { label: "Home", icon: LayoutDashboard, to: "/" },
-    { label: "Sales", icon: ShoppingCart, to: "/sales" },
+    { label: "Command", icon: LayoutDashboard, to: "/" },
+    { label: "Visits", icon: MapPin, to: "/visits" },
     { label: "Orders", icon: ClipboardList, to: "/orders" },
     { label: "Approvals", icon: BadgeCheck, to: "/approvals" },
   ],
   sales_rep: [
-    { label: "Today", icon: LayoutDashboard, to: "/" },
+    { label: "My day", icon: LayoutDashboard, to: "/" },
+    { label: "Visits", icon: MapPin, to: "/visits" },
     { label: "Customers", icon: Contact, to: "/customers" },
     { label: "Orders", icon: ClipboardList, to: "/orders" },
-    { label: "Visits", icon: MapPin, to: "/visits" },
   ],
   storekeeper: [
-    { label: "Today", icon: LayoutDashboard, to: "/" },
-    { label: "Customers", icon: Contact, to: "/customers" },
+    { label: "Warehouse", icon: LayoutDashboard, to: "/" },
     { label: "Orders", icon: ClipboardList, to: "/orders" },
     { label: "Stock", icon: Boxes, to: "/inventory" },
+    { label: "Customers", icon: Contact, to: "/customers" },
   ],
   supervisor: [
     { label: "Reports", icon: BarChart3, to: "/" },
@@ -98,156 +98,105 @@ const mobileTabs: Record<string, { label: string; icon: LucideIcon; to: NavTo }[
 };
 
 type NavTo =
-  | "/"
-  | "/visits"
-  | "/branches"
-  | "/sales"
-  | "/payment"
-  | "/expenses"
-  | "/remittance"
-  | "/owner/remittance"
-  | "/inventory"
-  | "/orders"
-  | "/products"
-  | "/targets"
-  | "/stock-movements"
-  | "/audit-log"
-  | "/team"
-  | "/reports"
-  | "/settings"
-  | "/approvals"
-  | "/customers"
-  | "/manager-remittances"
-  | "/exchanges";
+  | "/" | "/visits" | "/branches" | "/sales" | "/payment" | "/expenses" | "/remittance" | "/owner/remittance"
+  | "/inventory" | "/orders" | "/products" | "/targets" | "/stock-movements" | "/audit-log" | "/team"
+  | "/reports" | "/settings" | "/approvals" | "/customers" | "/manager-remittances" | "/exchanges";
 type NavItem = {
   label: string;
   icon: LucideIcon;
   to?: NavTo;
-  ownerOnly?: boolean;
-  managerOnly?: boolean;
   needsSales?: boolean;
   needsBranches?: boolean;
   /** Hidden while this module is switched off in src/lib/features.ts. */
   feature?: Feature;
 };
 type NavSection = { title: string; items: NavItem[] };
-const managementSections: NavSection[] = [
-  { title: "Overview", items: [{ label: "Dashboard", icon: LayoutDashboard, to: "/" }] },
-  {
-    title: "Operations",
-    items: [
-      { label: "Branches", icon: Store, to: "/branches", needsBranches: true, feature: "multiBranch" },
-      { label: "Sales", icon: ShoppingCart, to: "/sales", needsSales: true },
-      { label: "Payment", icon: Wallet, to: "/payment" },
-      { label: "Customers", icon: Contact, to: "/customers", managerOnly: true },
-      { label: "Visits", icon: MapPin, to: "/visits", managerOnly: true },
-      { label: "Expenses", icon: Receipt, to: "/expenses", managerOnly: true },
-      { label: "Manager Remittance", icon: Landmark, to: "/remittance", managerOnly: true },
-      { label: "Manager Remittance Approvals", icon: Landmark, to: "/remittance", ownerOnly: true },
-      { label: "Inventory", icon: Boxes, to: "/inventory" },
-      { label: "Orders", icon: ClipboardList, to: "/orders" },
-      { label: "Exchanges", icon: ArrowLeftRight, to: "/exchanges", feature: "exchanges" },
-      { label: "Products", icon: Package, to: "/products" },
-      { label: "Targets", icon: Target, to: "/targets", ownerOnly: true },
-      { label: "Reports", icon: BarChart3, to: "/reports" },
-      { label: "Approvals", icon: BadgeCheck, to: "/approvals" },
-    ],
-  },
-  {
-    title: "Administration",
-    items: [
-      { label: "Team", icon: Users, to: "/team" },
-      { label: "Audit Log", icon: ClipboardCheck, to: "/audit-log" },
-      { label: "Settings", icon: Settings, to: "/settings" },
-    ],
-  },
-];
+
+/** Every role uses the same six groups (empty ones drop out), so the sidebar reads the same for everyone. */
 const ownerSections: NavSection[] = [
-  { title: "Overview", items: [{ label: "Dashboard", icon: LayoutDashboard, to: "/" }] },
-  {
-    title: "Operations",
-    items: [
-      { label: "Branches", icon: Store, to: "/branches", feature: "multiBranch" },
-      { label: "Sales", icon: ShoppingCart, to: "/sales" },
-      { label: "Remittance", icon: Landmark, to: "/owner/remittance" },
-      { label: "Inventory", icon: Boxes, to: "/inventory" },
-      { label: "Products", icon: Package, to: "/products" },
-      { label: "Targets", icon: Target, to: "/targets" },
-      { label: "Team", icon: Users, to: "/team" },
-      { label: "Reports", icon: BarChart3, to: "/reports" },
-      { label: "Payment", icon: Wallet, to: "/payment" },
-      { label: "Manager Remittances", icon: Landmark, to: "/manager-remittances" },
-      { label: "Customers", icon: Contact, to: "/customers" },
-      { label: "Visits", icon: MapPin, to: "/visits" },
-      { label: "Orders", icon: ClipboardList, to: "/orders" },
-      { label: "Exchanges", icon: ArrowLeftRight, to: "/exchanges", feature: "exchanges" },
-      { label: "Expenses", icon: Receipt, to: "/expenses" },
-    ],
-  },
-  {
-    title: "Settings",
-    items: [
-      { label: "Audit Log", icon: ClipboardCheck, to: "/audit-log" },
-      { label: "Settings", icon: Settings, to: "/settings" },
-    ],
-  },
+  { title: "Overview", items: [{ label: "Business overview", icon: LayoutDashboard, to: "/" }, { label: "Reports", icon: BarChart3, to: "/reports" }] },
+  { title: "Sales", items: [
+    { label: "Sales", icon: ShoppingCart, to: "/sales" },
+    { label: "Orders", icon: ClipboardList, to: "/orders" },
+    { label: "Targets", icon: Target, to: "/targets" },
+    { label: "Exchanges", icon: ArrowLeftRight, to: "/exchanges", feature: "exchanges" },
+  ] },
+  { title: "Customers", items: [{ label: "Customers", icon: Contact, to: "/customers" }, { label: "Visits", icon: MapPin, to: "/visits" }] },
+  { title: "Stock", items: [
+    { label: "Inventory", icon: Boxes, to: "/inventory" },
+    { label: "Products", icon: Package, to: "/products" },
+    { label: "Stock movements", icon: ArrowLeftRight, to: "/stock-movements" },
+  ] },
+  { title: "Money", items: [
+    { label: "Payments", icon: Wallet, to: "/payment" },
+    { label: "Manager remittances", icon: Landmark, to: "/manager-remittances" },
+    { label: "Payouts", icon: Landmark, to: "/owner/remittance" },
+    { label: "Expenses", icon: Receipt, to: "/expenses" },
+  ] },
+  { title: "Admin", items: [
+    { label: "Team", icon: Users, to: "/team" },
+    { label: "Branches", icon: Store, to: "/branches", feature: "multiBranch" },
+    { label: "Approvals", icon: BadgeCheck, to: "/approvals" },
+    { label: "Audit log", icon: ClipboardCheck, to: "/audit-log" },
+    { label: "Settings", icon: Settings, to: "/settings" },
+  ] },
+];
+const managerSections: NavSection[] = [
+  { title: "Overview", items: [{ label: "Sales command", icon: LayoutDashboard, to: "/" }, { label: "Reports", icon: BarChart3, to: "/reports" }] },
+  { title: "Sales", items: [
+    { label: "Sales", icon: ShoppingCart, to: "/sales", needsSales: true },
+    { label: "Orders", icon: ClipboardList, to: "/orders" },
+    { label: "Approvals", icon: BadgeCheck, to: "/approvals" },
+    { label: "Exchanges", icon: ArrowLeftRight, to: "/exchanges", feature: "exchanges" },
+  ] },
+  { title: "Customers", items: [{ label: "Customers", icon: Contact, to: "/customers" }, { label: "Visits", icon: MapPin, to: "/visits" }] },
+  { title: "Stock", items: [{ label: "Inventory", icon: Boxes, to: "/inventory" }, { label: "Products", icon: Package, to: "/products" }] },
+  { title: "Money", items: [
+    { label: "Payments", icon: Wallet, to: "/payment" },
+    { label: "Expenses", icon: Receipt, to: "/expenses" },
+    { label: "Remittance", icon: Landmark, to: "/remittance" },
+  ] },
+  { title: "Admin", items: [
+    { label: "Team", icon: Users, to: "/team" },
+    { label: "Branches", icon: Store, to: "/branches", needsBranches: true, feature: "multiBranch" },
+    { label: "Audit log", icon: ClipboardCheck, to: "/audit-log" },
+    { label: "Settings", icon: Settings, to: "/settings" },
+  ] },
 ];
 const repSections: NavSection[] = [
-  { title: "Overview", items: [{ label: "Dashboard", icon: LayoutDashboard, to: "/" }] },
-  {
-    title: "Sales",
-    items: [
-      { label: "My Sales", icon: ShoppingCart, to: "/sales" },
-      { label: "Customers", icon: Contact, to: "/customers" },
-      { label: "Visits", icon: MapPin, to: "/visits" },
-      { label: "Orders", icon: ClipboardList, to: "/orders" },
-      { label: "Payment", icon: Wallet, to: "/payment" },
-      { label: "Exchanges", icon: ArrowLeftRight, to: "/exchanges", feature: "exchanges" },
-    ],
-  },
-  {
-    title: "Account",
-    items: [
-      { label: "My Activity", icon: ClipboardCheck, to: "/audit-log" },
-      { label: "Settings", icon: Settings, to: "/settings" },
-    ],
-  },
+  { title: "Overview", items: [{ label: "My day", icon: LayoutDashboard, to: "/" }] },
+  { title: "Sales", items: [
+    { label: "My sales", icon: ShoppingCart, to: "/sales" },
+    { label: "Orders", icon: ClipboardList, to: "/orders" },
+    { label: "Exchanges", icon: ArrowLeftRight, to: "/exchanges", feature: "exchanges" },
+  ] },
+  { title: "Customers", items: [{ label: "Customers", icon: Contact, to: "/customers" }, { label: "Visits", icon: MapPin, to: "/visits" }] },
+  { title: "Money", items: [{ label: "Payments", icon: Wallet, to: "/payment" }] },
+  { title: "Admin", items: [{ label: "My activity", icon: ClipboardCheck, to: "/audit-log" }, { label: "Settings", icon: Settings, to: "/settings" }] },
+];
+const storekeeperSections: NavSection[] = [
+  { title: "Overview", items: [{ label: "Warehouse", icon: LayoutDashboard, to: "/" }] },
+  { title: "Sales", items: [
+    { label: "Order fulfilment", icon: ClipboardList, to: "/orders" },
+    { label: "Exchanges", icon: ArrowLeftRight, to: "/exchanges", feature: "exchanges" },
+  ] },
+  { title: "Customers", items: [{ label: "Customers", icon: Contact, to: "/customers" }] },
+  { title: "Stock", items: [
+    { label: "Inventory", icon: Boxes, to: "/inventory" },
+    { label: "Products", icon: Package, to: "/products" },
+    { label: "Stock movements", icon: ArrowLeftRight, to: "/stock-movements" },
+    { label: "My approvals", icon: BadgeCheck, to: "/approvals" },
+  ] },
+  { title: "Admin", items: [{ label: "Audit log", icon: ClipboardCheck, to: "/audit-log" }, { label: "Settings", icon: Settings, to: "/settings" }] },
 ];
 /** Supervisors work from their Reports page (home) and their own settings. */
 const supervisorSections: NavSection[] = [
-  { title: "Reports", items: [{ label: "Reports", icon: BarChart3, to: "/" }] },
-  { title: "Account", items: [{ label: "Settings", icon: Settings, to: "/settings" }] },
+  { title: "Overview", items: [{ label: "Reports", icon: BarChart3, to: "/" }] },
+  { title: "Admin", items: [{ label: "Settings", icon: Settings, to: "/settings" }] },
 ];
 /** Pages a Supervisor may open; any other page shows a notice instead of an empty screen. */
 const supervisorPaths = new Set(["/", "/settings"]);
 
-const storekeeperSections: NavSection[] = [
-  { title: "Overview", items: [{ label: "Dashboard", icon: LayoutDashboard, to: "/" }] },
-  {
-    title: "Inventory",
-    items: [
-      { label: "Inventory", icon: Boxes, to: "/inventory" },
-      { label: "Products", icon: Package, to: "/products" },
-      { label: "Stock Movements", icon: ArrowLeftRight, to: "/stock-movements" },
-      { label: "Customers", icon: Contact, to: "/customers" },
-    ],
-  },
-  {
-    title: "Operations",
-    items: [
-      { label: "Order Fulfilment", icon: ClipboardList, to: "/orders" },
-      { label: "Exchanges", icon: ArrowLeftRight, to: "/exchanges", feature: "exchanges" },
-      { label: "My Approvals", icon: BadgeCheck, to: "/approvals" },
-    ],
-  },
-  {
-    title: "Account",
-    items: [
-      { label: "Audit Log", icon: ClipboardCheck, to: "/audit-log" },
-      { label: "Settings", icon: Settings, to: "/settings" },
-    ],
-  },
-];
 /** The sidebar sections for this user, with items they may not open left out. */
 function visibleSections(scope: AccessScope): NavSection[] {
   return sectionsFor(scope.user.role)
@@ -255,8 +204,6 @@ function visibleSections(scope: AccessScope): NavSection[] {
       ...section,
       items: section.items.filter(
         (i) =>
-          (!i.ownerOnly || scope.user.role === "owner") &&
-          (!i.managerOnly || scope.user.role === "manager") &&
           (!i.needsSales || scope.canViewSales) &&
           (!i.needsBranches || scope.canViewBranches) &&
           (!i.feature || isEnabled(i.feature)),
@@ -274,7 +221,7 @@ const sectionsFor = (role: string) =>
       ? storekeeperSections
       : role === "owner"
         ? ownerSections
-        : managementSections;
+        : managerSections;
 
 
 
@@ -322,12 +269,15 @@ export function AppShell({
   subtitle,
   headerExtra,
   actions,
+  filterBar,
   children,
 }: {
   title: string;
   subtitle?: string | undefined;
   headerExtra?: ReactNode;
   actions?: ReactNode;
+  /** The global filter bar (Overview and Reports), shown under the title. */
+  filterBar?: ReactNode;
   children: ReactNode;
 }) {
   // Screens update on their own when others change things (no manual refresh).
@@ -373,35 +323,41 @@ export function AppShell({
   const moreSections = sections
     .map((section) => ({ ...section, items: section.items.filter((i) => !i.to || !tabPaths.has(i.to)) }))
     .filter((section) => section.items.length > 0);
-  // The sidebar section holding this page, shown above the title on wide screens.
+  // The sidebar section holding this page: the breadcrumb above the title.
   const sectionTitle = sections.find((section) =>
     section.items.some((i) => i.to && (i.to === "/" ? pathname === "/" : pathname.startsWith(i.to))),
   )?.title;
-  // Tablets always get the narrow rail; desktops follow the saved preference.
   const collapsedLg = sidebarCollapsed;
+  const roleName = roleLabel[scope.user.role];
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* Sidebar: tablet (rail) and desktop. Phones use the bottom bar. */}
+      {/* Inset sidebar: a rounded panel floating on the canvas. Tablet = icon rail; desktop follows the saved preference. */}
       <aside
         aria-label="Main navigation"
-        className={`fixed inset-y-0 left-0 z-40 hidden w-16 flex-col bg-sidebar text-sidebar-foreground md:flex ${collapsedLg ? "" : "lg:w-60"}`}
+        className={`fixed inset-y-3 left-3 z-40 hidden w-16 flex-col rounded-2xl border border-sidebar-border bg-sidebar text-sidebar-foreground shadow-panel md:flex ${collapsedLg ? "" : "lg:w-64"}`}
       >
-        <div className={`flex h-16 shrink-0 items-center gap-2.5 px-4 ${collapsedLg ? "justify-center px-0" : "justify-center lg:justify-start"}`}>
-          <BrandMark />
-          <div className={`min-w-0 ${collapsedLg ? "hidden" : "hidden lg:block"}`}>
-            <p className="truncate font-[family-name:var(--font-display)] text-lg font-bold leading-tight">{BRAND_NAME}</p>
-            <p className="truncate text-caption text-sidebar-foreground/60">{tenant?.name ?? `${roleLabel[scope.user.role]} console`}</p>
-          </div>
+        <div className={`flex h-16 shrink-0 items-center gap-2 px-4 ${collapsedLg ? "justify-center px-0" : "justify-center lg:justify-between"}`}>
+          <Wordmark compact={collapsedLg} />
+          <Button
+            variant="ghost"
+            size="icon"
+            className={`size-8 text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground ${collapsedLg ? "hidden" : "hidden lg:inline-flex"}`}
+            onClick={() => setSidebarCollapsed(true)}
+            aria-label="Collapse sidebar"
+            title="Collapse sidebar"
+          >
+            <PanelLeftClose />
+          </Button>
         </div>
         <TooltipProvider delayDuration={200}>
-          <nav className="flex-1 overflow-y-auto px-2.5 py-3">
+          <nav className="flex-1 overflow-y-auto px-2.5 pb-3">
             {sections.map((section) => (
-              <div key={section.title} className="mb-4 last:mb-0">
-                <p className={`px-2.5 pb-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/45 ${collapsedLg ? "sr-only" : "sr-only lg:not-sr-only lg:block"}`}>
+              <div key={section.title} className="mt-4 first:mt-1">
+                <p className={`px-2.5 pb-1 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/55 [font-variant-caps:all-small-caps] ${collapsedLg ? "sr-only" : "sr-only lg:not-sr-only lg:block"}`}>
                   {section.title}
                 </p>
-                <ul className="space-y-0.5">
+                <ul className="space-y-px">
                   {section.items.map((item) => (
                     <li key={item.label}>
                       <SidebarLink item={item} collapsed={collapsedLg} />
@@ -412,53 +368,60 @@ export function AppShell({
             ))}
           </nav>
         </TooltipProvider>
-        <div className="hidden border-t border-sidebar-border p-2.5 lg:block">
-          <Button
-            variant="ghost"
-            size="sm"
-            className={`w-full text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground ${collapsedLg ? "justify-center px-0" : "justify-start"}`}
-            onClick={() => setSidebarCollapsed((value) => !value)}
-            aria-label={collapsedLg ? "Expand sidebar" : "Collapse sidebar"}
-            title={collapsedLg ? "Expand sidebar" : "Collapse sidebar"}
-          >
-            {collapsedLg ? <PanelLeftOpen /> : <PanelLeftClose />}
-            {!collapsedLg && "Collapse"}
-          </Button>
+        {collapsedLg && (
+          <div className="hidden justify-center pb-2 lg:flex">
+            <Button variant="ghost" size="icon" className="size-8 text-sidebar-foreground/60 hover:bg-sidebar-accent" onClick={() => setSidebarCollapsed(false)} aria-label="Expand sidebar" title="Expand sidebar">
+              <PanelLeftOpen />
+            </Button>
+          </div>
+        )}
+        <div className="m-2 rounded-xl border border-sidebar-border bg-background/60 p-2">
+          <div className={`flex items-center gap-2.5 ${collapsedLg ? "justify-center" : "justify-center lg:justify-start"}`}>
+            <UserAvatar name={scope.user.name ?? "—"} src={photos[userId]} size="sm" />
+            <div className={`min-w-0 ${collapsedLg ? "hidden" : "hidden lg:block"}`}>
+              <p className="truncate text-label font-semibold leading-tight">{scope.user.name ?? "—"}</p>
+              <p className="truncate text-caption text-sidebar-foreground/65">{roleName}{branch?.name ? ` · ${branch.name}` : ""}</p>
+            </div>
+          </div>
         </div>
       </aside>
 
-      <div className={`md:pl-16 ${collapsedLg ? "" : "lg:pl-60"}`}>
-        {/* Top bar: where you are on the left; theme, notifications and your account on the right. */}
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-border/60 bg-background/75 px-4 backdrop-blur-md sm:px-6 lg:px-8">
-          <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            <span className="md:hidden"><BrandMark /></span>
-            <p className="min-w-0 truncate text-label text-muted-foreground">
-              <span className="md:hidden">{tenant?.name ?? BRAND_NAME}</span>
-              <span className="hidden md:inline">
-                {sectionTitle && sectionTitle !== title ? <>{sectionTitle}<span className="mx-1.5 text-border">/</span></> : null}
-                <span className="font-semibold text-foreground">{title}</span>
-              </span>
-            </p>
+      <div className={`md:pl-[5.5rem] ${collapsedLg ? "" : "lg:pl-[17.5rem]"}`}>
+        {/* Header bar on every page: breadcrumb + title on the left, page actions and account on the right; the filter bar below when the page has one. */}
+        <header className="sticky top-0 z-30 border-b border-border bg-background px-4 sm:px-6 lg:px-8">
+          <div className="flex min-h-16 items-center gap-3 py-2.5">
+            <span className="md:hidden"><Wordmark compact /></span>
+            <div className="min-w-0 flex-1">
+              <nav aria-label="Breadcrumb" className="hidden truncate text-caption text-muted-foreground md:block">
+                <span>{tenant?.name || BRAND_NAME}</span>
+                {sectionTitle && <><ChevronRight aria-hidden className="mx-1 inline size-3" /><span>{sectionTitle}</span></>}
+              </nav>
+              <h1 className="truncate text-lg font-semibold leading-tight tracking-tight text-foreground md:text-xl">{title}</h1>
+            </div>
+            {(headerExtra || actions) && <div className="hidden items-center gap-2 lg:flex">{headerExtra}{actions}</div>}
+            <div className="flex items-center gap-0.5 border-l border-border pl-2">
+              <ThemeToggle />
+              <NotificationBell />
+              <AccountMenu
+                name={scope.user.name ?? "—"}
+                email={scope.user.email ?? ""}
+                detail={`${roleName}${branch?.name ? ` · ${branch.name}` : tenant?.name ? ` · ${tenant.name}` : ""}`}
+                photo={photos[userId]}
+                onSignOut={() => auth.signOut(userId)}
+              />
+            </div>
           </div>
-          <ThemeToggle />
-          <NotificationBell />
-          <AccountMenu
-            name={scope.user.name ?? "—"}
-            email={scope.user.email ?? ""}
-            detail={`${roleLabel[scope.user.role]}${branch?.name ? ` · ${branch.name}` : tenant?.name ? ` · ${tenant.name}` : ""}`}
-            photo={photos[userId]}
-            onSignOut={() => auth.signOut(userId)}
-          />
+          {filterBar && <div className="pb-3">{filterBar}</div>}
         </header>
-        <main key={pathname} className={`mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8 ${tabs.length ? "pb-28 md:pb-8" : ""}`}>
+        <main key={pathname} className={`mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 ${tabs.length ? "pb-28 md:pb-8" : ""}`}>
           {scope.user.role === "supervisor" && !isEnabled("supervisor") ? (
             <RestrictedNotice message="Your role is not used in Giggles ERP. Ask the Owner to change it." />
           ) : scope.user.role === "supervisor" && !supervisorPaths.has(pathname) ? (
             <RestrictedNotice message="Supervisors request and open reports from their Reports page." />
           ) : (
             <>
-              <PageHeader title={title} actions={headerExtra || actions ? <>{headerExtra}{actions}</> : undefined} />
-              <div className="stagger space-y-0">{children}</div>
+              {(headerExtra || actions) && <div className="mb-5 flex flex-wrap items-center gap-2 lg:hidden">{headerExtra}{actions}</div>}
+              <div className="page-enter">{children}</div>
             </>
           )}
         </main>
@@ -531,12 +494,15 @@ export function AppShell({
   );
 }
 
-function BrandMark() {
+/** "giggles" wordmark with a coral dot; the dot alone on the icon rail. */
+function Wordmark({ compact = false }: { compact?: boolean }) {
   return (
-    <span className="relative grid size-9 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-raised">
-      <span className="font-[family-name:var(--font-display)] text-lg font-black leading-none">g</span>
-      <span aria-hidden className="absolute -right-1 -top-1 size-3.5 rounded-full border-2 border-sidebar bg-accent" />
-      <span aria-hidden className="absolute -bottom-0.5 -left-0.5 size-2.5 rounded-full border-2 border-sidebar bg-secondary" />
+    <span className="flex items-center gap-2" aria-label={BRAND_NAME}>
+      <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-sm font-extrabold text-primary-foreground">g</span>
+      <span className={`items-baseline gap-1.5 ${compact ? "hidden" : "hidden lg:flex"}`}>
+        <span className="text-[1.05rem] font-extrabold tracking-tight">giggles</span>
+        <span className="rounded border border-border px-1 text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">ERP</span>
+      </span>
     </span>
   );
 }
@@ -548,7 +514,7 @@ function SidebarLink({ item, collapsed }: { item: NavItem; collapsed: boolean })
       <button
         type="button"
         onClick={() => toast(`${label} is coming in the next phase`)}
-        className="flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-label font-medium text-sidebar-foreground/70 hover:bg-sidebar-accent"
+        className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-label font-medium text-sidebar-foreground/75 hover:bg-sidebar-accent"
       >
         <Icon className="size-4 shrink-0" />
         <span className={collapsed ? "sr-only" : "sr-only lg:not-sr-only"}>{label}</span>
@@ -559,14 +525,13 @@ function SidebarLink({ item, collapsed }: { item: NavItem; collapsed: boolean })
     <Link
       to={to}
       activeOptions={{ exact: to === "/" }}
-      className={`relative flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-label font-medium text-sidebar-foreground/70 transition-all duration-200 hover:translate-x-0.5 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring ${collapsed ? "justify-center px-0" : "justify-center px-0 lg:justify-start lg:px-2.5"}`}
-      activeProps={{ className: "!bg-sidebar-accent !text-sidebar-accent-foreground before:absolute before:inset-y-2 before:-left-2.5 before:w-1 before:rounded-r-full before:bg-destructive", "aria-current": "page" }}
+      className={`flex h-9 items-center gap-2.5 rounded-lg text-label font-medium text-sidebar-foreground/75 transition-colors duration-150 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring ${collapsed ? "justify-center px-0" : "justify-center px-0 lg:justify-start lg:px-2.5"}`}
+      activeProps={{ className: "!bg-primary !text-primary-foreground", "aria-current": "page" }}
     >
       <Icon className="size-4 shrink-0" />
       <span className={collapsed ? "sr-only" : "sr-only lg:not-sr-only lg:truncate"}>{label}</span>
     </Link>
   );
-  // Icon-only rail: the name shows on hover and focus.
   return (
     <Tooltip>
       <TooltipTrigger asChild>{link}</TooltipTrigger>

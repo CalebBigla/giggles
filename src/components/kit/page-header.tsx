@@ -9,6 +9,7 @@ export function PageHeader({
   actions,
   back,
   className = "",
+  showTitle = false,
 }: {
   title: ReactNode;
   description?: ReactNode;
@@ -16,12 +17,15 @@ export function PageHeader({
   /** A back link above the title on detail pages. */
   back?: ReactNode;
   className?: string;
+  /** The app header already shows the page title; set true only outside the app shell. */
+  showTitle?: boolean;
 }) {
+  if (!showTitle && !back) return actions ? <div className={`mb-5 flex flex-wrap items-center justify-end gap-2 ${className}`}>{actions}</div> : null;
   return (
     <header className={`page-enter mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between ${className}`}>
       <div className="min-w-0">
         {back && <div className="mb-2 text-caption text-muted-foreground">{back}</div>}
-        <h1 className="text-page text-foreground">{title}</h1>
+        {showTitle && <h1 className="text-page text-foreground">{title}</h1>}
         
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">{actions}</div>}

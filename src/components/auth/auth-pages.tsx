@@ -61,8 +61,8 @@ function AuthFrame({ title, subtitle, children, footer }: { title: string; subti
     <div className="flex min-h-screen bg-background text-foreground" style={brandVars}>
       <aside className="relative hidden w-[44%] max-w-[640px] shrink-0 flex-col justify-between overflow-hidden bg-sidebar p-10 text-sidebar-foreground lg:flex xl:p-14">
         {/* Soft light and a faint grid give depth without imagery. */}
-        <div aria-hidden="true" className="pointer-events-none absolute -left-32 -top-32 size-[28rem] rounded-full bg-primary opacity-30 blur-3xl animate-pulse" />
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 -right-24 size-[26rem] rounded-full bg-destructive opacity-25 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -left-32 -top-32 size-[28rem] rounded-full bg-primary opacity-15 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 -right-24 size-[26rem] rounded-full bg-secondary opacity-20 blur-3xl" />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_at_center,black_35%,transparent_80%)]"
