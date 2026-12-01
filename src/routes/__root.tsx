@@ -114,7 +114,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
  * measured from Lagos). Inserted this way it loads in parallel; text shows in the
  * system fallback until Inter arrives (font-display: swap), then switches.
  */
-const FONT_STYLESHEET = "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap";
+const FONT_STYLESHEET = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&display=swap";
 const FONT_LOAD_SCRIPT = `(function(){var l=document.createElement("link");l.rel="stylesheet";l.href="${FONT_STYLESHEET}";document.head.appendChild(l);})();`;
 
 function RootShell({ children }: { children: ReactNode }) {

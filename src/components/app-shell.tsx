@@ -2,7 +2,6 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Contact,
-  Activity,
   ArrowLeftRight,
   BadgeCheck,
   BarChart3,
@@ -377,20 +376,20 @@ export function AppShell({
       {/* Sidebar: tablet (rail) and desktop. Phones use the bottom bar. */}
       <aside
         aria-label="Main navigation"
-        className={`fixed inset-y-0 left-0 z-40 hidden w-16 flex-col border-r border-border bg-sidebar md:flex ${collapsedLg ? "" : "lg:w-60"}`}
+        className={`fixed inset-y-0 left-0 z-40 hidden w-16 flex-col bg-sidebar text-sidebar-foreground md:flex ${collapsedLg ? "" : "lg:w-60"}`}
       >
-        <div className={`flex h-14 shrink-0 items-center gap-2.5 border-b border-border px-4 ${collapsedLg ? "justify-center px-0" : "justify-center lg:justify-start"}`}>
+        <div className={`flex h-16 shrink-0 items-center gap-2.5 px-4 ${collapsedLg ? "justify-center px-0" : "justify-center lg:justify-start"}`}>
           <BrandMark />
           <div className={`min-w-0 ${collapsedLg ? "hidden" : "hidden lg:block"}`}>
-            <p className="truncate text-label font-semibold leading-tight">{BRAND_NAME}</p>
-            <p className="truncate text-caption text-muted-foreground">{tenant?.name ?? `${roleLabel[scope.user.role]} console`}</p>
+            <p className="truncate font-[family-name:var(--font-display)] text-lg font-bold leading-tight">{BRAND_NAME}</p>
+            <p className="truncate text-caption text-sidebar-foreground/60">{tenant?.name ?? `${roleLabel[scope.user.role]} console`}</p>
           </div>
         </div>
         <TooltipProvider delayDuration={200}>
           <nav className="flex-1 overflow-y-auto px-2.5 py-3">
             {sections.map((section) => (
               <div key={section.title} className="mb-4 last:mb-0">
-                <p className={`px-2.5 pb-1.5 text-caption font-medium text-muted-foreground ${collapsedLg ? "sr-only" : "sr-only lg:not-sr-only lg:block"}`}>
+                <p className={`px-2.5 pb-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/45 ${collapsedLg ? "sr-only" : "sr-only lg:not-sr-only lg:block"}`}>
                   {section.title}
                 </p>
                 <ul className="space-y-0.5">
@@ -404,11 +403,11 @@ export function AppShell({
             ))}
           </nav>
         </TooltipProvider>
-        <div className="hidden border-t border-border p-2.5 lg:block">
+        <div className="hidden border-t border-sidebar-border p-2.5 lg:block">
           <Button
             variant="ghost"
             size="sm"
-            className={`w-full ${collapsedLg ? "justify-center px-0" : "justify-start"}`}
+            className={`w-full text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground ${collapsedLg ? "justify-center px-0" : "justify-start"}`}
             onClick={() => setSidebarCollapsed((value) => !value)}
             aria-label={collapsedLg ? "Expand sidebar" : "Collapse sidebar"}
             title={collapsedLg ? "Expand sidebar" : "Collapse sidebar"}
@@ -421,14 +420,14 @@ export function AppShell({
 
       <div className={`md:pl-16 ${collapsedLg ? "" : "lg:pl-60"}`}>
         {/* Top bar: where you are on the left; theme, notifications and your account on the right. */}
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-background/85 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-border/60 bg-background/75 px-4 backdrop-blur-md sm:px-6 lg:px-8">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <span className="md:hidden"><BrandMark /></span>
             <p className="min-w-0 truncate text-label text-muted-foreground">
               <span className="md:hidden">{tenant?.name ?? BRAND_NAME}</span>
               <span className="hidden md:inline">
                 {sectionTitle && sectionTitle !== title ? <>{sectionTitle}<span className="mx-1.5 text-border">/</span></> : null}
-                <span className="font-medium text-foreground">{title}</span>
+                <span className="font-semibold text-foreground">{title}</span>
               </span>
             </p>
           </div>
@@ -442,13 +441,13 @@ export function AppShell({
             onSignOut={() => auth.signOut(userId)}
           />
         </header>
-        <main className={`page-enter mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8 ${tabs.length ? "pb-28 md:pb-8" : ""}`}>
+        <main key={pathname} className={`mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8 ${tabs.length ? "pb-28 md:pb-8" : ""}`}>
           {scope.user.role === "supervisor" && !supervisorPaths.has(pathname) ? (
             <RestrictedNotice message="Supervisors request and open reports from their Reports page." />
           ) : (
             <>
-              <PageHeader title={title} description={subtitle} actions={headerExtra || actions ? <>{headerExtra}{actions}</> : undefined} />
-              {children}
+              <PageHeader title={title} actions={headerExtra || actions ? <>{headerExtra}{actions}</> : undefined} />
+              <div className="stagger space-y-0">{children}</div>
             </>
           )}
         </main>
@@ -523,8 +522,8 @@ export function AppShell({
 
 function BrandMark() {
   return (
-    <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
-      <Activity className="size-4" />
+    <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm ring-2 ring-destructive/70 ring-offset-2 ring-offset-sidebar">
+      <span className="font-[family-name:var(--font-display)] text-base font-bold leading-none">G</span>
     </span>
   );
 }
@@ -536,7 +535,7 @@ function SidebarLink({ item, collapsed }: { item: NavItem; collapsed: boolean })
       <button
         type="button"
         onClick={() => toast(`${label} is coming in the next phase`)}
-        className="flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-label font-medium text-muted-foreground hover:bg-muted"
+        className="flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-label font-medium text-sidebar-foreground/70 hover:bg-sidebar-accent"
       >
         <Icon className="size-4 shrink-0" />
         <span className={collapsed ? "sr-only" : "sr-only lg:not-sr-only"}>{label}</span>
@@ -547,8 +546,8 @@ function SidebarLink({ item, collapsed }: { item: NavItem; collapsed: boolean })
     <Link
       to={to}
       activeOptions={{ exact: to === "/" }}
-      className={`relative flex h-9 items-center gap-2.5 rounded-md px-2.5 text-label font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${collapsed ? "justify-center px-0" : "justify-center px-0 lg:justify-start lg:px-2.5"}`}
-      activeProps={{ className: "!bg-sidebar-accent !text-sidebar-accent-foreground", "aria-current": "page" }}
+      className={`relative flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-label font-medium text-sidebar-foreground/70 transition-all duration-200 hover:translate-x-0.5 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring ${collapsed ? "justify-center px-0" : "justify-center px-0 lg:justify-start lg:px-2.5"}`}
+      activeProps={{ className: "!bg-sidebar-accent !text-sidebar-accent-foreground before:absolute before:inset-y-2 before:-left-2.5 before:w-1 before:rounded-r-full before:bg-destructive", "aria-current": "page" }}
     >
       <Icon className="size-4 shrink-0" />
       <span className={collapsed ? "sr-only" : "sr-only lg:not-sr-only lg:truncate"}>{label}</span>

@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
  */
 export function PageHeader({
   title,
-  description,
   actions,
   back,
   className = "",
@@ -19,11 +18,11 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <header className={`mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between ${className}`}>
+    <header className={`page-enter mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between ${className}`}>
       <div className="min-w-0">
         {back && <div className="mb-2 text-caption text-muted-foreground">{back}</div>}
         <h1 className="text-page text-foreground">{title}</h1>
-        {description && <p className="mt-1 max-w-2xl text-body text-muted-foreground">{description}</p>}
+        
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">{actions}</div>}
     </header>

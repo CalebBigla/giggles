@@ -1,7 +1,6 @@
 import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import {
-  Activity,
   AlertCircle,
   ArrowLeft,
   Boxes,
@@ -30,9 +29,9 @@ import { BRAND_NAME } from "@/lib/brand";
 // ─────────────────────────── Layout ───────────────────────────
 
 const highlights: { icon: LucideIcon; title: string; detail: string }[] = [
-  { icon: Boxes, title: "Live stock across branches", detail: "Every addition, request and sale moves the same numbers." },
-  { icon: TrendingUp, title: "Sales and targets in real time", detail: "Reps, managers and the Owner see progress as it happens." },
-  { icon: ShieldCheck, title: "The right access for every role", detail: "Approvals flow from storekeeper to manager to Owner." },
+  { icon: Boxes, title: "Live stock", detail: "One count, every branch." },
+  { icon: TrendingUp, title: "Real-time sales", detail: "Progress as it happens." },
+  { icon: ShieldCheck, title: "Role-based access", detail: "Each role sees what it needs." },
 ];
 
 /**
@@ -41,20 +40,13 @@ const highlights: { icon: LucideIcon; title: string; detail: string }[] = [
  * without changing the rest of the app. Orange buttons carry black text: white on
  * this orange would be too low in contrast to read comfortably.
  */
-const ORANGE = "oklch(0.72 0.19 50)";
-const GREEN = "oklch(0.72 0.17 150)";
-const brandVars = {
-  "--primary": ORANGE,
-  "--primary-foreground": "oklch(0.17 0.02 50)",
-  "--ring": ORANGE,
-  "--success": "oklch(0.6 0.16 150)",
-} as CSSProperties;
-const linkClass = "font-medium text-orange-700 underline-offset-4 hover:underline dark:text-orange-400";
+const brandVars = {} as CSSProperties;
+const linkClass = "font-medium text-primary underline-offset-4 hover:underline";
 
 function BrandMark({ className = "" }: { className?: string }) {
   return (
-    <span className={`grid shrink-0 place-items-center rounded-xl bg-[oklch(0.72_0.19_50)] text-[oklch(0.17_0.02_50)] shadow-sm ${className}`}>
-      <Activity className="size-1/2" aria-hidden="true" />
+    <span className={`grid shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm ring-2 ring-destructive/70 ring-offset-2 ring-offset-sidebar ${className}`}>
+      <span className="font-[family-name:var(--font-display)] text-lg font-bold leading-none" aria-hidden="true">G</span>
     </span>
   );
 }
@@ -67,10 +59,10 @@ function AuthFrame({ title, subtitle, children, footer }: { title: string; subti
   const year = new Date().getFullYear();
   return (
     <div className="flex min-h-screen bg-background text-foreground" style={brandVars}>
-      <aside className="relative hidden w-[44%] max-w-[640px] shrink-0 flex-col justify-between overflow-hidden bg-[oklch(0.15_0.008_60)] p-10 text-white lg:flex xl:p-14">
+      <aside className="relative hidden w-[44%] max-w-[640px] shrink-0 flex-col justify-between overflow-hidden bg-sidebar p-10 text-sidebar-foreground lg:flex xl:p-14">
         {/* Soft light and a faint grid give depth without imagery. */}
-        <div aria-hidden="true" className="pointer-events-none absolute -left-32 -top-32 size-[28rem] rounded-full bg-[oklch(0.72_0.19_50)] opacity-25 blur-3xl" />
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 -right-24 size-[26rem] rounded-full bg-[oklch(0.72_0.17_150)] opacity-[0.18] blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -left-32 -top-32 size-[28rem] rounded-full bg-primary opacity-30 blur-3xl animate-pulse" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 -right-24 size-[26rem] rounded-full bg-destructive opacity-25 blur-3xl" />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_at_center,black_35%,transparent_80%)]"
@@ -81,18 +73,15 @@ function AuthFrame({ title, subtitle, children, footer }: { title: string; subti
           <span className="text-lg font-semibold tracking-tight">{BRAND_NAME}</span>
         </div>
 
-        <div className="relative max-w-md">
+        <div className="relative max-w-md page-enter">
           <h2 className="text-3xl font-semibold leading-tight tracking-tight xl:text-4xl">
-            Sales, stock and teams, <span style={{ color: ORANGE }}>working as one.</span>
+            Sales, stock and teams <span className="text-sidebar-primary">in one place.</span>
           </h2>
-          <p className="mt-4 text-section leading-relaxed text-white/75">
-            Run every branch from one place, with clear numbers and clear responsibilities.
-          </p>
           <ul className="mt-10 space-y-6">
             {highlights.map(({ icon: Icon, title: t, detail }) => (
               <li key={t} className="flex gap-4">
                 <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-white/[0.06] ring-1 ring-white/10">
-                  <Icon className="size-5" style={{ color: GREEN }} aria-hidden="true" />
+                  <Icon className="size-5 text-sidebar-primary" aria-hidden="true" />
                 </span>
                 <span>
                   <span className="block text-sm font-semibold">{t}</span>
@@ -113,7 +102,7 @@ function AuthFrame({ title, subtitle, children, footer }: { title: string; subti
         </header>
 
         <div className="flex flex-1 items-center justify-center px-4 py-10 sm:px-8">
-          <div className="w-full max-w-[400px]">
+          <div className="w-full max-w-[400px] page-enter">
             <div className="mb-8">
               <h1 className="text-2xl font-semibold tracking-tight sm:text-metric">{title}</h1>
               {subtitle && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{subtitle}</p>}
@@ -270,7 +259,7 @@ export function LoginPage() {
   return (
     <AuthFrame
       title={setup ? "Create the Owner account" : "Welcome back"}
-      subtitle={setup ? "The first account becomes the Owner. After this, staff join only through onboarding links." : "Sign in with the email and password you set during onboarding."}
+      subtitle={setup ? "The first account becomes the Owner." : undefined}
       footer={!setup && <>New to the team? Ask the Owner for an onboarding link.</>}
     >
       <form onSubmit={submit} className="space-y-5">
