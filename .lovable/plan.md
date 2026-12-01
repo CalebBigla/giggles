@@ -1,80 +1,111 @@
-# Giggles ERP — conversion plan
+# Giggles ERP: conversion plan (revised)
 
 ## What I confirmed in the code today
-- Live schema history is in `drizzle/migrations/` (0000–0053). `supabase/migrations/` (52 files) is the old copy, used only by the local database tests. Neither folder gets edited. New SQL goes in new migrations only (they land in `drizzle/migrations/`, which is what this backend applies).
-- Accounts: a profile row is created only by the signup trigger `handle_new_user`, and only two ways: (A) the first-owner bootstrap, or (B) a sign-up carrying a submitted onboarding id and token hash. `request_team_member` only creates an approval request; it does not create an account. So yes, today staff accounts can only come from the onboarding flow.
-- Customer RPCs: `create_customer(name, contact, phone, email, address)` and `update_customer(id, …)` have no channel.
-- Product category is free text (checked only for "not empty"); the products page builds its category list from existing rows.
-- Supervisor reports, exchanges, onboarding and guarantor pages each have their own route, components and hooks (`use-report-requests`, `use-exchanges`, `use-onboardings`).
+- **Where migrations live:** the live schema history is in `drizzle/migrations/` (0000 to 0053). `supabase/migrations/` holds the older copy, which only the local database tests use. I edit no existing file in either folder; every database change below goes in a new migration file.
+- **How accounts are created:** only the signup trigger `handle_new_user` creates profile rows, and only in two cases: the first-owner bootstrap, or a signup that carries a submitted onboarding id and token hash. `request_team_member` only creates an approval request. So yes, staff accounts can only come from onboarding today.
+- **Storekeeper:**
+  - `record_sale` refuses storekeepers; it allows only the owner and managers (reps are told to use orders).
+  - `create_customer`, `place_customer_order` and `record_customer_payment` are rep-only. Customer payments also require the customer to be assigned to that rep.
+  - `fulfil_customer_order` is storekeeper-only.
+  - Sales rows record the person in `sales.sales_rep_id`, which is set to whoever recorded the sale.
+- **Offline-readiness:** `record_sale`, `place_customer_order` and `record_customer_payment` already take `p_idempotency_key` (via `app_private.replay` and `remember`).
+- **Customers and products:** the customer RPCs have no channel. Product category is free text.
 
 ## Build order
-1. Invite flow plus the single-warehouse helper, before anything is removed (keeps a way to add staff at every step).
-2. Module removal (frontend).
-3. Database additions: channel, visits, category list, report filters.
-4. New features in the UI: channel, visits, report filters.
-5. Visual redesign: tokens, top nav, rep bottom tabs, dashboards.
-6. Regression pass: local DB tests, sign-in as each role, RPC smoke checks.
+1. `src/lib/features.ts` and gating (no deletions).
+2. Invite flow and the single-warehouse hook.
+3. Database migrations: channel, storekeeper sales, visits, categories, report RPCs.
+4. Feature UI: channel, storekeeper customer work, visits, the two reports.
+5. Visual redesign and analytics dashboards.
+6. Regression: local DB tests, sign-in as each role, RPC smoke checks, then flip every flag on to confirm nothing changed.
 
-## 1. Removals (frontend only, tables untouched)
+## 1. Feature flags (nothing deleted)
+New `src/lib/features.ts`:
+```text
+FEATURES = { supervisor:false, onboarding:false, exchanges:false, promo:false, multiBranch:false }
+isEnabled(flag)
+```
+These flags hide things only; they do not decide permissions (RLS and the RPCs still enforce access).
 
-Delete:
-- `src/routes/onboard.$token.tsx`, `src/routes/guarantor.$token.tsx`
-- `src/components/onboarding/` (both files)
-- `src/components/team/onboarding-panel.tsx`, `onboarding-review.tsx`, `onboarding-pdf.ts`
-- `src/hooks/use-onboardings.ts`
-- `src/routes/exchanges.tsx`, `src/components/exchanges/`, `src/hooks/use-exchanges.ts`
-- `src/components/reports/supervisor-reports-page.tsx`, `src/hooks/use-report-requests.ts`
-- `src/routes/branches.index.tsx`, `src/routes/branches.$branchId.tsx`, `src/components/branches/`
+Gating points:
+- **Routes:** `beforeLoad` in `onboard.$token`, `guarantor.$token`, `exchanges`, `branches.index` and `branches.$branchId` throws `notFound()` (public token pages) or redirects to `/` (signed-in pages) when the flag is off.
+- **`src/components/app-shell.tsx` nav:** each nav item gets an optional `feature` key and is filtered by `isEnabled`. The supervisor sections and paths are gated by `supervisor`.
+- **Role options:** the role pickers and `roleLabel` lists in team and invite dialogs filter `supervisor` behind its flag. A supervisor who signs in while the flag is off sees a "no access" screen.
+- **Actions and widgets:**
+  - Promo convert/add buttons and badges: `promo`.
+  - Exchange buttons on sales and customer pages, and exchange dashboard tiles: `exchanges`.
+  - Branch comparison widgets: `multiBranch`.
+  - Onboarding panel, review and "Start onboarding" on the team page: `onboarding`.
+  - Report-request UI: `supervisor`.
+- **Branch pickers:** when `multiBranch` is off, `useWarehouse()` returns the single active branch and the pickers render nothing. When it is on, the current pickers show as today.
+- **Untouched:** hooks, components, routes and `rpc.ts` entries.
 
-Change:
-- `src/components/app-shell.tsx`: drop the supervisor role, `supervisorPaths`, exchanges and branches. (Part 5 replaces this file's layout.)
-- `src/lib/permissions`/scope helpers, `roleLabel`: hide `supervisor` from role pickers and labels. A supervisor who signs in sees a "no access" screen.
-- Sales/products pages: remove "convert to promo" and "add promo" actions and the promo badges for new entries. Past promo sales still display as normal lines.
-- Branch pickers in sales, inventory, targets, expenses, team, reports and settings: remove them and use one `useWarehouse()` hook (new, in `src/hooks/use-branches.ts`) that returns the tenant's single active branch. Every RPC still receives `branch_id`.
-- Dashboards and reports: remove exchange, branch-comparison and supervisor widgets.
-- `src/lib/rpc.ts`: remove the typed entries only the deleted modules use.
+## 2. Invite team member (alternative to onboarding)
+Shown when `onboarding` is off. The signup trigger stays the only place profiles are created.
+- **New table `team_invites`:** tenant, name, email, phone, role, branch, token hash, expiry, used_at, invited_by. Tenant-scoped RLS; only owners and managers can read it, and there are no direct-write policies.
+- **RPCs:**
+  - `create_team_invite(name, email, phone, role, p_idempotency_key)`: owner or manager; role must be manager, storekeeper or sales_rep, and managers cannot invite managers; audited.
+  - `revoke_team_invite(id)`.
+- **Server function `inviteTeamMember`:** verifies the session, calls the RPC as the caller, then sends the backend's invite email. The metadata carries only the invite id and token hash.
+- **New migration for `handle_new_user`:** adds a path C that validates the invite (hash, unused, unexpired, email match), creates an active profile with the invite's role and branch, and marks the invite used. Paths A and B are copied byte-for-byte.
+- **UI:** an invite dialog and a pending-invites list (Resend, Revoke) on the team page.
 
-## 1b. Invite team member (replaces onboarding)
-The smallest safe replacement keeps the signup trigger as the only place profiles get created:
-- New table `team_invites` (tenant_id, name, email, phone, role, branch_id, token_hash, expires_at, used_at, invited_by), tenant-scoped RLS, select for owner/manager only, no direct writes.
-- New RPC `create_team_invite(name, email, phone, role)`: owner or manager; the role must be manager, storekeeper or sales_rep (managers cannot invite managers); audited. Returns the invite id and a one-time token.
-- New server function `inviteTeamMember`: checks the caller's session, calls the RPC as the caller, then sends the invite email with the backend's admin invite. The user metadata carries `invite_id` and the token hash, nothing role-related.
-- New migration: `CREATE OR REPLACE handle_new_user` adds path C, which looks up the invite by id and hash, checks it is unused and unexpired and the email matches, then inserts an active profile with the invite's role and branch and marks the invite used. Paths A and B stay byte-identical.
-- UI: an "Invite team member" dialog in `src/components/team/team-dialogs.tsx`, plus a pending-invites list on the team page with Resend and Revoke (`revoke_team_invite` RPC).
+## 3. Storekeeper serves customers
+New migration with new overloads/functions; existing rep paths stay unchanged.
+- **Customer access:** `create_customer` and `update_customer` get new overloads that add `p_channel` and allow `storekeeper`. A customer a storekeeper creates has `assigned_rep_id` NULL and is a "warehouse customer". The customer select policy is extended for storekeepers by adding an OR to the existing policy for the same command, never a broader one.
+- **New `record_warehouse_sale`:** takes the same item format as `record_sale` plus `p_idempotency_key`. It is storekeeper-only, uses the storekeeper's branch, and deducts central stock through the same inventory helpers `record_sale` uses. It sets `sales_rep_id` to the storekeeper, so "sold by" works for both roles. `record_sale` itself is not changed.
+- **New `record_warehouse_payment`:** storekeeper-only, for that storekeeper's customers or sales. It flows into the existing customer-payment confirmation chain (storekeeper → manager → owner) using the same `customer_payments` table and statuses.
+- **Dashboard:** the storekeeper dashboard gets "My customer activity": today's sales, payments and pickups.
+- **Visit check-ins stay rep-only.**
 
-## 2. Database additions (new migration files)
-- `customers_channel`: add `channel text` (nullable, CHECK in 'modern_trade' and 'general_trade'). Backfill existing rows to 'general_trade', then SET NOT NULL with DEFAULT 'general_trade'. Add new overloads `create_customer(..., p_channel)` and `update_customer(..., p_channel)`. The old signatures stay and fill the default, so the live app keeps working during the change.
-- `product_categories`: an `app_private.check_product` replacement that accepts only Newborn, Small, Medium, Large, XL, Pants and Wipes. Existing products with other categories keep them until they are edited. The products form becomes a fixed dropdown.
-- `report_filters`: a new `get_sales_report(p_from, p_to, p_product_id, p_category, p_channel)` RPC, SECURITY DEFINER, `SET search_path`, with the same role and branch scoping as the current report RPCs. The existing report RPCs stay unchanged.
-- `customer_visits`: table (tenant_id, branch_id, customer_id, rep_id, check_in_at, check_in_lat/lng/accuracy, check_out_at, check_out lat/lng, outcome CHECK in order_taken/no_order/follow_up, note). GRANT select to authenticated, RLS on. Select policy: same tenant AND (rep_id = self OR role in owner/manager). No insert/update/delete policies. Index (tenant_id, rep_id, check_in_at desc).
-  RPCs: `check_in_visit(customer_id, lat, lng, accuracy)` (rep only, the customer must be the rep's, one open visit at a time), `check_out_visit(visit_id, lat, lng, outcome, note)`, and `get_visits(p_date, p_rep_id)` for managers (list plus count per rep). All are audited via `create_audit_log` and use the `app_private.actor()` pattern.
+## 4. Other database additions
+- **Customer channel:** a `channel` column with values modern_trade / general_trade (the labels "Modern trade" for big stores and "General trade" for open markets). Existing rows are backfilled to general_trade, then it becomes required with that default. The new customer overloads require it.
+- **Product categories:** a new check accepts Newborn, Small, Medium, Large, XL, Pants and Wipes. Existing products keep their current value until they are edited, and the form uses a dropdown.
+- **`customer_visits`:**
+  - Columns: tenant, branch, customer, rep, check-in time and GPS (lat, lng, accuracy), check-out time and GPS, outcome (order_taken / no_order / follow_up), note.
+  - Access: GRANT select to authenticated and enable RLS. The select policy allows the same tenant only, for the rep's own visits, or for owners and managers. There are no write policies. Index (tenant, rep, check-in time desc).
+  - RPCs: `check_in_visit` and `check_out_visit` (both with `p_idempotency_key`, rep-only, audited) and `get_visits(p_date, p_rep_id)` for managers and the owner.
+- **Reports:** both report RPCs are SECURITY DEFINER with `SET search_path` and the same role scoping as the existing ones. Both filter by date range, product, category and channel.
+  - `get_sales_report(...)`: totals by day, by channel and by person (rep or storekeeper, with their role).
+  - `get_product_report(...)`: per product, the units and value sold, stock in and out from `inventory_movements`, and current stock.
 
-## 3. New feature UI
-- Customer forms (`src/components/customers/*`): a required Channel dropdown, a channel badge, and a channel filter on the list.
-- Customer detail: Check in / Check out buttons (browser geolocation, with a clear message if location is denied), and outcome plus note on check-out.
-- New `src/routes/visits.tsx` and `src/components/visits/visits-page.tsx`: reps see their day; managers pick a date and rep and see the list, times and a count per rep. New hook `src/hooks/use-visits.ts`.
-- `src/components/reports/reports-page.tsx`: product, category and channel filters, kept in the URL.
+## 5. Feature UI
+- **Customers:** required Channel dropdown, channel badge and channel filter. Storekeepers get "New customer", "Warehouse sale" and "Record payment" on the customer pages.
+- **Rep customer detail:** Check in and Check out, with outcome and note.
+- **New `/visits` route (`src/components/visits/`, `src/hooks/use-visits.ts`):** reps see their day; managers see the list per rep and date, the time of each visit, and counts.
+- **`/reports`:** two tabs, Sales report and Product report. Filters live in the URL.
+- **New hooks:** `use-visits.ts`, `use-team-invites.ts`, and additions to `use-sales.ts` and `use-customer-payments.ts` for the warehouse RPCs. All data goes through hooks and `supabase.rpc`.
 
-## 4. Visual redesign
-- `src/lib/brand.ts`: "Giggles ERP". Search the codebase for every "Friscon"/"friscontech" string, including the localStorage keys and the PDF header.
-- `src/styles.css`: coral primary, mint/teal secondary, sunny yellow highlight, cream background, warm charcoal text; 1rem radius; soft shadows; tabular numbers. Dark mode gets matching values. This replaces the current green/red theme (memory updated accordingly).
-- `src/routes/__root.tsx`: load Nunito only.
-- `src/components/app-shell.tsx`: rewritten as a top bar with grouped dropdown menus (Sell, Stock, Money, Team, Admin) on desktop and tablet. Reps get a bottom tab bar (Today, Customers, New sale, Visits, More), with 56px+ touch targets.
-- Dashboards: rewrite `owner-dashboard.tsx` and `dashboards/*` as "today" card grids, using only existing hooks and RPCs plus `get_visits` and `get_sales_report` for the channel split.
-- `src/lib/format` money helper: always ₦ with thousands separators. Audit components for raw `toLocaleString` calls.
-- `src/components/auth/auth-pages.tsx`: new friendly sign-in.
+## 6. Visual redesign
+- **Brand:** "Giggles ERP" in `src/lib/brand.ts`, and every remaining "Friscon"/"friscontech" string, including the localStorage keys.
+- **`src/styles.css`:**
+  - Colours: coral primary, mint/teal secondary, sunny yellow highlight, cream background, warm charcoal text, all at AA contrast.
+  - Shape and type: 1rem radius, soft shadows, tabular numbers.
+- **`__root.tsx`:** load Nunito.
+- **`app-shell.tsx`:** a top bar with grouped menus (Sell, Stock, Money, Team, Admin) on desktop. The rep bottom tabs are Today, Customers, New sale, Visits and More, with large touch targets. The storekeeper gets their own bottom tabs.
+- **Dashboards (card "today" views plus analytics):**
+  - Rep: today's visits, sales, stock on hand and cash to remit, plus a 7/30-day sales trend.
+  - Storekeeper: today's warehouse sales and pickups, stock alerts, and payments awaiting confirmation.
+  - Manager: sales trend, channel split, top products, a rep and storekeeper leaderboard, and pending approvals.
+  - Owner: revenue trend, channel split, top products, performance by person, stock value and cash position.
+- **Money:** a single formatter showing ₦ with thousands separators.
+- **Sign-in pages:** restyled.
+
+## Offline readiness (later phase, not built now)
+- Every new write RPC takes `p_idempotency_key`, and the UI generates one per form with `use-idempotency-key`.
+- Check-in time is taken on the device and sent with the call. The server also stores its own received time.
+- No server-generated value is needed before a write can be queued.
 
 ## Risks
-- **Signup trigger**: any bug in the new `handle_new_user` blocks all sign-ups, including owner recovery. Mitigation: paths A and B left unchanged, path C fully guarded, and pglite tests for each path before applying.
-- **Invites need admin email sending**: this must run server-side with the caller re-checked. It must never accept a role from the client except through the RPC check.
-- **RPC overloads**: adding a parameter by redefining the function would break the live app. Use new overloads, and avoid ambiguous defaults that clash with the old signature.
-- **Removing branch UI**: RPCs that require `branch_id` fail if the tenant has zero or two branches. `useWarehouse()` must show a setup message when no branch exists. Demo data creates exactly one.
-- **Category check**: existing non-diaper categories would block edits until changed, so the form forces a pick.
-- **Supervisor accounts**: existing supervisor rows keep access to what RLS allows, so the UI must hide everything for them, not just the nav.
-- **Exchanges and promo data**: past rows still exist and still affect balances and reports. Removed screens must not hide money effects (balances still come from RPCs).
-- **Geolocation**: needs HTTPS (fine on preview and published) and user permission. Store accuracy, and treat the location as advisory.
-- **Local DB tests**: the tests run `supabase/migrations/`. The new migrations must also be mirrored there as new files (none edited) or the tests will not cover them.
+- **Signup trigger:** a bug blocks every signup. Paths A and B stay unchanged, path C is guarded, and the pglite tests cover each path before the migration is applied.
+- **Storekeeper sales:** this is a new money path. It must reuse the same stock and pricing helpers, or balances and inventory will drift. Tests will cover the stock decrement, the payment chain and the customer balance.
+- **RPC overloads:** adding a parameter must not create ambiguous calls with the old signature. The new overloads have no default on the new required parameter.
+- **Flags:** gating only hides things. Data from hidden modules (exchanges, promo sales) still affects balances and reports, and that must stay correct.
+- **Single branch:** if the tenant has zero or two or more active branches, `useWarehouse()` shows a setup message instead of guessing.
+- **Category check:** a product with an old category must get a new one before it can be edited.
+- **Geolocation:** needs location permission; the stored location is advisory and keeps its accuracy value.
+- **Tests:** the local tests read `supabase/migrations/`, so each new migration is also added there as a new file (no existing file edited) to keep test coverage.
 
 ## Optional ideas
-- A map view of visits.
+- A map of visits.
 - Bulk CSV invite.
