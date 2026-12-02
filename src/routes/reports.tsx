@@ -4,8 +4,10 @@ import { ReportsPage } from "@/components/reports/reports-page";
 import { GigglesReportsPage } from "@/components/reports/giggles-reports";
 import { isEnabled } from "@/lib/features";
 import { BRAND_NAME } from "@/lib/brand";
+import { validateGlobalSearch } from "@/lib/dashboard-filters";
 
 export const Route = createFileRoute("/reports")({
+  validateSearch: validateGlobalSearch,
   head: () => ({
     meta: [
       { title: `Reports — ${BRAND_NAME}` },

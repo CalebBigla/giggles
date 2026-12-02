@@ -17,7 +17,7 @@ export function useGlobalFilters() {
   const filters = parseGlobalFilters(raw);
   const range = filterRange(filters, today);
   const prev = previousRange(range);
-  const set = (patch: Partial<GlobalFilters>) => {
+  const set = (patch: { [K in keyof GlobalFilters]?: GlobalFilters[K] | undefined }) => {
     const next = { ...filters, ...patch };
     for (const k of Object.keys(patch) as (keyof GlobalFilters)[]) if (patch[k] === undefined) delete next[k];
     void navigate({ to: pathname === "/reports" ? "/reports" : "/", search: validateGlobalSearch(next as Record<string, unknown>), replace: true });

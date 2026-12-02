@@ -6,3 +6,5 @@
 - Module switches live in `src/lib/features.ts`; a switched-off module is hidden in UI only. Why: the user wants every module restorable without code or data loss.
 - Every new write RPC takes `p_idempotency_key`. Why: keeps the later offline-capture phase possible.
 - Team invites send email from `src/lib/team-invites.functions.ts`; the signup trigger assigns role from `team_invites`. Why: role must never come from user-editable metadata alone.
+- Owner/manager dashboards and the Reports page read one URL filter set via `src/hooks/use-global-filters.ts` and the same report RPCs. Why: the same filter must show the same figures on every screen.
+- Demo data scripts live in `scripts/demo-seed/`; they write only through RPCs, and `backdate.sql` changes timestamp/date columns only. Why: keeps stock, money and audit rows consistent.

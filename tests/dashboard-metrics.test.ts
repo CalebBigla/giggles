@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { customerBalances, grossMargin, receivables, repToRemit, saleValue, stockFlag, visitConversion } from "./dashboard-metrics";
-import { filterRange, parseGlobalFilters, previousRange } from "./dashboard-filters";
+import { customerBalances, grossMargin, receivables, repToRemit, saleValue, stockFlag, visitConversion } from "../src/lib/dashboard-metrics";
+import { filterRange, parseGlobalFilters, previousRange } from "../src/lib/dashboard-filters";
 
 const sale = (o: Partial<Record<string, unknown>>) => ({ quantity: 10, quantityReturned: 0, unitPrice: 1000, discountAmount: 0, isPromo: false, status: "completed", customerId: "c1", ...o }) as never;
 const pay = (o: Partial<Record<string, unknown>>) => ({ customerId: "c1", amount: 0, status: "confirmed", receivedBy: "r1", ...o }) as never;

@@ -2,37 +2,23 @@ import { useState } from "react";
 import { Banknote, Boxes, Package, ShoppingBag } from "lucide-react";
 import { DataGate, EmptyState, FilterSelect, MetricCard, Panel } from "@/components/shared";
 import { PageHeader } from "@/components/kit/page-header";
-import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useLiveWorkspace } from "@/hooks/use-live-workspace";
+import { useGlobalFilters } from "@/hooks/use-global-filters";
+import { GlobalFilterBar } from "@/components/dashboards/global-filter-bar";
 import { useProductReport, useSalesReport } from "@/hooks/use-giggles-reports";
 import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
 import { channelLabel } from "@/components/customers/channel-badge";
 import { formatNaira, roleLabel } from "@/lib/format";
-import type { ReportFilterArgs } from "@/lib/rpc";
 
-const iso = (d: Date) => d.toLocaleDateString("en-CA");
 const n = (v: number) => v.toLocaleString("en-NG");
 
 /** Giggles' two reports: Sales (by day, channel, person) and Products (sold, stock in/out, on hand). */
 export function GigglesReportsPage() {
-  const { db } = useLiveWorkspace();
-  const now = new Date();
   const [tab, setTab] = useState<"sales" | "products">("sales");
-  const [from, setFrom] = useState(iso(new Date(now.getFullYear(), now.getMonth(), 1)));
-  const [to, setTo] = useState(iso(now));
-  const [product, setProduct] = useState("all");
-  const [category, setCategory] = useState("all");
-  const [channel, setChannel] = useState("all");
-  const args: ReportFilterArgs = {
-    p_from: from, p_to: to,
-    p_product_id: product === "all" ? null : product,
-    p_category: category === "all" ? null : category,
-    p_channel: channel === "all" ? null : (channel as ReportFilterArgs["p_channel"]),
-  };
+  // Same URL filters as the dashboards, so the same filter gives the same figures on both.
+  const { args } = useGlobalFilters();
   const sales = useSalesReport(args, tab === "sales");
   const products = useProductReport(args, tab === "products");
-  const productOptions = db.products.filter((p) => category === "all" || p.category === category);
 
   return (
     <div>
@@ -40,16 +26,7 @@ export function GigglesReportsPage() {
       <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="mb-4">
         <TabsList><TabsTrigger value="sales">Sales</TabsTrigger><TabsTrigger value="products">Products</TabsTrigger></TabsList>
       </Tabs>
-      <div className="mb-5 grid grid-cols-2 gap-2 rounded-2xl border border-border bg-card p-3 sm:grid-cols-3 lg:grid-cols-5">
-        <Input type="date" aria-label="From" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} />
-        <Input type="date" aria-label="To" value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} />
-        <FilterSelect label="Category" className="w-full" value={category} onChange={(v) => { setCategory(v); setProduct("all"); }}
-          options={[{ value: "all", label: "All categories" }, ...PRODUCT_CATEGORIES.map((c) => ({ value: c, label: c }))]} />
-        <FilterSelect label="Product" className="w-full" value={product} onChange={setProduct}
-          options={[{ value: "all", label: "All products" }, ...productOptions.map((p) => ({ value: p.id, label: p.name }))]} />
-        <FilterSelect label="Channel" className="w-full" value={channel} onChange={setChannel}
-          options={[{ value: "all", label: "All channels" }, ...(["modern_trade", "general_trade", "walk_in"] as const).map((c) => ({ value: c, label: channelLabel[c] }))]} />
-      </div>
+      <div className="mb-5 rounded-xl border border-border bg-card p-3"><GlobalFilterBar /></div>
 
       {tab === "sales" ? (
         <DataGate isLoading={sales.isLoading} error={sales.error}>

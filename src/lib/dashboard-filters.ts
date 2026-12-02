@@ -28,7 +28,7 @@ export function parseGlobalFilters(search: Record<string, unknown>): GlobalFilte
   return out;
 }
 
-const addDays = (iso: string, n: number) => {
+export const addDays = (iso: string, n: number) => {
   const d = new Date(`${iso}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
@@ -42,9 +42,10 @@ export function filterRange(f: GlobalFilters, today: string): { from: string; to
     case "today": return { from: today, to: today };
     case "7d": return { from: addDays(today, -6), to: today };
     case "30d": return { from: addDays(today, -29), to: today };
-    case "custom": if (f.from && f.to) return f.from <= f.to ? { from: f.from, to: f.to } : { from: f.to, to: f.from };
-    // falls through to this month when the custom dates are missing
-    case "month": default: return { from: `${today.slice(0, 7)}-01`, to: today };
+    case "custom":
+      if (f.from && f.to) return f.from <= f.to ? { from: f.from, to: f.to } : { from: f.to, to: f.from };
+      return { from: `${today.slice(0, 7)}-01`, to: today };
+    default: return { from: `${today.slice(0, 7)}-01`, to: today };
   }
 }
 

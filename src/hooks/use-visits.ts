@@ -88,3 +88,21 @@ export function currentPosition(): Promise<{ lat: number | null; lng: number | n
     );
   });
 }
+
+/** Visits that started between two business dates (inclusive). RLS limits reps to their own. */
+export function useVisitsInRange(from: string, to: string, enabled = true) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: [...visitKeys.root, "range", user?.tenantId ?? "", from, to],
+    enabled: enabled && !!user?.tenantId,
+    queryFn: async (): Promise<Visit[]> => {
+      const start = new Date(`${from}T00:00:00+01:00`);
+      const end = new Date(new Date(`${to}T00:00:00+01:00`).getTime() + 24 * 3600 * 1000);
+      const { data, error } = await supabase.from("customer_visits").select("*")
+        .gte("check_in_at", start.toISOString()).lt("check_in_at", end.toISOString())
+        .order("check_in_at", { ascending: false }).limit(5000);
+      if (error) handleSupabaseError(error);
+      return (data ?? []).map((r) => toVisit(r as VisitRow));
+    },
+  });
+}
