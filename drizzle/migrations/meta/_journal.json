@@ -414,6 +414,20 @@
       "when": 1796165446892,
       "tag": "0058_index_visits_invites_fks",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1796481233229,
+      "tag": "0059_demo_account_switch_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1796481510585,
+      "tag": "0060_demo_switch_session_audit_category",
+      "breakpoints": true
     }
   ]
 }

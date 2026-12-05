@@ -11,8 +11,8 @@
 - [x] Modernise the storekeeper and rep templates, preserving calculations and section order; reconnect these two role templates.
 - [x] Verify Damaris and Tunde dashboards on desktop/mobile and light/dark; New order dialog and customer Visit panel entry verified without submitting writes; no console/runtime errors.
 - [x] Verify real Tunde session receives only his own sales/orders, and an explicit Ngozi sales read returns no rows; 12 focused tests passed.
-- [ ] Secure real-account demo switcher and switching/security verification — awaiting approval for a database-backed rate limiter (no built-in limiter).
-- [ ] Planned visit denominator — existing visits data records check-ins only; no plan count is available.
+- [x] Secure real-account demo switcher with approved 10 switches/owner/minute limit; owner → Damaris → Tunde → owner verified, normal manager/rep forbidden, and flag-off hidden/inert verified with unchanged audit counts. Console clean; 27 new database checks and 23 focused unit tests passed.
+- [x] Replace planned-visits denominator with the completed visit count only.
 
 ## Current request — disappearing sidebar
 - [x] Restore the shared shell on Visits and Giggles Reports without changing data or permissions.

@@ -36,7 +36,11 @@ describe("operational dashboard additions", () => {
     expect(result.awaiting).toBe(5500);
   });
   test("visits done counts this rep's check-outs, not open check-ins or another rep", () => {
-    expect(visitsToday([visit(), visit({ checkOutAt: null }), visit({ repId: "ngozi" })], "tunde")).toEqual({ done: 1, started: 2, planned: null });
+    expect(visitsToday([visit(), visit({ checkOutAt: null }), visit({ repId: "ngozi" })], "tunde")).toEqual({ done: 1 });
+  });
+  test("no completed visits returns zero", () => {
+    expect(visitsToday([visit({ checkOutAt: null })], "tunde")).toEqual({ done: 0 });
+    expect(visitsToday([], "tunde")).toEqual({ done: 0 });
   });
   test("no warehouse activity produces an empty result, not fabricated demo figures", () => {
     expect(warehouseToday([], [], "damaris", day)).toEqual({ sales: [], payments: [], revenue: 0, confirmed: 0, awaiting: 0 });

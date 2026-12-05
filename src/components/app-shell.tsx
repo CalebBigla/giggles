@@ -61,6 +61,7 @@ import { NotificationBell } from "@/components/notifications/notification-bell";
 import { useLiveUpdates } from "@/hooks/use-live-updates";
 import { BRAND_NAME } from "@/lib/brand";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { DemoAccountBanner, DemoAccountMenu } from "@/components/demo-account-switcher";
 
 /**
  * Phone bottom bar: the 4 places each role uses most. "More" opens the rest.
@@ -400,6 +401,7 @@ export function AppShell({
             </div>
             {(headerExtra || actions) && <div className="hidden items-center gap-2 lg:flex">{headerExtra}{actions}</div>}
             <div className="flex items-center gap-0.5 border-l border-border pl-2">
+              <DemoAccountMenu />
               <ThemeToggle />
               <NotificationBell />
               <AccountMenu
@@ -411,6 +413,7 @@ export function AppShell({
               />
             </div>
           </div>
+          <DemoAccountBanner />
           {filterBar && <div className="pb-3">{filterBar}</div>}
         </header>
         <main key={pathname} className={`mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 ${tabs.length ? "pb-28 md:pb-8" : ""}`}>

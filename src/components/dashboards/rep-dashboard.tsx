@@ -58,8 +58,7 @@ function RepDashboardContent() {
         <div className="flex flex-col justify-center gap-3 rounded-xl border border-border bg-card p-5 shadow-panel">
           <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground"><MapPin aria-hidden className="size-4" />Visits today</div>
           {visits.error ? <p role="alert" className="text-sm">Visits unavailable</p> : visits.isLoading ? <div role="status" aria-label="Loading visits" className="h-8 w-28 rounded bg-muted" /> : <>
-            <p className="text-2xl font-extrabold tabular-nums">{formatNumber(visitSummary.done)} <span className="text-sm font-medium text-muted-foreground">done</span></p>
-            <p className="text-xs text-muted-foreground">{formatNumber(visitSummary.started)} checked in · Planned: —</p>
+            <p className="text-2xl font-extrabold tabular-nums">{formatNumber(visitSummary.done)}</p>
           </>}
         </div>
       </div>

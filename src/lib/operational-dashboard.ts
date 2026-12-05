@@ -15,8 +15,8 @@ export function warehouseToday(sales: Sale[], payments: CustomerPayment[], userI
   };
 }
 
-/** The visit hook records check-ins, not plans; never invent a planned count. */
+/** Completed customer visits only; the existing hook has no planned-visits data. */
 export function visitsToday(visits: Visit[], repId: string) {
   const own = visits.filter((v) => v.repId === repId);
-  return { done: own.filter((v) => v.checkOutAt !== null).length, started: own.length, planned: null };
+  return { done: own.filter((v) => v.checkOutAt !== null).length };
 }

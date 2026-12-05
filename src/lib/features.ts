@@ -12,6 +12,8 @@ export const FEATURES = {
   multiBranch: false,
   /** The original reports screen (summary, targets, team). Off: Reports shows the Sales and Product reports. */
   legacyReports: false,
+  /** TEST PHASE ONLY: MUST be false before go-live. Also gates all switch server functions. */
+  demoRoleSwitcher: true,
 } as const;
 
 export type Feature = keyof typeof FEATURES;

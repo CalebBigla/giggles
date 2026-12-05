@@ -660,6 +660,66 @@ export type Database = {
           },
         ]
       }
+      demo_account_switches: {
+        Row: {
+          caller_id: string
+          completed_at: string | null
+          created_at: string
+          id: string
+          owner_id: string
+          target_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          caller_id: string
+          completed_at?: string | null
+          created_at?: string
+          id: string
+          owner_id: string
+          target_id: string
+          tenant_id: string
+        }
+        Update: {
+          caller_id?: string
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          owner_id?: string
+          target_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "demo_account_switches_caller_id_fkey"
+            columns: ["caller_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demo_account_switches_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demo_account_switches_target_id_fkey"
+            columns: ["target_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demo_account_switches_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       expenses: {
         Row: {
           amount: number
@@ -3023,6 +3083,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      complete_demo_account_switch: {
+        Args: { p_idempotency_key: string }
+        Returns: undefined
+      }
       confirm_customer_payment: {
         Args: { p_payment_id: string }
         Returns: {
@@ -4187,6 +4251,15 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      reserve_demo_account_switch: {
+        Args: {
+          p_caller_id: string
+          p_idempotency_key: string
+          p_owner_id: string
+          p_target_id: string
+        }
+        Returns: string
       }
       review_guarantor: {
         Args: { p_decision: string; p_onboarding_id: string; p_reason: string }
