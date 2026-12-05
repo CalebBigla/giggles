@@ -13,3 +13,7 @@
 - [x] Verify real Tunde session receives only his own sales/orders, and an explicit Ngozi sales read returns no rows; 12 focused tests passed.
 - [ ] Secure real-account demo switcher and switching/security verification — awaiting approval for a database-backed rate limiter (no built-in limiter).
 - [ ] Planned visit denominator — existing visits data records check-ins only; no plan count is available.
+
+## Current request — disappearing sidebar
+- [x] Restore the shared shell on Visits and Giggles Reports without changing data or permissions.
+- [x] Verify all visible manager/rep/storekeeper modules, sidebar collapse and report tabs on desktop, plus mobile navigation; no browser errors and 12 focused tests passed.

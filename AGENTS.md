@@ -9,3 +9,4 @@
 - Owner/manager dashboards and the Reports page read one URL filter set via `src/hooks/use-global-filters.ts` and the same report RPCs. Why: the same filter must show the same figures on every screen.
 - Demo data scripts live in `scripts/demo-seed/`; they write only through RPCs, and `backdate.sql` changes timestamp/date columns only. Why: keeps stock, money and audit rows consistent.
 - Operational dashboard presentation uses local shared UI and scoped theme overrides; its additions derive from existing rows without changing business calculations. Why: modernising rep/storekeeper screens must not change the shell or other dashboards.
+- Every authenticated module page renders AppShell around its content, including Visits and both report implementations. Why: RoleGate only supplies a shell for denied access, so allowed pages must preserve navigation themselves.

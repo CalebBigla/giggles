@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Banknote, Boxes, Package, ShoppingBag } from "lucide-react";
 import { DataGate, EmptyState, FilterSelect, MetricCard, Panel } from "@/components/shared";
-import { PageHeader } from "@/components/kit/page-header";
+import { AppShell } from "@/components/app-shell";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useGlobalFilters } from "@/hooks/use-global-filters";
 import { GlobalFilterBar } from "@/components/dashboards/global-filter-bar";
@@ -21,12 +21,10 @@ export function GigglesReportsPage() {
   const products = useProductReport(args, tab === "products");
 
   return (
-    <div>
-      <PageHeader title="Reports" />
+    <AppShell title="Reports" filterBar={<GlobalFilterBar />}>
       <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="mb-4">
         <TabsList><TabsTrigger value="sales">Sales</TabsTrigger><TabsTrigger value="products">Products</TabsTrigger></TabsList>
       </Tabs>
-      <div className="mb-5 rounded-xl border border-border bg-card p-3"><GlobalFilterBar /></div>
 
       {tab === "sales" ? (
         <DataGate isLoading={sales.isLoading} error={sales.error}>
@@ -37,7 +35,7 @@ export function GigglesReportsPage() {
           {products.data && <ProductsView rows={products.data} />}
         </DataGate>
       )}
-    </div>
+    </AppShell>
   );
 }
 

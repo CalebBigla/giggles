@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { MapPin, Route as RouteIcon, ShoppingBag, Clock } from "lucide-react";
 import { DataGate, EmptyState, MetricCard, Panel, FilterSelect } from "@/components/shared";
-import { PageHeader } from "@/components/kit/page-header";
+import { AppShell } from "@/components/app-shell";
 import { Input } from "@/components/ui/input";
 import { useLiveWorkspace } from "@/hooks/use-live-workspace";
 import { useVisitsForDay } from "@/hooks/use-visits";
@@ -34,13 +34,12 @@ export function VisitsPage() {
   const orders = rows.filter((v) => v.outcome === "order_taken").length;
 
   return (
-    <div>
-      <PageHeader title="Visits" actions={
+    <AppShell title="Visits" actions={
         <div className="flex flex-col gap-2 sm:flex-row">
           <Input type="date" aria-label="Day" value={day} max={today()} onChange={(e) => setDay(e.target.value || today())} className="sm:w-44" />
           {!isRep && <FilterSelect label="Rep" className="w-full sm:w-48" value={rep} onChange={setRep}
             options={[{ value: "all", label: "All reps" }, ...reps.map(([id]) => ({ value: id, label: name(id) }))]} />}
-        </div>} />
+        </div>}>
       <DataGate isLoading={isLoading} error={error}>
         <div className="mb-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
           <MetricCard icon={MapPin} tone="brand" label="Visits" value={String(rows.length)} />
@@ -92,6 +91,6 @@ export function VisitsPage() {
           )}
         </Panel>
       </DataGate>
-    </div>
+    </AppShell>
   );
 }

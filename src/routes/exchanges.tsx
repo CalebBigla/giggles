@@ -12,6 +12,10 @@ export const Route = createFileRoute("/exchanges")({
     meta: [
       { title: `Exchanges — ${BRAND_NAME}` },
       { name: "description", content: "Customer exchanges: requested by the rep, approved and fulfilled by the storekeeper." },
+      { property: "og:title", content: `Exchanges — ${BRAND_NAME}` },
+      { property: "og:description", content: "Customer exchanges: requested by the rep, approved and fulfilled by the storekeeper." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: () => (

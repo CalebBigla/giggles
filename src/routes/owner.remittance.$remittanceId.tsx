@@ -4,7 +4,14 @@ import { OwnerRemittancePage } from "@/components/remittances/owner-remittance-p
 import { BRAND_NAME } from "@/lib/brand";
 
 export const Route = createFileRoute("/owner/remittance/$remittanceId")({
-  head: () => ({ meta: [{ title: `Remittance Details — ${BRAND_NAME}` }] }),
+  head: () => ({ meta: [
+    { title: `Remittance Details — ${BRAND_NAME}` },
+    { name: "description", content: "Review an outgoing Owner remittance and its details." },
+    { property: "og:title", content: `Remittance Details — ${BRAND_NAME}` },
+    { property: "og:description", content: "Review an outgoing Owner remittance and its details." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: OwnerRemittanceDetailRoute,
 });
 
