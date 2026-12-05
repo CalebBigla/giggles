@@ -8,3 +8,4 @@
 - Team invites send email from `src/lib/team-invites.functions.ts`; the signup trigger assigns role from `team_invites`. Why: role must never come from user-editable metadata alone.
 - Owner/manager dashboards and the Reports page read one URL filter set via `src/hooks/use-global-filters.ts` and the same report RPCs. Why: the same filter must show the same figures on every screen.
 - Demo data scripts live in `scripts/demo-seed/`; they write only through RPCs, and `backdate.sql` changes timestamp/date columns only. Why: keeps stock, money and audit rows consistent.
+- Operational dashboard presentation uses local shared UI and scoped theme overrides; its additions derive from existing rows without changing business calculations. Why: modernising rep/storekeeper screens must not change the shell or other dashboards.

@@ -314,3 +314,23 @@
   .inventory-bar-2 { @apply bg-destructive; }
   .font-light-copy { font-family: var(--font-light-copy); font-weight: 300; }
 }
+
+/* Operational dashboards only: accessible coral actions without retheming the shell. */
+.operational-dashboard {
+  --primary: oklch(0.54 0.17 33);
+  --primary-foreground: oklch(1 0 0);
+  --ring: oklch(0.54 0.17 33);
+  letter-spacing: 0;
+}
+.dark .operational-dashboard {
+  --primary: oklch(0.76 0.14 33);
+  --primary-foreground: oklch(0.19 0.025 33);
+  --ring: oklch(0.76 0.14 33);
+}
+.operational-dashboard h1, .operational-dashboard h2, .operational-dashboard p,
+.operational-dashboard th, .operational-dashboard .panel-title { letter-spacing: 0; }
+.operational-dashboard .panel-title { font-size: 1rem; font-weight: 700; }
+.operational-dashboard progress { appearance: none; border: 0; }
+.operational-dashboard progress::-webkit-progress-bar { background: var(--muted); border-radius: 999px; }
+.operational-dashboard progress::-webkit-progress-value { background: var(--primary); border-radius: 999px; }
+.operational-dashboard progress::-moz-progress-bar { background: var(--primary); border-radius: 999px; }

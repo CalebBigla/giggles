@@ -1,9 +1,9 @@
 import { useEffect } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { OwnerOverview } from "@/components/dashboards/owner-overview";
-import { RepDay } from "@/components/dashboards/rep-day";
+import { RepDashboard } from "@/components/dashboards/rep-dashboard";
 import { ManagerCommand } from "@/components/dashboards/manager-command";
-import { StorekeeperDesk } from "@/components/dashboards/storekeeper-desk";
+import { StorekeeperDashboard } from "@/components/dashboards/storekeeper-dashboard";
 import { validateGlobalSearch } from "@/lib/dashboard-filters";
 import { SupervisorReportsPage } from "@/components/reports/supervisor-reports-page";
 import { Button } from "@/components/ui/button";
@@ -59,8 +59,8 @@ function dashboardForRole(role: Role) {
   switch (role) {
     case "owner": return <OwnerOverview />;
     case "manager": return <ManagerCommand />;
-    case "storekeeper": return <StorekeeperDesk />;
-    case "sales_rep": return <RepDay />;
+    case "storekeeper": return <StorekeeperDashboard />;
+    case "sales_rep": return <RepDashboard />;
     case "supervisor": return <SupervisorReportsPage />;
   }
 }
