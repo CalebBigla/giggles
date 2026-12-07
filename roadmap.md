@@ -17,3 +17,12 @@
 ## Current request — disappearing sidebar
 - [x] Restore the shared shell on Visits and Giggles Reports without changing data or permissions.
 - [x] Verify all visible manager/rep/storekeeper modules, sidebar collapse and report tabs on desktop, plus mobile navigation; no browser errors and 12 focused tests passed.
+
+## Fine-tuning brief (docs/FINETUNE_BRIEF.md)
+### Phase 0 — Audit and safety net (no behaviour changes)
+- [x] Baseline recorded: bun 23 pass; pglite 868 pass; tsc pass; build pass; lint already failing on main (14,834, mostly formatting)
+- [x] docs/FLOWS.md: order → fulfil → acknowledge → ledger → payment → pay-in → remittance; counter sale; stock in; visits
+- [x] docs/LEDGER_FINDINGS.md: ledger vs sales (F1–F5) with demo-data examples and a proposed Phase 4 fix
+- [x] Characterisation tests: pglite 55 checks, bun 11 tests (sales, ledger, payments, stock, rep cash, targets)
+- [x] docs/TEMPLATE_LEFTOVERS.md: Friscon keys, branch wording, unused dashboards
+- [ ] Decisions needed before Phase 1/4/7: rep stock in hand (retired in 0048), hand-off chain (Owner confirms transfers today), sale moment, counter sales to rep customers
