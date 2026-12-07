@@ -16,8 +16,9 @@ import { formatNaira } from "@/lib/format";
 import { buildInvoicePdf } from "@/lib/invoice-pdf";
 import { callRpc } from "@/lib/rpc";
 import { BRAND_NAME } from "@/lib/brand";
+import { STORAGE_KEYS } from "@/lib/storage-keys";
 
-const STORE_KEY = "friscontech-invoice-account";
+const STORE_KEY = STORAGE_KEYS.invoiceAccount;
 type Saved = { accountNumber: string; bankName: string; accountName: string };
 const load = (): Saved => {
   try {

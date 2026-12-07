@@ -12,6 +12,11 @@ export const FEATURES = {
   multiBranch: false,
   /** The original reports screen (summary, targets, team). Off: Reports shows the Sales and Product reports. */
   legacyReports: false,
+  /**
+   * The Owner's own dashboard (owner-overview.tsx, PARKED). Off: the Owner lands on the
+   * Manager dashboard with every owner permission, page and approval unchanged.
+   */
+  ownerDashboard: false,
   /** TEST PHASE ONLY: MUST be false before go-live. Also gates all switch server functions. */
   demoRoleSwitcher: true,
 } as const;

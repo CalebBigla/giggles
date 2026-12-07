@@ -62,6 +62,7 @@ import { useLiveUpdates } from "@/hooks/use-live-updates";
 import { BRAND_NAME } from "@/lib/brand";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { DemoAccountBanner, DemoAccountMenu } from "@/components/demo-account-switcher";
+import { STORAGE_KEYS } from "@/lib/storage-keys";
 
 /**
  * Phone bottom bar: the 4 places each role uses most. "More" opens the rest.
@@ -289,7 +290,7 @@ export function AppShell({
   useEffect(() => {
     if (sidebarCollapsedPreference !== null) return;
     try {
-      sidebarCollapsedPreference = window.localStorage.getItem("friscontech-sidebar-collapsed") === "true";
+      sidebarCollapsedPreference = window.localStorage.getItem(STORAGE_KEYS.sidebarCollapsed) === "true";
     } catch {
       sidebarCollapsedPreference = false;
     }
@@ -300,7 +301,7 @@ export function AppShell({
     if (!sidebarPreferenceReady) return;
     sidebarCollapsedPreference = sidebarCollapsed;
     try {
-      window.localStorage.setItem("friscontech-sidebar-collapsed", String(sidebarCollapsed));
+      window.localStorage.setItem(STORAGE_KEYS.sidebarCollapsed, String(sidebarCollapsed));
     } catch {
       // The sidebar remains usable if local storage is unavailable.
     }

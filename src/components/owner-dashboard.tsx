@@ -1,3 +1,7 @@
+/**
+ * PARKED (Phase 1): nothing imports this file. Kept on purpose, not deleted, so it can
+ * be brought back. See docs/TEMPLATE_LEFTOVERS.md.
+ */
 import { ExpiringSoonPanel } from "@/components/expiry/expiry-widgets";
 import { isEnabled } from "@/lib/features";
 import { useMemo, useState } from "react";
