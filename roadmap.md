@@ -35,8 +35,12 @@
 - [x] README rewritten; business name fixable in Settings (owner-only, tested)
 - [x] `npm run demo:refresh`: today's activity for every role, safe to run twice
 - [x] Checked as Owner, Manager, Storekeeper and Rep: each sees today's data (Owner and Manager see identical figures)
+- [x] Staff onboarding (brief updated after the client call, 8 Dec 2026): a manager invites and onboards; the invitee's account is locked until the Owner confirms it in Approvals (Decline keeps it locked). Owner invites are active at once. Only the Owner switches an account on; a manager can switch one off (migration 0061)
+- [x] Invitees stay signed in on the set-password page while their account waits
+- [x] Tests: 29 pglite checks in `phase1.test.cjs`, `tests/phase1-staff.test.ts`
 
 ### Phase 2 — Theme: olive/white light and charcoal dark
+> Superseded: the updated brief (8 Dec 2026) makes Giggles turquoise. Phase 2 will be redone.
 - [x] Part C1 palette in `src/styles.css`; every token in both `:root` and `.dark`
 - [x] No hard-coded colours left in components (exceptions: server error page and printed statement, which open outside the app)
 - [x] Charts, shadows, badges and the rep/storekeeper dashboards on tokens; olive favicon

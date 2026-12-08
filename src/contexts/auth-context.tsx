@@ -20,6 +20,7 @@ import { onAuthStateChange } from "@/services/auth";
 import { setAuthUserRef, setCurrentUserId } from "@/lib/session";
 import type { Role, User, UserStatus } from "@/data/mock-db";
 import { BRAND_NAME } from "@/lib/brand";
+import { RESET_PASSWORD_PATH } from "@/lib/password-recovery";
 
 export type AuthStatus = "loading" | "unauthenticated" | "authenticated";
 export type ProfileStatus =
@@ -132,6 +133,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
         setProfileStatus("inactive");
         setProfileError("This profile is not active. Contact your administrator.");
+        // A manager's invitee opens the invite link with a locked (pending) account and
+        // must still be able to set a password there. That page signs out itself once the
+        // password is saved or the person leaves, and the app gives a locked account no data.
+        if (typeof window !== "undefined" && window.location.pathname === RESET_PASSWORD_PATH) return;
         await supabase.auth.signOut();
         return;
       }

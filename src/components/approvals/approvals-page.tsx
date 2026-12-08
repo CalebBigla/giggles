@@ -26,6 +26,7 @@ import { getAccessScope, useCurrentUserId } from "@/lib/session";
 import {
   approvalTypeLabel,
   describeApproval,
+  isStaffSignup,
   getApprovals,
   getApprovalSummary,
 } from "@/lib/approvals";
@@ -78,7 +79,7 @@ export function ApprovalsPage() {
     setBusy(a.id);
     try {
       await approveRequests.mutateAsync({ p_request_ids: [a.id] });
-      toast.success(a.emergency ? "Emergency addition marked as reviewed." : "Request approved.", {
+      toast.success(a.emergency ? "Emergency addition marked as reviewed." : isStaffSignup(a) ? "Account confirmed. They can sign in now." : "Request approved.", {
         description: describeApproval(db, a).title,
       });
     } catch (failure) {
@@ -94,7 +95,7 @@ export function ApprovalsPage() {
     setBusy(rejecting.id);
     try {
       await rejectRequest.mutateAsync({ p_request_id: rejecting.id, p_reason: reason.trim() });
-      toast.success("Request rejected.", { description: describeApproval(db, rejecting).title });
+      toast.success(isStaffSignup(rejecting) ? "Account declined. It stays locked." : "Request rejected.", { description: describeApproval(db, rejecting).title });
       setRejecting(null);
     } catch (failure) {
       const failed = fieldErrorsFrom(failure, FIELD_NAMES);
@@ -146,11 +147,11 @@ export function ApprovalsPage() {
           }}
         >
           <X className="size-3.5" />
-          Reject
+          {isStaffSignup(a) ? "Decline" : "Reject"}
         </Button>
         <Button size="sm" disabled={busy === a.id} onClick={() => void approve(a)}>
           <Check className="size-3.5" />
-          {a.emergency ? "Mark reviewed" : "Approve"}
+          {a.emergency ? "Mark reviewed" : isStaffSignup(a) ? "Confirm account" : "Approve"}
         </Button>
       </div>
     ) : null;
@@ -333,11 +334,13 @@ export function ApprovalsPage() {
       <Dialog open={!!rejecting} onOpenChange={(o) => !o && setRejecting(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Reject {rejecting?.id}?</DialogTitle>
+            <DialogTitle>{rejecting && isStaffSignup(rejecting) ? `Decline ${rejecting.member?.name ?? "this account"}?` : `Reject ${rejecting?.id}?`}</DialogTitle>
             <DialogDescription className="text-xs">
               {rejecting?.emergency
                 ? "The emergency stock was already added. Rejecting records your objection; make a stock adjustment if the stock should be removed."
-                : "The requester will see your reason. Nothing changes in the app."}
+                : rejecting && isStaffSignup(rejecting)
+                  ? "Their account stays locked and they can't sign in. The manager who invited them sees your reason."
+                  : "The requester will see your reason. Nothing changes in the app."}
             </DialogDescription>
           </DialogHeader>
           <div>
@@ -362,7 +365,7 @@ export function ApprovalsPage() {
               disabled={busy === rejecting?.id}
               onClick={() => void reject()}
             >
-              Reject request
+              {rejecting && isStaffSignup(rejecting) ? "Decline account" : "Reject request"}
             </Button>
           </DialogFooter>
         </DialogContent>

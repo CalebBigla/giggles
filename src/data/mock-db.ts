@@ -409,7 +409,11 @@ export type ApprovalRequest = {
   quantity?: number;
   batchNumber?: string;
   expiryDate?: string;
-  member?: { name: string; email: string; role: Role; branchId: string | null };
+  /**
+   * team_member: the person's details. With userId, a manager's invitee has signed up
+   * and their locked account waits for the Owner to confirm it (migration 0061).
+   */
+  member?: { name: string; email: string; role: Role; branchId: string | null; phone?: string | null; userId?: string; inviteId?: string };
 };
 export type AuditEntity =
   | "product"

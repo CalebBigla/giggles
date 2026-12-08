@@ -20,6 +20,8 @@ export function canReviewApproval(db: Db, actorId: string, a: ApprovalRequest) {
   if (scope.user.role === "owner") return true;
   return a.type !== "team_member" && !!a.branchId && !!scope.branchIds?.includes(a.branchId);
 }
+/** A manager's invitee who signed up; confirming switches their account on. */
+export const isStaffSignup = (a: ApprovalRequest) => a.type === "team_member" && !!a.member?.userId;
 export function getApprovalSummary(list: ApprovalRequest[]) {
   return {
     pending: list.filter((a) => a.status === "pending" && !a.emergency).length,
@@ -32,5 +34,6 @@ export function describeApproval(db: Db, a: ApprovalRequest) {
   const product = db.products.find((p) => p.id === a.productId);
   if (a.type === "stock_addition") return { title: `${product?.name ?? "Product"} · +${a.quantity}`, detail: product?.sku ?? "" };
   if (a.type === "product_deactivation") return { title: `Deactivate ${product?.name ?? "product"}`, detail: product?.sku ?? "" };
-  return { title: a.member?.name ?? "New member", detail: `${a.member?.email} · ${a.member?.role.replace("_", " ")}` };
+  const who = `${a.member?.email} · ${a.member?.role.replace("_", " ")}`;
+  return { title: a.member?.name ?? "New member", detail: isStaffSignup(a) ? `${who} · signed up, waiting for you to confirm` : who };
 }

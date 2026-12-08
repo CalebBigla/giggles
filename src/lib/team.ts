@@ -7,7 +7,7 @@ import type { AccessScope } from "@/lib/session";
 import { filterSales, saleTotal } from "@/lib/calculations";
 import { findRepTarget, getTargetProgress } from "@/lib/catalog-calculations";
 
-export const userStatusLabel: Record<UserStatus, string> = { active: "Active", inactive: "Inactive", pending: "Pending", rejected: "Rejected", suspended: "Suspended" };
+export const userStatusLabel: Record<UserStatus, string> = { active: "Active", inactive: "Inactive", pending: "Waiting for Owner", rejected: "Declined", suspended: "Suspended" };
 
 /** Can `scope` see/manage this user? Owner: everyone. Manager: storekeepers/reps in their branch or reporting to them. */
 export function canAccessMember(scope: AccessScope, u: User) {
@@ -23,6 +23,12 @@ export function canAccessMember(scope: AccessScope, u: User) {
  */
 export const canEditMember = (scope: AccessScope, u: User) =>
   u.id !== scope.user.id && u.role !== "owner" && u.status !== "pending" && canAccessMember(scope, u);
+
+/**
+ * Switching an account on is the Owner's alone (migration 0061); a manager can only
+ * switch one off. A manager's invitee is confirmed by the Owner in Approvals.
+ */
+export const canSwitchOn = (scope: AccessScope, u: User) => scope.user.role === "owner" && canEditMember(scope, u);
 
 export function getTeamMembers(db: Db, scope: AccessScope): User[] {
   return db.users.filter((u) => canAccessMember(scope, u));

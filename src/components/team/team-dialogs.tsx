@@ -24,7 +24,7 @@ import {
 } from "@/lib/validation";
 import { getAccessScope, type AccessScope } from "@/lib/session";
 import { roleLabel } from "@/lib/format";
-import { assignableRoles, roleNeedsBranch, userStatusLabel } from "@/lib/team";
+import { assignableRoles, canSwitchOn, roleNeedsBranch, userStatusLabel } from "@/lib/team";
 import { onboardingUrl } from "@/lib/onboarding";
 import { copyText } from "@/components/team/onboarding-panel";
 import { onboardingService } from "@/services/onboarding-service";
@@ -225,7 +225,10 @@ export function TeamMemberDialog({
               <Label className="text-xs">Status *</Label>
               <div className="mt-1.5">
                 <FilterSelect label="Status" className="w-full" value={form.status} onChange={(v) => setForm({ ...form, status: v as UserStatus })}
-                  options={(["pending", "active", "inactive"] as UserStatus[]).map((s) => ({ value: s, label: userStatusLabel[s] }))} />
+                  options={(["pending", "active", "inactive"] as UserStatus[])
+                    // Only the Owner switches an account on; a manager keeps "Active" only if it already is.
+                    .filter((s) => s !== "active" || member.status === "active" || canSwitchOn(scope, member))
+                    .map((s) => ({ value: s, label: userStatusLabel[s] }))} />
               </div>
               <FieldError message={errors.status} />
             </div>

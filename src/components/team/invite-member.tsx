@@ -28,7 +28,7 @@ export function InviteMemberDialog({ open, onOpenChange, scope }: { open: boolea
     if (!first || !form.email.trim()) return setError("Name and email are required.");
     try {
       await send.mutateAsync({ firstName: first, lastName: rest.join(" "), email: form.email.trim().toLowerCase(), phone: form.phone.trim(), role: form.role, idempotencyKey: key });
-      toast.success(`Invite sent to ${form.email.trim()}`);
+      toast.success(`Invite sent to ${form.email.trim()}`, scope.user.role === "owner" ? undefined : { description: "The Owner confirms their account after they sign up." });
       onOpenChange(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send the invite.");
@@ -40,7 +40,10 @@ export function InviteMemberDialog({ open, onOpenChange, scope }: { open: boolea
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Invite team member</DialogTitle>
-          <DialogDescription>They get an email to set their password.</DialogDescription>
+          <DialogDescription>
+            They get an email to set their password.
+            {scope.user.role !== "owner" && " The Owner confirms their account before they can sign in."}
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-3" noValidate>
           <div><Label htmlFor="inv-name">Full name *</Label><Input id="inv-name" className="mt-1.5" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Ngozi Umeh" /></div>

@@ -5,7 +5,7 @@
  * CHECK constraints) enforces them again; this only gives faster feedback.
  */
 import type { ApprovalRequest, Branch, BranchStatus, Customer, CustomerPayment, CustomerPaymentMethod, Db, Expense, ExpenseCategory, InventoryRecord, ManagerRemittance, Payment, Product, ProductStatus, ProductType, Role, StockRequest, Target, User, UserStatus } from "@/data/mock-db";
-import { assignableRoles, canEditMember, roleNeedsBranch } from "@/lib/team";
+import { assignableRoles, canEditMember, canSwitchOn, roleNeedsBranch } from "@/lib/team";
 import type { OwnerRemittancePayeeType, OwnerRemittancePaymentMethod } from "@/data/remittances";
 import {
   expenseCategories,
@@ -153,7 +153,11 @@ function approvalBlocker(db: Db, actorId: string, a: ApprovalRequest): string | 
   if (a.status !== "pending" || !canReviewApproval(db, actorId, a)) return "is no longer eligible for approval";
   const product = db.products.find((p) => p.id === a.productId);
   if (a.type === "product_deactivation" && product?.status !== "active") return "product is already inactive";
-  if (a.type === "team_member" && db.users.some((u) => u.email.toLowerCase() === a.member?.email.toLowerCase()))
+  if (a.type === "team_member" && a.member?.userId) {
+    // A staff sign-up: the account exists and must still be waiting (as approve_requests).
+    const person = db.users.find((u) => u.id === a.member?.userId);
+    if (person && person.status !== "pending") return "is no longer waiting for confirmation";
+  } else if (a.type === "team_member" && db.users.some((u) => u.email.toLowerCase() === a.member?.email.toLowerCase()))
     return "email is already in use";
   if (a.type === "stock_addition" && !a.emergency && product?.status !== "active") return "product is inactive";
   return null;
@@ -639,6 +643,8 @@ export function validateTeamMember(db: Db, scope: AccessScope, input: TeamMember
       e.branchId = `${branch.name} already has a manager.`;
   }
   if (!["active", "inactive", "pending"].includes(input.status)) e.status = "Choose a valid status.";
+  else if (existing && !canSwitchOn(scope, existing) && input.status === "active" && existing.status !== "active")
+    e.status = "Only the Owner can activate an account.";
   return e;
 }
 
@@ -658,7 +664,10 @@ export function validateTeamMemberRequest(db: Db, scope: AccessScope, input: Tea
 
 /** Soft (de)activation; history keeps referencing the member. */
 export function validateMemberStatus(scope: AccessScope, member: User): FieldErrors | null {
-  return canEditMember(scope, member) ? null : { form: "You can't change this member's status." };
+  if (!canEditMember(scope, member)) return { form: "You can't change this member's status." };
+  // Switching on: the Owner only. Switching off: the Owner or the member's manager.
+  if (member.status === "inactive" && !canSwitchOn(scope, member)) return { form: "Only the Owner can activate an account." };
+  return null;
 }
 
 /** users has first_name/last_name; the app edits one full-name field. */

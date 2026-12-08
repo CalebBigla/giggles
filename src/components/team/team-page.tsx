@@ -17,7 +17,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { useMemberPhotos, usePendingOnboardings } from "@/hooks/use-onboardings";
 import { getAccessScope, useCurrentUserId } from "@/lib/session";
 import { formatDate, formatDayTime, roleLabel } from "@/lib/format";
-import { canEditMember, getLastActivity, getTeamMembers, getTeamSummary, sortTeam, userStatusLabel, type TeamSortKey } from "@/lib/team";
+import { canEditMember, canSwitchOn, getLastActivity, getTeamMembers, getTeamSummary, sortTeam, userStatusLabel, type TeamSortKey } from "@/lib/team";
 
 export function TeamPage() {
   // Movements and requests feed each member's "last activity".
@@ -60,7 +60,7 @@ export function TeamPage() {
         <DropdownMenuContent align="end" className="w-44">
           <DropdownMenuItem asChild><Link to="/team/$userId" params={{ userId: u.id }}><Eye className="size-4" />View</Link></DropdownMenuItem>
           {editable && <DropdownMenuItem onClick={() => setEditing(u)}><Pencil className="size-4" />Edit</DropdownMenuItem>}
-          {editable && <DropdownMenuItem onClick={() => setToggling(u)} className={u.status !== "inactive" ? "text-destructive" : ""}>{scope.user.role === "owner" && u.status !== "inactive" ? <Trash2 className="size-4" /> : <Power className="size-4" />}{u.status === "inactive" ? "Activate" : scope.user.role === "owner" ? "Delete" : "Deactivate"}</DropdownMenuItem>}
+          {editable && (u.status !== "inactive" || canSwitchOn(scope, u)) && <DropdownMenuItem onClick={() => setToggling(u)} className={u.status !== "inactive" ? "text-destructive" : ""}>{scope.user.role === "owner" && u.status !== "inactive" ? <Trash2 className="size-4" /> : <Power className="size-4" />}{u.status === "inactive" ? "Activate" : scope.user.role === "owner" ? "Delete" : "Deactivate"}</DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu>
     );
