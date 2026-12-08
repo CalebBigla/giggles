@@ -435,7 +435,9 @@ module.exports = async function run(db) {
   err("set_team_member_status: wrong tenant", await as(ID.owner, `SELECT public.set_team_member_status($1,'inactive')`, [ID.repB1]), DENY);
   ok("set_team_member_status: deactivate", await as(ID.mgrA1, `SELECT public.set_team_member_status($1,'inactive')`, [ID.repA1]));
   err("deactivated member cannot call RPCs", await as(ID.repA1, `SELECT public.create_customer('Z','Z','0809 000 0000',null,'x')`), DENY);
-  ok("set_team_member_status: reactivate", await as(ID.mgrA1, `SELECT public.set_team_member_status($1,'active')`, [ID.repA1]));
+  // Phase 1 (owner confirms staff): a manager switches an account off, only the Owner switches it on.
+  err("set_team_member_status: manager cannot reactivate", await as(ID.mgrA1, `SELECT public.set_team_member_status($1,'active')`, [ID.repA1]), DENY);
+  ok("set_team_member_status: owner reactivates", await as(ID.owner, `SELECT public.set_team_member_status($1,'active')`, [ID.repA1]));
 
   // ---------------- settings ----------------
   err("update_tenant_settings: months above 12", await as(ID.owner,
