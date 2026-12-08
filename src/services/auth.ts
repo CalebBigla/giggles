@@ -19,6 +19,7 @@
  */
 import { supabase } from "@/lib/supabase";
 import { appUrl } from "@/lib/app-url";
+import { clearRecoveryPending } from "@/lib/password-recovery";
 import type { Database } from "@/types/database.types";
 
 type AuditArgs = Database["public"]["Functions"]["create_audit_log"]["Args"];
@@ -195,6 +196,8 @@ export async function signIn(email: string, password: string): Promise<AuthResul
       return { ok: false, error: "We couldn't sign you in. Check your connection and try again." };
     }
     if (!authData.user) return { ok: false, error: "Failed to sign in." };
+    // Signing in with a password ends any unfinished password reset in this browser.
+    clearRecoveryPending();
 
     // Right password: the wrong-password count for this email starts again.
     const { error: clearError } = await supabase.rpc("clear_login_failures");
@@ -273,6 +276,8 @@ export async function signOut(userId?: string): Promise<void> {
     await supabase.auth.signOut();
   } catch (err) {
     console.error("Sign out error", err);
+  } finally {
+    clearRecoveryPending();
   }
 }
 
@@ -329,6 +334,7 @@ export async function resetPassword(newPassword: string): Promise<AuthResult> {
     if (!data.user) return { ok: false, error: "Failed to reset password." };
     // The recovery session has done its job; sign in again with the new password.
     await supabase.auth.signOut();
+    clearRecoveryPending();
     return { ok: true, data: true };
   } catch (err) {
     console.error("Password reset error", err);

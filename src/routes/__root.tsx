@@ -7,8 +7,10 @@ import {
   useRouter,
   HeadContent,
   Scripts,
+  useLocation,
+  useNavigate,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -16,6 +18,23 @@ import { Toaster } from "@/components/ui/sonner";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import { AuthProvider } from "@/contexts/auth-context";
 import { BRAND_NAME } from "@/lib/brand";
+import { RECOVERY_ALLOWED_PATHS, RESET_PASSWORD_PATH, isRecoveryPending } from "@/lib/password-recovery";
+
+/**
+ * While a password-reset link is open and no new password is saved, the only page
+ * is "Choose a new password": a reset link never lands the person inside the app.
+ */
+function RecoveryGate({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const [blocked, setBlocked] = useState(false);
+  useEffect(() => {
+    const away = isRecoveryPending() && !RECOVERY_ALLOWED_PATHS.includes(pathname);
+    setBlocked(away);
+    if (away) void navigate({ to: RESET_PASSWORD_PATH, replace: true });
+  }, [pathname, navigate]);
+  return blocked ? null : <>{children}</>;
+}
 
 function NotFoundComponent() {
   return (
@@ -142,7 +161,9 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <Outlet />
+        <RecoveryGate>
+          <Outlet />
+        </RecoveryGate>
         <Toaster position="top-right" />
       </AuthProvider>
     </QueryClientProvider>
