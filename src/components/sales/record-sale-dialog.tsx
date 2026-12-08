@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { needsBranchPicker, showBranches } from "@/lib/features";
 import { Gift, Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -82,11 +83,17 @@ export function RecordSaleDialog({
   const branches = db.branches.filter(
     (b) => b.status === "active" && (!scope.branchIds || scope.branchIds.includes(b.id)),
   );
+  // Multi-branch off and nothing to choose: the branch is set for you and not shown.
+  const hideBranch = !showBranches() && (!!scope.branchIds || !needsBranchPicker(branches.length));
   useEffect(() => {
     if (!open) return;
     setBranchId(
       scope.branchIds?.[0] ??
-        (defaultBranchId && branches.some((b) => b.id === defaultBranchId) ? defaultBranchId : ""),
+        (defaultBranchId && branches.some((b) => b.id === defaultBranchId)
+          ? defaultBranchId
+          : needsBranchPicker(branches.length)
+            ? ""
+            : (branches[0]?.id ?? "")),
     );
     setSaleDate(db.tenant.referenceDate);
     setLines([newLine(1)]);
@@ -100,7 +107,8 @@ export function RecordSaleDialog({
   const discountTotal = lines.reduce((sum, line) => sum + lineDiscount(line), 0);
   /** Discounts and promo items are the Owner's to give; reps record sales at list price. */
   const canAdjustPrice = scope.user.role === "owner";
-  const hasPromoItems = canAdjustPrice && db.products.some((x) => x.status === "active" && x.productType === "promo");
+  const hasPromoItems =
+    canAdjustPrice && db.products.some((x) => x.status === "active" && x.productType === "promo");
   const setLine = (key: number, patch: Partial<Line>) =>
     setLines((rows) => rows.map((line) => (line.key === key ? { ...line, ...patch } : line)));
   async function submit(e: React.FormEvent) {
@@ -111,10 +119,14 @@ export function RecordSaleDialog({
     lines.forEach((line, index) => {
       if (!line.productId) (itemErrors[index] ??= {}).productId = "Choose a product";
       const quantity = Number(line.quantity);
-      if (!Number.isInteger(quantity) || quantity <= 0) (itemErrors[index] ??= {}).quantity = "Enter a whole quantity above zero";
-      const product = db.products.find((candidate) => candidate.id === line.productId && candidate.status === "active");
+      if (!Number.isInteger(quantity) || quantity <= 0)
+        (itemErrors[index] ??= {}).quantity = "Enter a whole quantity above zero";
+      const product = db.products.find(
+        (candidate) => candidate.id === line.productId && candidate.status === "active",
+      );
       if (!product) (itemErrors[index] ??= {}).productId = "Choose an active product";
-      if (product && (!Number.isFinite(product.unitPrice) || product.unitPrice < 0)) (itemErrors[index] ??= {}).quantity = "Product price is invalid";
+      if (product && (!Number.isFinite(product.unitPrice) || product.unitPrice < 0))
+        (itemErrors[index] ??= {}).quantity = "Product price is invalid";
       if (product && Number.isInteger(quantity) && quantity > 0) {
         const key = `${branchId}:${product.id}`;
         const requested = (requestedByItem.get(key) ?? 0) + quantity;
@@ -122,13 +134,17 @@ export function RecordSaleDialog({
         // Available = on hand minus units held for customer orders.
         const available = getAvailableStock(db, product.id, branchId);
         if (requested > available)
-          (itemErrors[index] ??= {}).quantity = `Insufficient stock — ${available} available for all lines`;
+          (itemErrors[index] ??= {}).quantity =
+            `Insufficient stock — ${available} available for all lines`;
       }
       if (canAdjustPrice && !line.isPromo && line.discount.trim()) {
         const value = Number(line.discount);
-        if (!Number.isFinite(value) || value < 0) (itemErrors[index] ??= {}).discount = "Enter a discount of zero or more";
-        else if (line.discountType === "percent" && value > 100) (itemErrors[index] ??= {}).discount = "A discount cannot be more than 100%";
-        else if (line.discountType === "amount" && value > lineGross(line)) (itemErrors[index] ??= {}).discount = "The discount is more than the line total";
+        if (!Number.isFinite(value) || value < 0)
+          (itemErrors[index] ??= {}).discount = "Enter a discount of zero or more";
+        else if (line.discountType === "percent" && value > 100)
+          (itemErrors[index] ??= {}).discount = "A discount cannot be more than 100%";
+        else if (line.discountType === "amount" && value > lineGross(line))
+          (itemErrors[index] ??= {}).discount = "The discount is more than the line total";
       }
     });
     if (lines.every((line) => line.isPromo)) {
@@ -141,7 +157,10 @@ export function RecordSaleDialog({
       toast.error("Enter the walk-in customer's name");
       return;
     }
-    if (!branchId || !db.branches.some((branch) => branch.id === branchId && branch.status === "active")) {
+    if (
+      !branchId ||
+      !db.branches.some((branch) => branch.id === branchId && branch.status === "active")
+    ) {
       setErrors({ branchId: "Choose an active branch", itemErrors });
       toast.error("Choose an active branch");
       return;
@@ -179,10 +198,9 @@ export function RecordSaleDialog({
       return;
     }
     setSaving(false);
-    toast.success(
-      `${lines.length} sale item${lines.length === 1 ? "" : "s"} recorded`,
-      { description: `${formatNaira(total)} added to revenue` },
-    );
+    toast.success(`${lines.length} sale item${lines.length === 1 ? "" : "s"} recorded`, {
+      description: `${formatNaira(total)} added to revenue`,
+    });
     onOpenChange(false);
   }
 
@@ -194,60 +212,62 @@ export function RecordSaleDialog({
           <DialogDescription className="text-xs">
             {canAdjustPrice
               ? "Add one or more products. Revenue is quantity × unit price, less any discount. Promo items are free."
-              : "A walk-in sale from your branch's stock, at list price. Discounts and promo items are the Owner's to give."}
+              : `A walk-in sale from ${showBranches() ? "your branch's" : "the warehouse"} stock, at list price. Discounts and promo items are the Owner's to give.`}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="walkin-name" className="text-xs">
-                  Buyer name *
-                </Label>
-                <Input
-                  id="walkin-name"
-                  className="mt-1.5 h-9"
-                  value={walkInName}
-                  onChange={(e) => setWalkInName(e.target.value)}
-                  aria-invalid={!!errors.walkInName}
-                />
-                <FieldError message={errors.walkInName} />
-              </div>
-              <div>
-                <Label htmlFor="walkin-phone" className="text-xs">
-                  Buyer phone (optional)
-                </Label>
-                <Input
-                  id="walkin-phone"
-                  className="mt-1.5 h-9"
-                  value={walkInPhone}
-                  onChange={(e) => setWalkInPhone(e.target.value)}
-                />
-              </div>
-            </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <Label className="text-xs">Branch *</Label>
-              <div className="mt-1.5">
-                {scope.branchIds ? (
-                  <Input
-                    value={branches.find((b) => b.id === branchId)?.name ?? "No branch assigned"}
-                    readOnly
-                  />
-                ) : (
-                  <FilterSelect
-                    label="Branch"
-                    className="w-full"
-                    value={branchId || "none"}
-                    onChange={(v) => setBranchId(v === "none" ? "" : v)}
-                    options={[
-                      { value: "none", label: "Select branch" },
-                      ...branches.map((b) => ({ value: b.id, label: b.name })),
-                    ]}
-                  />
-                )}
-              </div>
-              <FieldError message={errors.branchId} />
+              <Label htmlFor="walkin-name" className="text-xs">
+                Buyer name *
+              </Label>
+              <Input
+                id="walkin-name"
+                className="mt-1.5 h-9"
+                value={walkInName}
+                onChange={(e) => setWalkInName(e.target.value)}
+                aria-invalid={!!errors.walkInName}
+              />
+              <FieldError message={errors.walkInName} />
             </div>
+            <div>
+              <Label htmlFor="walkin-phone" className="text-xs">
+                Buyer phone (optional)
+              </Label>
+              <Input
+                id="walkin-phone"
+                className="mt-1.5 h-9"
+                value={walkInPhone}
+                onChange={(e) => setWalkInPhone(e.target.value)}
+              />
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {!hideBranch && (
+              <div>
+                <Label className="text-xs">Branch *</Label>
+                <div className="mt-1.5">
+                  {scope.branchIds ? (
+                    <Input
+                      value={branches.find((b) => b.id === branchId)?.name ?? "No branch assigned"}
+                      readOnly
+                    />
+                  ) : (
+                    <FilterSelect
+                      label="Branch"
+                      className="w-full"
+                      value={branchId || "none"}
+                      onChange={(v) => setBranchId(v === "none" ? "" : v)}
+                      options={[
+                        { value: "none", label: "Select branch" },
+                        ...branches.map((b) => ({ value: b.id, label: b.name })),
+                      ]}
+                    />
+                  )}
+                </div>
+                <FieldError message={errors.branchId} />
+              </div>
+            )}
             <div>
               <Label htmlFor="sale-date" className="text-xs">
                 Sale date *
@@ -263,11 +283,11 @@ export function RecordSaleDialog({
               <FieldError message={errors.saleDate} />
             </div>
           </div>
-          {(
+          {
             <p className="rounded-md bg-muted px-3 py-2 text-caption text-muted-foreground">
               Recorded as <strong className="text-foreground">{scope.user.name}</strong>.
             </p>
-          )}
+          }
           <div className="space-y-3">
             {lines.map((line, index) => {
               const itemErrors = errors.itemErrors?.[index];
@@ -305,10 +325,16 @@ export function RecordSaleDialog({
                         options={[
                           { value: "none", label: "Select product" },
                           ...db.products
-                            .filter((x) => x.status === "active" && (x.productType === "promo") === line.isPromo)
+                            .filter(
+                              (x) =>
+                                x.status === "active" &&
+                                (x.productType === "promo") === line.isPromo,
+                            )
                             .map((x) => ({
                               value: x.id,
-                              label: line.isPromo ? x.name : `${x.name} · ${formatNaira(x.unitPrice)}`,
+                              label: line.isPromo
+                                ? x.name
+                                : `${x.name} · ${formatNaira(x.unitPrice)}`,
                             })),
                         ]}
                       />
@@ -316,11 +342,13 @@ export function RecordSaleDialog({
                     <FieldError message={itemErrors?.productId} />
                     {branchId && line.productId && (
                       <p className="mt-1 text-caption text-muted-foreground">
-                        {`Available at branch: ${formatUnits(getAvailableStock(db, line.productId, branchId))}`}
+                        {`${showBranches() ? "Available at branch" : "Available"}: ${formatUnits(getAvailableStock(db, line.productId, branchId))}`}
                       </p>
                     )}
                   </div>
-                  <div className={`mt-3 grid gap-3 ${line.isPromo ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-4"}`}>
+                  <div
+                    className={`mt-3 grid gap-3 ${line.isPromo ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-4"}`}
+                  >
                     <div>
                       <Label htmlFor={`sale-qty-${line.key}`} className="text-xs">
                         Quantity *
@@ -429,7 +457,9 @@ export function RecordSaleDialog({
             <span className="text-xs text-muted-foreground">
               Total revenue
               {discountTotal > 0 && (
-                <span className="block text-caption">After {formatNaira(discountTotal)} discount</span>
+                <span className="block text-caption">
+                  After {formatNaira(discountTotal)} discount
+                </span>
               )}
             </span>
             <strong className="text-lg" data-testid="sale-total">

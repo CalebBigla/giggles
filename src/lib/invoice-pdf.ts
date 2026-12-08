@@ -9,6 +9,7 @@ export type InvoiceInput = {
   business: { name: string; legalName?: string | undefined; phone?: string | undefined; email?: string | undefined };
   billTo: { name: string; lines: string[] };
   servedBy: string;
+  /** Empty: the Branch line is left off the invoice. */
   branch: string;
   items: InvoiceLine[];
   /** customer orders: what has been paid towards this order so far */
@@ -69,7 +70,7 @@ export async function buildInvoicePdf(inv: InvoiceInput) {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   inv.billTo.lines.filter(Boolean).forEach((l, i) => doc.text(l, M, y + 34 + i * 13));
-  const details: [string, string][] = [["Date", longDate(inv.date)], ["Branch", inv.branch], ["Served by", inv.servedBy]];
+  const details: [string, string][] = [["Date", longDate(inv.date)], ["Branch", inv.branch], ["Served by", inv.servedBy]].filter(([, v]) => v) as [string, string][];
   details.forEach(([k, v], i) => {
     doc.setTextColor(...MUTED);
     doc.text(k, W / 2 + 20, y + 18 + i * 15);

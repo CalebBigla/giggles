@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { showBranches } from "@/lib/features";
 import { FileDown, Loader2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -16,8 +17,9 @@ import { formatNaira } from "@/lib/format";
 import { buildInvoicePdf } from "@/lib/invoice-pdf";
 import { callRpc } from "@/lib/rpc";
 import { BRAND_NAME } from "@/lib/brand";
+import { STORAGE_KEYS } from "@/lib/storage-keys";
 
-const STORE_KEY = "friscontech-invoice-account";
+const STORE_KEY = STORAGE_KEYS.invoiceAccount;
 type Saved = { accountNumber: string; bankName: string; accountName: string };
 const load = (): Saved => {
   try {
@@ -103,7 +105,7 @@ export function InvoiceDialog({ open, onOpenChange, db, sales }: { open: boolean
           ? { name: customer.name, lines: [customer.contactPerson, customer.phone, customer.email, customer.address] }
           : { name: sale.walkInName || "Walk-in customer", lines: [sale.walkInPhone ?? ""] },
         servedBy: seller?.name ?? (sellers.length > 1 ? "Several staff" : "Staff"),
-        branch: branches.length === 1 ? (db.branches.find((b) => b.id === branches[0])?.name ?? "") : "Several branches",
+        branch: !showBranches() ? "" : branches.length === 1 ? (db.branches.find((b) => b.id === branches[0])?.name ?? "") : "Several branches",
         items: lines.map((s) => {
           const kept = keptQuantity(s);
           const p = product(s.productId);

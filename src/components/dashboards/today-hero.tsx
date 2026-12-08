@@ -1,3 +1,7 @@
+/**
+ * PARKED (Phase 1): nothing imports this file. Kept on purpose, not deleted, so it can
+ * be brought back. See docs/TEMPLATE_LEFTOVERS.md.
+ */
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { BadgeCheck, Banknote, Boxes, MapPin, PiggyBank, ShoppingBag, Trophy, Wallet } from "lucide-react";

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { showBranches } from "@/lib/features";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Plus, SlidersHorizontal } from "lucide-react";
 
@@ -29,7 +30,7 @@ export function InventoryDetailPage({ inventoryId }: { inventoryId: string }) {
     return <AppShell title="Inventory item"><DataGate isLoading={isLoading} error={error}>{null}</DataGate></AppShell>;
   }
   if (!row || !canSeeBranch(scope, row.branch.id)) {
-    return <AppShell title="Inventory item"><RestrictedNotice message={row ? "This inventory belongs to a branch outside your access." : "This inventory record does not exist."} /><div className="mt-4 text-center"><Button variant="secondary" asChild><Link to="/inventory"><ArrowLeft className="size-4" />Back to inventory</Link></Button></div></AppShell>;
+    return <AppShell title="Inventory item"><RestrictedNotice message={row ? "This inventory record is outside your access." : "This inventory record does not exist."} /><div className="mt-4 text-center"><Button variant="secondary" asChild><Link to="/inventory"><ArrowLeft className="size-4" />Back to inventory</Link></Button></div></AppShell>;
   }
   const { product, branch, available, status } = row;
   const movements = getInventoryMovements(db, { productId: product.id, branchId: branch.id });
@@ -38,7 +39,7 @@ export function InventoryDetailPage({ inventoryId }: { inventoryId: string }) {
   const otherBranches = getInventoryRows(db, { branchIds: scope.branchIds }).filter((r) => r.product.id === product.id);
 
   return (
-    <AppShell title={product.name} subtitle={`${branch.name} · ${product.sku}`}
+    <AppShell title={product.name} subtitle={showBranches() ? `${branch.name} · ${product.sku}` : product.sku}
       actions={scope.canManageStock && <div className="flex gap-2">
         <Button variant="secondary" onClick={() => setAdjustOpen(true)}><SlidersHorizontal className="size-4" /><span className="hidden sm:inline">Adjust</span></Button>
         <Button onClick={() => setAddOpen(true)}><Plus className="size-4" /><span className="hidden sm:inline">Add Stock</span></Button>
@@ -64,7 +65,7 @@ export function InventoryDetailPage({ inventoryId }: { inventoryId: string }) {
             <DetailItem label="Unit">{product.unit}</DetailItem>
             <DetailItem label="Selling price">{formatNaira(product.unitPrice)}</DetailItem>
             {scope.canSeeCost && <DetailItem label="Unit cost">{product.unitCost === null ? "Not set" : formatNaira(product.unitCost)}</DetailItem>}
-            <DetailItem label="Branch"><Link to="/branches/$branchId" params={{ branchId: branch.id }} className="hover:text-primary">{branch.name}</Link></DetailItem>
+            {showBranches() && <DetailItem label="Branch"><Link to="/branches/$branchId" params={{ branchId: branch.id }} className="hover:text-primary">{branch.name}</Link></DetailItem>}
             <DetailItem label="Location">{branch.location}</DetailItem>
           </div>
         </Panel>
@@ -82,7 +83,7 @@ export function InventoryDetailPage({ inventoryId }: { inventoryId: string }) {
                 <OrderStatusBadge status={o.status} />
               </Link>))}</div> : <EmptyState title="Nothing held." detail="No orders are waiting for this product." />}
           </Panel>
-          {otherBranches.length > 1 && <Panel title="Stock across branches">
+          {showBranches() && otherBranches.length > 1 && <Panel title="Stock across branches">
             <div className="divide-y divide-border">{otherBranches.map((r) => (
               <Link key={r.record.id} to="/inventory/$inventoryId" params={{ inventoryId: r.record.id }} className={`flex items-center justify-between px-5 py-3 text-xs hover:bg-muted/60 ${r.record.id === inventoryId ? "bg-muted" : ""}`}>
                 <span className="font-semibold">{r.branch.name}</span><span className="flex items-center gap-2"><strong>{formatUnits(r.available)}</strong><StockStatusBadge status={r.status} /></span>

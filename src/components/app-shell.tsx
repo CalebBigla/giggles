@@ -45,7 +45,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/contexts/auth-context";
 import { useBranches } from "@/hooks/use-branches";
-import { isEnabled, type Feature } from "@/lib/features";
+import { isEnabled, showBranches, type Feature } from "@/lib/features";
 import { useTenant } from "@/hooks/use-tenant";
 import * as auth from "@/services/auth";
 import {
@@ -62,6 +62,7 @@ import { useLiveUpdates } from "@/hooks/use-live-updates";
 import { BRAND_NAME } from "@/lib/brand";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { DemoAccountBanner, DemoAccountMenu } from "@/components/demo-account-switcher";
+import { STORAGE_KEYS } from "@/lib/storage-keys";
 
 /**
  * Phone bottom bar: the 4 places each role uses most. "More" opens the rest.
@@ -289,7 +290,7 @@ export function AppShell({
   useEffect(() => {
     if (sidebarCollapsedPreference !== null) return;
     try {
-      sidebarCollapsedPreference = window.localStorage.getItem("friscontech-sidebar-collapsed") === "true";
+      sidebarCollapsedPreference = window.localStorage.getItem(STORAGE_KEYS.sidebarCollapsed) === "true";
     } catch {
       sidebarCollapsedPreference = false;
     }
@@ -300,7 +301,7 @@ export function AppShell({
     if (!sidebarPreferenceReady) return;
     sidebarCollapsedPreference = sidebarCollapsed;
     try {
-      window.localStorage.setItem("friscontech-sidebar-collapsed", String(sidebarCollapsed));
+      window.localStorage.setItem(STORAGE_KEYS.sidebarCollapsed, String(sidebarCollapsed));
     } catch {
       // The sidebar remains usable if local storage is unavailable.
     }
@@ -381,7 +382,7 @@ export function AppShell({
             <UserAvatar name={scope.user.name ?? "—"} src={photos[userId]} size="sm" />
             <div className={`min-w-0 ${collapsedLg ? "hidden" : "hidden lg:block"}`}>
               <p className="truncate text-label font-semibold leading-tight">{scope.user.name ?? "—"}</p>
-              <p className="truncate text-caption text-sidebar-foreground/65">{roleName}{branch?.name ? ` · ${branch.name}` : ""}</p>
+              <p className="truncate text-caption text-sidebar-foreground/65">{roleName}{branch?.name && showBranches() ? ` · ${branch.name}` : ""}</p>
             </div>
           </div>
         </div>
@@ -407,7 +408,7 @@ export function AppShell({
               <AccountMenu
                 name={scope.user.name ?? "—"}
                 email={scope.user.email ?? ""}
-                detail={`${roleName}${branch?.name ? ` · ${branch.name}` : tenant?.name ? ` · ${tenant.name}` : ""}`}
+                detail={`${roleName}${branch?.name && showBranches() ? ` · ${branch.name}` : tenant?.name ? ` · ${tenant.name}` : ""}`}
                 photo={photos[userId]}
                 onSignOut={() => auth.signOut(userId)}
               />

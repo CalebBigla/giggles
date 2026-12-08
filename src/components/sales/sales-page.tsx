@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { needsBranchPicker, showBranches } from "@/lib/features";
 import { getRouteApi } from "@tanstack/react-router";
 import {
   BarChart3,
@@ -178,7 +179,7 @@ export function SalesPage() {
 
   const filterControls = (
     <div className="grid gap-2 sm:grid-cols-3 lg:flex">
-      {!scope.repId && (
+      {!scope.repId && needsBranchPicker(branchOptions.length) && (
         <FilterSelect
           label="Branch filter"
           value={branchId ?? ALL}
@@ -418,7 +419,7 @@ export function SalesPage() {
                   "Sale ID",
                   "Date",
                   scope.user.role === "owner" ? "Seller" : "Sales rep",
-                  "Branch",
+                  ...(showBranches() ? ["Branch"] : []),
                   "Product",
                   "Type",
                   "Qty",
@@ -455,7 +456,7 @@ export function SalesPage() {
                   <td className="px-4 py-3 font-mono text-caption font-bold">#{s.code}</td>
                   <td className="px-4 py-3 text-muted-foreground">{formatDate(s.saleDate)}</td>
                   <td className="px-4 py-3 font-semibold">{name(s.salesRepId)}</td>
-                  <td className="px-4 py-3">{branchName(s.branchId)}</td>
+                  {showBranches() && <td className="px-4 py-3">{branchName(s.branchId)}</td>}
                   <td className="px-4 py-3 text-muted-foreground">{product(s.productId)?.name}</td>
                   <td className="px-4 py-3">
                     <SaleTypeBadge db={db} sale={s} />
@@ -506,7 +507,7 @@ export function SalesPage() {
                   {product(s.productId)?.name} × {s.quantity}
                 </p>
                 <p className="mt-0.5 truncate text-caption text-muted-foreground">
-                  #{s.code} · {name(s.salesRepId)} · {branchName(s.branchId)}
+                  #{s.code} · {name(s.salesRepId)}{showBranches() ? ` · ${branchName(s.branchId)}` : ""}
                 </p>
                 <p className="flex items-center gap-2 text-caption text-muted-foreground">
                   {formatDate(s.saleDate)} <SaleTypeBadge db={db} sale={s} />
@@ -545,7 +546,7 @@ export function SalesPage() {
               {[
                 ["Date", formatDate(selected.saleDate)],
                 ["Time", formatTime(selected.createdAt)],
-                ["Branch", db.branches.find((b) => b.id === selected.branchId)?.name ?? "—"],
+                ...(showBranches() ? [["Branch", db.branches.find((b) => b.id === selected.branchId)?.name ?? "—"]] : []),
                 [
                   scope.user.role === "owner" ? "Seller" : "Sales representative",
                   name(selected.salesRepId),

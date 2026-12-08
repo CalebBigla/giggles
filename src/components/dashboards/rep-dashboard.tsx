@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { needsBranchPicker, showBranches } from "@/lib/features";
 import { Link } from "@tanstack/react-router";
 import { Banknote, CircleDollarSign, ClipboardList, Flag, Landmark, MapPin, Plus, ShoppingCart } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
@@ -49,7 +50,7 @@ function RepDashboardContent() {
   const product = (id: string) => db.products.find((item) => item.id === id)?.name ?? "—";
   const branchName = db.branches.find((branch) => branch.id === branchId)?.name;
 
-  return <AppShell title="My workspace" subtitle={branchName ? `Current branch: ${branchName}` : undefined}>
+  return <AppShell title="My workspace" subtitle={branchName && showBranches() ? `Current branch: ${branchName}` : undefined}>
     <div className="operational-dashboard space-y-6 pb-24 md:pb-0">
       <div><h1 className="text-2xl font-extrabold">Good day, {(scope.user.name ?? "").split(" ")[0]}</h1><p className="mt-2 text-sm text-muted-foreground">{formatMonth(month)}</p></div>
 

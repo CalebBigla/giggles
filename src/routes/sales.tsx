@@ -19,9 +19,9 @@ export const Route = createFileRoute("/sales")({
   head: () => ({
     meta: [
       { title: `Sales — ${BRAND_NAME}` },
-      { name: "description", content: "Track sales activity, revenue and sales performance across every branch." },
+      { name: "description", content: "Track sales activity, revenue and sales performance across the business." },
       { property: "og:title", content: `Sales — ${BRAND_NAME}` },
-      { property: "og:description", content: "Filter sales by period, branch, rep and product, and record new sales." },
+      { property: "og:description", content: "Filter sales by period, rep and product, and record new sales." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

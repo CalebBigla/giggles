@@ -118,6 +118,9 @@ async function main() {
     const characterisation = require(path.join(__dirname, "characterisation.test.cjs"));
     await characterisation(db, tests.result);
     failed += characterisation.result.failed;
+    const phase1 = require(path.join(__dirname, "phase1.test.cjs"));
+    await phase1(db, tests.result);
+    failed += phase1.result.failed;
     if (process.argv.includes("--rls")) await require(path.join(__dirname, "rls-survey.cjs"))(db, tests.result);
   }
   await db.close();

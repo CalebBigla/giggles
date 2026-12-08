@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { needsBranchPicker } from "@/lib/features";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -72,7 +73,7 @@ export function AddStockDialog({ open, onOpenChange, scope, defaults }: { open: 
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader><DialogTitle>Add stock</DialogTitle><DialogDescription className="text-xs">{direct ? "Stock is added to the central stock immediately and recorded as a movement." : "Your manager approves the addition before it counts as available stock. Use Emergency only when the stock is needed right away."}</DialogDescription></DialogHeader>
         <form onSubmit={submit} className="space-y-4">
-          <div><Label className="text-xs">Branch *</Label><div className="mt-1.5"><FilterSelect label="Branch" className="w-full" value={form.branchId || "none"} onChange={(v) => setForm((f) => ({ ...f, branchId: v === "none" ? "" : v }))} options={[{ value: "none", label: "Select branch" }, ...branches.map((b) => ({ value: b.id, label: b.name }))]} /></div><FieldError message={errors.branchId} /></div>
+          {needsBranchPicker(branches.length) && <div><Label className="text-xs">Branch *</Label><div className="mt-1.5"><FilterSelect label="Branch" className="w-full" value={form.branchId || "none"} onChange={(v) => setForm((f) => ({ ...f, branchId: v === "none" ? "" : v }))} options={[{ value: "none", label: "Select branch" }, ...branches.map((b) => ({ value: b.id, label: b.name }))]} /></div><FieldError message={errors.branchId} /></div>}
           <div><Label className="text-xs">Product *</Label><div className="mt-1.5"><FilterSelect label="Product" className="w-full" value={form.productId || "none"} onChange={(v) => setForm((f) => ({ ...f, productId: v === "none" ? "" : v }))} options={[{ value: "none", label: "Select product" }, ...db.products.filter((p) => p.status === "active").map((p) => ({ value: p.id, label: `${p.name} · ${p.sku}` }))]} /></div><FieldError message={errors.productId} /></div>
           <div className="grid grid-cols-2 gap-3">
             <div><Label htmlFor="stock-qty" className="text-xs">Quantity *</Label><Input id="stock-qty" type="number" inputMode="numeric" min={1} step={1} value={form.quantity} onChange={(e) => setForm((f) => ({ ...f, quantity: e.target.value }))} className="mt-1.5 h-10" placeholder="100" /><FieldError message={errors.quantity} /></div>

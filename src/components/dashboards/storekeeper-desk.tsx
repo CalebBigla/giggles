@@ -1,3 +1,7 @@
+/**
+ * PARKED (Phase 1): nothing imports this file. Kept on purpose, not deleted, so it can
+ * be brought back. See docs/TEMPLATE_LEFTOVERS.md.
+ */
 import { Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/app-shell";
 import { CornerLink } from "@/components/dashboards/owner-overview";

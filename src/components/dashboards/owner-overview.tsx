@@ -20,7 +20,11 @@ import { usePendingApprovals } from "@/hooks/use-approvals";
 import { customerBalances, grossMargin, receivables, stockFlag, visitConversion } from "@/lib/dashboard-metrics";
 import { formatCompactNaira, formatNaira, formatNumber, formatPercent, roleLabel } from "@/lib/format";
 
-/** Owner: the whole business for the chosen period, filtered by product, category and channel. */
+/**
+ * Owner: the whole business for the chosen period, filtered by product, category and channel.
+ * PARKED while FEATURES.ownerDashboard is off: the Owner lands on ManagerCommand instead.
+ * AttentionRow and CornerLink below are still used by live dashboards.
+ */
 export function OwnerOverview() {
   const { user } = useAuth();
   const tenantId = user?.tenantId ?? "";

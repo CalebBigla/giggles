@@ -7,9 +7,9 @@ export const Route = createFileRoute("/products/$productId")({
   head: () => ({
     meta: [
       { title: `Product details — ${BRAND_NAME}` },
-      { name: "description", content: "Product information, stock by branch, sales and movement history." },
+      { name: "description", content: "Product information, stock, sales and movement history." },
       { property: "og:title", content: `Product details — ${BRAND_NAME}` },
-      { property: "og:description", content: "See branch stock, sales and movements for a product." },
+      { property: "og:description", content: "See stock, sales and movements for a product." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { needsBranchPicker, showBranches } from "@/lib/features";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -58,10 +59,15 @@ export function TeamMemberDialog({
   const roles = assignableRoles(scope);
 
   // ---- form state ----
+  // Multi-branch off with one branch: new members go to that branch, no picker.
+  const onlyBranchId = () => {
+    const active = db.branches.filter((b) => b.status === "active" && (!scope.branchIds || scope.branchIds.includes(b.id)));
+    return needsBranchPicker(active.length) ? NONE : (active[0]?.id ?? NONE);
+  };
   const initial = () =>
     member
       ? { name: member.name, email: member.email, role: member.role as Role, branchId: member.branchId ?? NONE, status: member.status }
-      : { name: "", email: "", role: (roles[roles.length - 1] ?? "sales_rep") as Role, branchId: scope.branchIds?.length === 1 ? scope.branchIds[0]! : NONE, status: "pending" as UserStatus };
+      : { name: "", email: "", role: (roles[roles.length - 1] ?? "sales_rep") as Role, branchId: scope.branchIds?.length === 1 ? scope.branchIds[0]! : onlyBranchId(), status: "pending" as UserStatus };
 
   const [form, setForm] = useState(initial);
   // invite-specific fields (only used when creating, owner only)
@@ -161,7 +167,7 @@ export function TeamMemberDialog({
               ? member.email
               : scope.user.role === "owner"
               ? "An onboarding link will be generated. Share it with the new team member so they can fill in their employee form."
-              : "Propose a storekeeper or sales representative for your branch. The Owner approves new members."}
+              : (showBranches() ? "Propose a storekeeper or sales representative for your branch. The Owner approves new members." : "Propose a storekeeper or sales representative. The Owner approves new members.")}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4" noValidate>
@@ -183,14 +189,14 @@ export function TeamMemberDialog({
               </div>
               <FieldError message={errors.role} />
             </div>
-            <div>
+            {(showBranches() || onlyBranchId() === NONE || form.branchId !== onlyBranchId()) && <div>
               <Label className="text-xs">Branch {roleNeedsBranch(form.role) ? "*" : ""}</Label>
               <div className="mt-1.5">
                 <FilterSelect label="Branch" className="w-full" value={form.branchId} onChange={(v) => setForm({ ...form, branchId: v })}
                   options={[{ value: NONE, label: roleNeedsBranch(form.role) ? "Select branch" : "Unassigned" }, ...branches.map((b) => ({ value: b.id, label: `${b.name}${b.status === "inactive" ? " (inactive)" : ""}` }))]} />
               </div>
               <FieldError message={errors.branchId} />
-            </div>
+            </div>}
           </div>
 
           {/* Owner create path: extra job-details fields for the invite */}
@@ -255,7 +261,7 @@ export function MemberStatusDialog({ member, onClose, actorId }: { member: User 
   const otherReps = db.users.filter((u) => u.role === "sales_rep" && u.status === "active" && u.id !== member?.id);
   const repOptions = [
     { value: "none", label: "Decide later" },
-    ...otherReps.map((u) => ({ value: u.id, label: `${u.name} · ${db.branches.find((b) => b.id === u.branchId)?.name ?? "No branch"}` })),
+    ...otherReps.map((u) => ({ value: u.id, label: showBranches() ? `${u.name} · ${db.branches.find((b) => b.id === u.branchId)?.name ?? "No branch"}` : u.name })),
   ];
   const moveCustomers = async () => {
     const byRep = new Map<string, string[]>();
@@ -282,7 +288,7 @@ export function MemberStatusDialog({ member, onClose, actorId }: { member: User 
               ? deleting
                 ? `${member?.name} will be marked inactive and lose access to ${BRAND_NAME}. Their sales, payments, targets, stock requests and audit history will be preserved.`
                 : `${member?.name} will no longer be able to access ${BRAND_NAME}. Their sales, targets, stock requests and audit history are kept.`
-              : "They regain access with their existing role and branch. Customers already moved to another rep stay there."}
+              : (showBranches() ? "They regain access with their existing role and branch." : "They regain access with their existing role.") + " Customers already moved to another rep stay there."}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {repCustomers.length > 0 && (

@@ -13,6 +13,7 @@
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database.types'
 import { queuedFetch } from './request-queue'
+import { STORAGE_KEYS } from './storage-keys'
 
 const supabaseUrl = import.meta.env["VITE_SUPABASE_URL"] as string
 const supabaseAnonKey = import.meta.env["VITE_SUPABASE_ANON_KEY"] as string
@@ -51,7 +52,7 @@ export const publicSupabase = createClient<Database>(supabaseUrl, supabaseAnonKe
     autoRefreshToken: false,
     persistSession: false,
     detectSessionInUrl: false,
-    storageKey: 'friscontech-public',
+    storageKey: STORAGE_KEYS.publicAuth,
   },
   global: { fetch: queuedFetch },
 })

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { needsBranchPicker, showBranches } from "@/lib/features";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, CircleDollarSign, Eye, Flag, Pencil, Plus, Target as TargetIcon, TrendingUp, Users } from "lucide-react";
 
@@ -48,7 +49,7 @@ export function TargetsPage({ month: monthParam }: { month?: string | undefined 
   );
 
   return (
-    <AppShell title="Targets" subtitle="Monthly sales targets for branches and sales representatives" actions={<Button onClick={() => setCreating({ kind: "branch" })}><Plus className="size-4" /><span className="hidden sm:inline">Set Target</span></Button>}>
+    <AppShell title="Targets" subtitle={showBranches() ? "Monthly sales targets for branches and sales representatives" : "Monthly sales targets for the team and each sales representative"} actions={<Button onClick={() => setCreating({ kind: "branch" })}><Plus className="size-4" /><span className="hidden sm:inline">Set Target</span></Button>}>
       {error && <div role="alert" className="mb-4 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">Could not load targets data: {error instanceof Error ? error.message : "Database request failed"}</div>}
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div><h1 className="text-xl font-bold">Targets · {formatMonth(month)}</h1><p className="mt-1 text-xs text-muted-foreground">Achievement is calculated live from each rep's completed sales.</p></div>
@@ -66,15 +67,15 @@ export function TargetsPage({ month: monthParam }: { month?: string | undefined 
       <Panel className="overflow-hidden" title="Rep performance" subtitle={`${rows.length} of ${all.length} targets`} action={
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           <SearchBox value={query} onChange={setQuery} placeholder="Search sales rep" className="sm:w-52" />
-          {!scope.branchIds || scope.branchIds.length > 1 ? <FilterSelect label="Branch filter" className="w-full sm:w-44" value={branchId} onChange={setBranchId} options={[{ value: ALL, label: "All branches" }, ...branches.map((b) => ({ value: b.id, label: b.name }))]} /> : null}
+          {(!scope.branchIds || scope.branchIds.length > 1) && needsBranchPicker(branches.length) ? <FilterSelect label="Branch filter" className="w-full sm:w-44" value={branchId} onChange={setBranchId} options={[{ value: ALL, label: "All branches" }, ...branches.map((b) => ({ value: b.id, label: b.name }))]} /> : null}
           <FilterSelect label="Status filter" className="w-full sm:w-36" value={status} onChange={setStatus} options={[{ value: ALL, label: "All statuses" }, ...(Object.keys(targetStatusLabel) as TargetStatus[]).map((s) => ({ value: s, label: targetStatusLabel[s] }))]} />
         </div>}>
         <div className="hidden overflow-x-auto md:block"><table className="w-full min-w-[900px] text-left">
-          <thead><tr className="text-caption uppercase text-muted-foreground"><th className="px-5 py-3">Sales rep</th><th className="px-5 py-3">Branch</th><th className="px-5 py-3 text-right">Target</th><th className="px-5 py-3 text-right">Achieved</th><th className="px-5 py-3 text-right">Remaining</th><th className="w-44 px-5 py-3">Progress</th><th className="px-5 py-3">Status</th><th className="px-5 py-3 text-right">Actions</th></tr></thead>
+          <thead><tr className="text-caption uppercase text-muted-foreground"><th className="px-5 py-3">Sales rep</th>{showBranches() && <th className="px-5 py-3">Branch</th>}<th className="px-5 py-3 text-right">Target</th><th className="px-5 py-3 text-right">Achieved</th><th className="px-5 py-3 text-right">Remaining</th><th className="w-44 px-5 py-3">Progress</th><th className="px-5 py-3">Status</th><th className="px-5 py-3 text-right">Actions</th></tr></thead>
           <tbody>{rows.map((r) => (
             <tr key={r.target.id} className="border-t border-border text-xs">
               <td className="px-5 py-3 font-bold"><Link to="/targets/$targetId" params={{ targetId: r.target.id }} className="hover:text-primary">{rep(r.repId)?.name}</Link></td>
-              <td className="px-5 py-3">{branch(r.target.branchId)?.name}</td>
+              {showBranches() && <td className="px-5 py-3">{branch(r.target.branchId)?.name}</td>}
               <td className="px-5 py-3 text-right font-semibold">{formatNaira(r.amount)}</td><td className="px-5 py-3 text-right">{formatNaira(r.achieved)}</td>
               <td className="px-5 py-3 text-right text-muted-foreground">{formatNaira(r.remaining)}</td>
               <td className="px-5 py-3"><TargetProgressBar p={r} /></td><td className="px-5 py-3"><TargetStatusBadge status={r.status} /></td>
@@ -83,7 +84,7 @@ export function TargetsPage({ month: monthParam }: { month?: string | undefined 
         </table></div>
         <div className="divide-y divide-border md:hidden">{rows.map((r) => (
           <div key={r.target.id} className="p-4">
-            <div className="flex items-start justify-between gap-3"><Link to="/targets/$targetId" params={{ targetId: r.target.id }} className="min-w-0"><p className="truncate text-sm font-bold">{rep(r.repId)?.name}</p><p className="text-caption text-muted-foreground">{branch(r.target.branchId)?.name}</p></Link><TargetStatusBadge status={r.status} /></div>
+            <div className="flex items-start justify-between gap-3"><Link to="/targets/$targetId" params={{ targetId: r.target.id }} className="min-w-0"><p className="truncate text-sm font-bold">{rep(r.repId)?.name}</p>{showBranches() && <p className="text-caption text-muted-foreground">{branch(r.target.branchId)?.name}</p>}</Link><TargetStatusBadge status={r.status} /></div>
             <p className="mt-3 text-xs"><strong>{formatCompactNaira(r.achieved)}</strong> <span className="text-muted-foreground">/ {formatCompactNaira(r.amount)} · {formatCompactNaira(r.remaining)} left</span></p>
             <div className="mt-2"><TargetProgressBar p={r} /></div>
             <div className="mt-3 flex gap-2"><Button variant="secondary" size="sm" asChild><Link to="/targets/$targetId" params={{ targetId: r.target.id }}>View</Link></Button><Button variant="secondary" size="sm" onClick={() => setEditing(r.target)}>Edit</Button></div>

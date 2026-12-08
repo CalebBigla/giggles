@@ -8,15 +8,15 @@ import { validateGlobalSearch } from "@/lib/dashboard-filters";
 import { SupervisorReportsPage } from "@/components/reports/supervisor-reports-page";
 import { Button } from "@/components/ui/button";
 import { useAuth, type ProfileStatus } from "@/contexts/auth-context";
-import type { Role } from "@/data/mock-db";
 import { BRAND_NAME } from "@/lib/brand";
+import { landingFor, type LandingDashboard } from "@/lib/landing";
 
 export const Route = createFileRoute("/")({
   validateSearch: validateGlobalSearch,
   head: () => ({
     meta: [
       { title: `Dashboard — ${BRAND_NAME}` },
-      { name: "description", content: "Monitor sales, inventory, branches, targets, and team performance across your business." },
+      { name: "description", content: "Monitor sales, inventory, targets and team performance across your business." },
       { property: "og:title", content: `Dashboard — ${BRAND_NAME}` },
       { property: "og:description", content: "A unified view of business performance, stock health, and team targets." },
       { property: "og:type", content: "website" },
@@ -55,13 +55,13 @@ function profileStateMessage(status: ProfileStatus) {
   }
 }
 
-function dashboardForRole(role: Role) {
-  switch (role) {
-    case "owner": return <OwnerOverview />;
-    case "manager": return <ManagerCommand />;
-    case "storekeeper": return <StorekeeperDashboard />;
-    case "sales_rep": return <RepDashboard />;
-    case "supervisor": return <SupervisorReportsPage />;
+function dashboardFor(name: LandingDashboard) {
+  switch (name) {
+    case "OwnerDashboard": return <OwnerOverview />; // PARKED while FEATURES.ownerDashboard is off
+    case "ManagerDashboard": return <ManagerCommand />;
+    case "StorekeeperDashboard": return <StorekeeperDashboard />;
+    case "RepDashboard": return <RepDashboard />;
+    case "SupervisorReports": return <SupervisorReportsPage />;
   }
 }
 
@@ -69,15 +69,7 @@ function Index() {
   const { authUser, user, authStatus, profileStatus, retryProfile } = useAuth();
   const navigate = useNavigate();
 
-  const dashboardName = profileStatus === "loaded" && user
-    ? ({
-        owner: "OwnerDashboard",
-        manager: "ManagerDashboard",
-        storekeeper: "StorekeeperDashboard",
-        sales_rep: "RepDashboard",
-        supervisor: "SupervisorReports",
-      } as const)[user.role]
-    : null;
+  const dashboardName = profileStatus === "loaded" && user ? landingFor(user.role) : null;
 
   useEffect(() => {
     if (authStatus === "unauthenticated") navigate({ to: "/login", replace: true });
@@ -125,7 +117,5 @@ function Index() {
     return <StatusScreen title="Account configuration error" detail="A valid active role is required to choose a dashboard. Contact your administrator." />;
   }
 
-  return dashboardForRole(user.role) ?? (
-    <StatusScreen title="Unsupported role" detail="Your profile role does not have a dashboard. Contact your administrator." />
-  );
+  return dashboardFor(dashboardName);
 }

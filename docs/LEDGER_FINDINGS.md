@@ -107,6 +107,13 @@ story). No rep screen shows it as "sales" today. It's a trap for future work.
 - **Rep sales on the dashboard vs the report:** same rule. The `saleValue` and `saleTotal` maths matches `get_sales_report` when there are no returns. Exchanges are switched off. With returns *and* a discount, the TS rule prorates the discount and the SQL rule doesn't. That's a small difference to fix if exchanges come back.
 - **Rep cash:** the rep screen (`getRepBalance`, rep-confirmed collections only) and the manager dashboard (`repToRemit`, all collections not declined) agree for reps today: ₦30,000 in the test story. They would disagree for a payment confirmed under the older Owner-confirmation flow.
 
+### F6 — Stock movements are dated in UTC, sales in Lagos time *(found by the Phase 0 tests)*
+`get_product_report` filters stock movements with `created_at::DATE`, which uses the
+database's UTC clock. Sales use the business day in Lagos (`app_private.today`). Between
+midnight and 1am Lagos time, stock moved "today" is reported under yesterday. The
+characterisation checks "P1 stock in / stock out" fail if run in that hour. Fix planned
+for Phase 5 (inventory records); it changes no money figures.
+
 ## 3. Proposed fix (for Phase 4, after Caleb approves)
 
 1. **One balance rule, in one place:**

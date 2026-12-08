@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { needsBranchPicker, showBranches } from "@/lib/features";
 import { toast } from "sonner";
 
 import { FieldError, FilterSelect } from "@/components/shared";
@@ -460,7 +461,7 @@ export function ReassignCustomerDialog({
               { value: "none", label: reps.length ? "Select a rep" : "No other active reps" },
               ...reps.map((u) => ({
                 value: u.id,
-                label: `${u.name} · ${db.branches.find((b) => b.id === u.branchId)?.name ?? "No branch"}`,
+                label: showBranches() ? `${u.name} · ${db.branches.find((b) => b.id === u.branchId)?.name ?? "No branch"}` : u.name,
               })),
             ]}
           />

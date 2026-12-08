@@ -5,10 +5,11 @@
  * page never flashes white.
  */
 import { useEffect, useSyncExternalStore } from "react";
+import { MIGRATE_STORAGE_SNIPPET, STORAGE_KEYS } from "@/lib/storage-keys";
 
 export type ThemeChoice = "light" | "dark" | "system";
 
-const KEY = "friscontech-theme";
+const KEY = STORAGE_KEYS.theme;
 const listeners = new Set<() => void>();
 
 function read(): ThemeChoice {
@@ -63,5 +64,5 @@ export function useTheme() {
   return { choice, isDark: shown === "dark", setTheme };
 }
 
-/** Inline in <head>: applies the saved theme before the page paints. */
-export const THEME_BOOT_SCRIPT = `(function(){try{var v=localStorage.getItem("${KEY}");var d=v==="dark"||(v!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;if(d)r.classList.add("dark");r.style.colorScheme=d?"dark":"light";}catch(e){}})();`;
+/** Inline in <head>: moves settings saved under old key names, then applies the saved theme before the page paints. */
+export const THEME_BOOT_SCRIPT = `(function(){${MIGRATE_STORAGE_SNIPPET}try{var v=localStorage.getItem("${KEY}");var d=v==="dark"||(v!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;if(d)r.classList.add("dark");r.style.colorScheme=d?"dark":"light";}catch(e){}})();`;

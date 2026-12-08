@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { isEnabled } from "@/lib/features";
+import { isEnabled, needsBranchPicker, showBranches } from "@/lib/features";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Pencil, Power, Trash2 } from "lucide-react";
 
@@ -79,7 +79,7 @@ export function TeamDetailPage({ userId: memberId }: { userId: string }) {
   return (
     <AppShell
       title={u.name}
-      subtitle={pending ? "Awaiting onboarding approval" : `${roleLabel[u.role]} · ${branch?.name ?? "Unassigned"}`}
+      subtitle={pending ? "Awaiting onboarding approval" : showBranches() ? `${roleLabel[u.role]} · ${branch?.name ?? "Unassigned"}` : roleLabel[u.role]}
       actions={
         editable ? (
           <div className="flex gap-2">
@@ -117,19 +117,21 @@ export function TeamDetailPage({ userId: memberId }: { userId: string }) {
             <DetailItem label="Role">
               {pending ? "Assigned on approval" : <RoleBadge role={u.role} />}
             </DetailItem>
-            <DetailItem label="Branch">
-              {branch ? (
-                <Link
-                  to="/branches/$branchId"
-                  params={{ branchId: branch.id }}
-                  className="hover:text-primary"
-                >
-                  {branch.name}
-                </Link>
-              ) : (
-                "Unassigned"
-              )}
-            </DetailItem>
+            {showBranches() && (
+              <DetailItem label="Branch">
+                {branch ? (
+                  <Link
+                    to="/branches/$branchId"
+                    params={{ branchId: branch.id }}
+                    className="hover:text-primary"
+                  >
+                    {branch.name}
+                  </Link>
+                ) : (
+                  "Unassigned"
+                )}
+              </DetailItem>
+            )}
             <DetailItem label="Account status">
               <MemberStatusBadge status={u.status} />
             </DetailItem>
@@ -296,7 +298,7 @@ function ManagerSection({
         <MetricCard
           icon={CircleDollarSign}
           tone="success"
-          label="Branch sales this month"
+          label={showBranches() ? "Branch sales this month" : "Sales this month"}
           value={formatNaira(revenue)}
         />
       </div>

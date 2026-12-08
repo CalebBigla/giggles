@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { showBranches } from "@/lib/features";
 import { Pencil, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -28,16 +29,16 @@ export function BranchTargetsPanel({ db, scope, month, onSet, onEdit, className 
   const withTarget = rows.filter((r) => r.p).length;
 
   return (
-    <Panel {...(className ? { className } : {})} title={`Branch targets · ${formatMonth(month)}`}
-      {...(rows.length ? { subtitle: `${withTarget} of ${rows.length} branches have a target · progress from completed sales` } : {})}>
-      {!rows.length ? <EmptyState title="No active branches." /> : (
+    <Panel {...(className ? { className } : {})} title={`${showBranches() ? "Branch targets" : "Team target"} · ${formatMonth(month)}`}
+      {...(rows.length && showBranches() ? { subtitle: `${withTarget} of ${rows.length} branches have a target · progress from completed sales` } : {})}>
+      {!rows.length ? <EmptyState title={showBranches() ? "No active branches." : "No team target yet."} /> : (
         <div className="divide-y divide-border">
           {rows.map(({ branch, target, p }) => (
             <div key={branch.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:gap-5">
               <div className="min-w-0 sm:w-44">
                 {target
-                  ? <Link to="/targets/$targetId" params={{ targetId: target.id }} className="truncate text-sm font-bold hover:text-primary">{branch.name}</Link>
-                  : <p className="truncate text-sm font-bold">{branch.name}</p>}
+                  ? <Link to="/targets/$targetId" params={{ targetId: target.id }} className="truncate text-sm font-bold hover:text-primary">{showBranches() ? branch.name : "Whole team"}</Link>
+                  : <p className="truncate text-sm font-bold">{showBranches() ? branch.name : "Whole team"}</p>}
                 <p className="text-caption text-muted-foreground">
                   {p ? <><span className="font-semibold text-foreground">{formatCompactNaira(p.achieved)}</span> of {formatCompactNaira(p.amount)}</> : "No target set"}
                 </p>
@@ -48,7 +49,7 @@ export function BranchTargetsPanel({ db, scope, month, onSet, onEdit, className 
                   <div className="flex items-center justify-between gap-3 sm:justify-end">
                     <span className="text-caption text-muted-foreground sm:w-32 sm:text-right">{p.remaining > 0 ? `${formatNaira(p.remaining)} to go` : "Target reached"}</span>
                     <TargetStatusBadge status={p.status} />
-                    {canEdit && target && <Button variant="ghost" size="icon" className="size-8" aria-label={`Edit ${branch.name} target`} onClick={() => onEdit(target)}><Pencil className="size-4" /></Button>}
+                    {canEdit && target && <Button variant="ghost" size="icon" className="size-8" aria-label={`Edit ${showBranches() ? branch.name : "team"} target`} onClick={() => onEdit(target)}><Pencil className="size-4" /></Button>}
                   </div>
                 </>
               ) : (

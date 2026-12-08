@@ -9,7 +9,7 @@ export const Route = createFileRoute("/team/")({
       { title: `Team — ${BRAND_NAME}` },
       { name: "description", content: "Manage the managers, storekeepers and sales representatives in your organization." },
       { property: "og:title", content: `Team — ${BRAND_NAME}` },
-      { property: "og:description", content: "Invite, edit and activate team members by role and branch." },
+      { property: "og:description", content: "Invite, edit and activate team members by role." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

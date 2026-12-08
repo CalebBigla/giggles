@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { needsBranchPicker, showBranches } from "@/lib/features";
 import { AlertTriangle, Check, CheckCheck, Clock, X, XCircle } from "lucide-react";
 import { toast } from "sonner";
 
@@ -296,7 +297,7 @@ export function ApprovalsPage() {
                       <p className="text-caption text-muted-foreground">
                         {d.detail}
                         {d.detail ? " · " : ""}
-                        {db.branches.find((b) => b.id === a.branchId)?.name ?? "No branch"} · by{" "}
+                        {showBranches() && <>{db.branches.find((b) => b.id === a.branchId)?.name ?? "No branch"} · </>}by{" "}
                         {name(a.requestedBy)} · {formatDayTime(a.requestedAt, today)}
                       </p>
                       {a.emergencyReason && (

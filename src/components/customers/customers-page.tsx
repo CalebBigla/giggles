@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { isEnabled } from "@/lib/features";
+import { showBranches, isEnabled } from "@/lib/features";
 import { CHANNEL_OPTIONS } from "@/components/customers/customer-dialogs";
 import { ChannelBadge } from "@/components/customers/channel-badge";
 import { useNavigate } from "@tanstack/react-router";
@@ -239,7 +239,7 @@ export function CustomersPage() {
               <tr>
                 <Th>Customer</Th>
                 <Th>Phone</Th>
-                <Th>Branch</Th>
+                {showBranches() && <Th>Branch</Th>}
                 {isOwner && <Th>Sales rep</Th>}
                 <Th align="right">Orders</Th>
                 <Th align="right">Balance</Th>
@@ -255,7 +255,7 @@ export function CustomersPage() {
                     <p className="text-caption text-muted-foreground">{c.contactPerson || c.email || "—"}</p>
                   </Td>
                   <Td className="whitespace-nowrap">{c.phone}</Td>
-                  <Td muted>{branchName(c.branchId)}</Td>
+                  {showBranches() && <Td muted>{branchName(c.branchId)}</Td>}
                   {isOwner && (
                     <Td>{unmanaged ? <StatusBadge tone="warning">Needs reassignment</StatusBadge> : repName(c.assignedRepId)}</Td>
                   )}

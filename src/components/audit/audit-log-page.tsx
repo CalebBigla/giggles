@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { needsBranchPicker, showBranches } from "@/lib/features";
 import { Link } from "@tanstack/react-router";
 import { Activity as ActivityIcon, ArrowLeftRight, CalendarDays, ClipboardList, Contact, FileBarChart, KeyRound, Landmark, Package, Receipt, Settings, ShoppingCart, Store, Target, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
 
@@ -102,7 +103,7 @@ export function AuditLogPage() {
           {!personal && <FilterSelect label="User" className="w-full sm:w-44" value={actor} onChange={(v) => { setActor(v); reset(); }} options={[{ value: ALL, label: "All users" }, ...actors]} />}
           <FilterSelect label="Action" className="w-full sm:w-36" value={verb} onChange={(v) => { setVerb(v); reset(); }} options={[{ value: ALL, label: "All actions" }, ...verbs.map((v) => ({ value: v, label: v }))]} />
           <FilterSelect label="Entity" className="w-full sm:w-40" value={entity} onChange={(v) => { setEntity(v); reset(); }} options={[{ value: ALL, label: "All records" }, ...entities.map((e) => ({ value: e, label: auditEntityLabel[e] }))]} />
-          {branches.length > 1 && <FilterSelect label="Branch" className="w-full sm:w-40" value={branch} onChange={(v) => { setBranch(v); reset(); }} options={[{ value: ALL, label: "All branches" }, ...branches.map((b) => ({ value: b.id, label: b.name }))]} />}
+          {needsBranchPicker(branches.length) && branches.length > 1 && <FilterSelect label="Branch" className="w-full sm:w-40" value={branch} onChange={(v) => { setBranch(v); reset(); }} options={[{ value: ALL, label: "All branches" }, ...branches.map((b) => ({ value: b.id, label: b.name }))]} />}
         </div>
 
         {!ready ? <div className="space-y-2 p-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-11" />)}</div> : !list.length ? <EmptyState title="No activity found." detail="Try a different search or filter." /> : <>
@@ -110,7 +111,7 @@ export function AuditLogPage() {
             <table className="w-full text-left text-xs">
               <thead className="border-b border-border text-caption text-muted-foreground"><tr>
                 <th className="px-5 py-3 font-semibold">Date & time</th><th className="px-3 py-3 font-semibold">User</th><th className="px-3 py-3 font-semibold">Action</th>
-                <th className="px-3 py-3 font-semibold">Entity</th><th className="px-3 py-3 font-semibold">Reference</th><th className="px-5 py-3 font-semibold">Branch</th>
+                <th className="px-3 py-3 font-semibold">Entity</th><th className="px-3 py-3 font-semibold">Reference</th>{showBranches() && <th className="px-5 py-3 font-semibold">Branch</th>}
               </tr></thead>
               <tbody className="divide-y divide-border">{list.slice(0, limit).map((a) => { const u = user(a.actorId); const Icon = entityIcon[a.entity]; return (
                 <tr key={a.id} className="cursor-pointer transition-colors hover:bg-muted/60" onClick={() => setOpen(a)} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && setOpen(a)} aria-label={`Open ${a.action}`}>
@@ -119,7 +120,7 @@ export function AuditLogPage() {
                   <td className="px-3 py-3 font-semibold">{a.action}</td>
                   <td className="px-3 py-3"><span className="status status-brand inline-flex items-center gap-1 whitespace-nowrap"><Icon className="size-3" />{auditEntityLabel[a.entity]}</span></td>
                   <td className="max-w-[280px] truncate px-3 py-3 text-muted-foreground">{a.entityId && a.entity !== "inventory" ? `${a.entityId} · ` : ""}{a.subject}</td>
-                  <td className="whitespace-nowrap px-5 py-3 text-muted-foreground">{bname(a.branchId)}</td>
+                  {showBranches() && <td className="whitespace-nowrap px-5 py-3 text-muted-foreground">{bname(a.branchId)}</td>}
                 </tr>); })}</tbody>
             </table>
           </div>
@@ -153,7 +154,7 @@ export function AuditLogPage() {
         <DetailItem label="Date & time">{stamp(row.createdAt)}</DetailItem>
         <DetailItem label="Entity">{auditEntityLabel[row.entity]}</DetailItem>
         <DetailItem label="Reference">{row.entity === "sale" ? (db.sales.find((s) => s.id === row.entityId)?.code ?? "—") : row.entity === "order" ? (orderCode(row.subject) ?? "—") : row.entityId && /^(SR|SAL)-/.test(row.entityId) ? row.entityId : "—"}</DetailItem>
-        <DetailItem label="Related branch">{bname(row.branchId)}</DetailItem>
+        {showBranches() && <DetailItem label="Related branch">{bname(row.branchId)}</DetailItem>}
         {product && <DetailItem label="Product">{product.name}</DetailItem>}
       </div>
       <div className="mt-6 rounded-md bg-muted p-4"><p className="text-caption text-muted-foreground">Description</p><p className="mt-1 text-sm font-semibold">{row.subject}</p></div>
