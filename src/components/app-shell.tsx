@@ -498,7 +498,7 @@ export function AppShell({
   );
 }
 
-/** "giggles" wordmark with a coral dot; the dot alone on the icon rail. */
+/** "giggles" wordmark: the olive "g" mark, with the name beside it on wide screens. */
 function Wordmark({ compact = false }: { compact?: boolean }) {
   return (
     <span className="flex items-center gap-2" aria-label={BRAND_NAME}>
