@@ -35,3 +35,10 @@
 - [x] README rewritten; business name fixable in Settings (owner-only, tested)
 - [x] `npm run demo:refresh`: today's activity for every role, safe to run twice
 - [x] Checked as Owner, Manager, Storekeeper and Rep: each sees today's data (Owner and Manager see identical figures)
+
+### Phase 2 — Theme: olive/white light and charcoal dark
+- [x] Part C1 palette in `src/styles.css`; every token in both `:root` and `.dark`
+- [x] No hard-coded colours left in components (exceptions: server error page and printed statement, which open outside the app)
+- [x] Charts, shadows, badges and the rep/storekeeper dashboards on tokens; olive favicon
+- [x] Contrast test: 24 text/background pairs at WCAG AA in both modes
+- [x] Screens checked by Caleb in light and dark (2026-12-08)
