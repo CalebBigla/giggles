@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import * as auth from "@/services/auth";
+import { clearRecoveryPending } from "@/lib/password-recovery";
 import { useAuth } from "@/contexts/auth-context";
 import { BRAND_NAME } from "@/lib/brand";
 
@@ -335,7 +336,15 @@ export function ResetPasswordPage() {
   const [link, setLink] = useState<{ state: "checking" } | { state: "ready" } | { state: "invalid"; error: string }>({ state: "checking" });
 
   // The email link signs the user in for this one purpose; wait for that session.
-  useEffect(() => auth.watchRecoveryLink((r) => setLink(r.ok ? { state: "ready" } : { state: "invalid", error: r.error })), []);
+  useEffect(
+    () =>
+      auth.watchRecoveryLink((r) => {
+        // A link that failed opened no session: nothing to hold the app back for.
+        if (!r.ok) clearRecoveryPending();
+        setLink(r.ok ? { state: "ready" } : { state: "invalid", error: r.error });
+      }),
+    [],
+  );
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -349,11 +358,22 @@ export function ResetPasswordPage() {
     navigate({ to: "/login" });
   }
 
+  // Leaving without a new password ends the reset session, so the link can't be
+  // used as a way in.
+  async function cancel() {
+    await auth.signOut();
+    navigate({ to: "/login" });
+  }
+
   return (
     <AuthFrame
       title="Choose a new password"
       subtitle={link.state === "ready" ? "Enter a new password for your account." : undefined}
-      footer={backToSignIn}
+      footer={
+        <button type="button" onClick={() => void cancel()} className={`inline-flex items-center gap-1.5 ${linkClass}`}>
+          <ArrowLeft className="size-4" aria-hidden="true" />Back to sign in
+        </button>
+      }
     >
       {link.state === "checking" && (
         <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">

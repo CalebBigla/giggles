@@ -7,6 +7,8 @@ export const STORAGE_KEYS = {
   theme: "giggles-theme",
   sidebarCollapsed: "giggles-sidebar-collapsed",
   invoiceAccount: "giggles-invoice-account",
+  /** Set while a password-reset link is open and no new password is saved yet. */
+  passwordRecovery: "giggles-password-recovery",
   /** The signed-out client for invite pages. It never saves a session. */
   publicAuth: "giggles-public",
 } as const;

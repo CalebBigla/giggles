@@ -14,6 +14,10 @@ import { createClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database.types'
 import { queuedFetch } from './request-queue'
 import { STORAGE_KEYS } from './storage-keys'
+import { markRecoveryPending, noticeRecoveryLink } from './password-recovery'
+
+// A password-reset link must be noticed before the client reads (and clears) it.
+noticeRecoveryLink()
 
 const supabaseUrl = import.meta.env["VITE_SUPABASE_URL"] as string
 const supabaseAnonKey = import.meta.env["VITE_SUPABASE_ANON_KEY"] as string
@@ -40,6 +44,13 @@ export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
   },
   global: { fetch: queuedFetch },
 })
+
+// Supabase also announces a reset link it has just opened; keep the reset page in charge.
+if (typeof window !== 'undefined') {
+  supabase.auth.onAuthStateChange((event) => {
+    if (event === 'PASSWORD_RECOVERY') markRecoveryPending()
+  })
+}
 
 /**
  * Signed-out client for the public invite pages (onboarding form files).
