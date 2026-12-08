@@ -7,7 +7,7 @@ export const Route = createFileRoute("/team/$userId")({
   head: () => ({
     meta: [
       { title: `Team Member — ${BRAND_NAME}` },
-      { name: "description", content: "Profile, role, branch and performance for a team member." },
+      { name: "description", content: "Profile, role and performance for a team member." },
       { property: "og:title", content: `Team Member — ${BRAND_NAME}` },
       { property: "og:description", content: "Team member profile and activity." },
       { property: "og:type", content: "website" },

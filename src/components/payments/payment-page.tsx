@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { showBranches } from "@/lib/features";
 import { Link } from "@tanstack/react-router";
 import { Check, Clock, X } from "lucide-react";
 import { toast } from "sonner";
@@ -151,8 +152,8 @@ export function PaymentPage() {
     role === "sales_rep"
       ? "Pay in the customer money you collected to your manager."
       : role === "manager"
-        ? "Confirm cash payments from your branch. Acknowledge transfers; the owner confirms them."
-        : "Confirm transfers (cash is confirmed by branch managers). Void a confirmed payment if it was wrong. Only confirmed money counts as received.";
+        ? (showBranches() ? "Confirm cash payments from your branch. Acknowledge transfers; the owner confirms them." : "Confirm cash payments from your sales reps. Acknowledge transfers; the owner confirms them.")
+        : (showBranches() ? "Confirm transfers (cash is confirmed by branch managers)." : "Confirm transfers (cash is confirmed by the manager).") + " Void a confirmed payment if it was wrong. Only confirmed money counts as received.";
 
   return (
     <AppShell title={title} subtitle={subtitle}>
@@ -507,9 +508,11 @@ function PaymentDrawer({
                 {entry.kind === "customer" && (
                   <Row label="Collected by">{userName(db, entry.repId)}</Row>
                 )}
-                <Row label="Branch">
-                  {db.branches.find((b) => b.id === entry.branchId)?.name ?? "—"}
-                </Row>
+                {showBranches() && (
+                  <Row label="Branch">
+                    {db.branches.find((b) => b.id === entry.branchId)?.name ?? "—"}
+                  </Row>
+                )}
                 {entry.note && <Row label="Note">{entry.note}</Row>}
               </Section>
 

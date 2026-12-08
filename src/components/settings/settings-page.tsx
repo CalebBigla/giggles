@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { needsBranchPicker, showBranches } from "@/lib/features";
 import { Building2, Lock, SlidersHorizontal, Store } from "lucide-react";
 import { toast } from "sonner";
 
@@ -263,7 +264,7 @@ function SecuritySection() {
       <Panel title="Account" subtitle="The account you are signed in with">
         <div className="grid grid-cols-2 gap-5 p-5 sm:grid-cols-4">
           <DetailItem label="Name">{user.name}</DetailItem><DetailItem label="Email">{user.email}</DetailItem>
-          <DetailItem label="Role">{roleLabel[user.role]}</DetailItem><DetailItem label="Branch">{branch?.name ?? "All branches"}</DetailItem>
+          <DetailItem label="Role">{roleLabel[user.role]}</DetailItem>{showBranches() && <DetailItem label="Branch">{branch?.name ?? "All branches"}</DetailItem>}
         </div>
       </Panel>
       <Panel title="Change password" subtitle="Changes your sign-in password. Your current password is checked first.">

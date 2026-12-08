@@ -16,7 +16,7 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: `Dashboard — ${BRAND_NAME}` },
-      { name: "description", content: "Monitor sales, inventory, branches, targets, and team performance across your business." },
+      { name: "description", content: "Monitor sales, inventory, targets and team performance across your business." },
       { property: "og:title", content: `Dashboard — ${BRAND_NAME}` },
       { property: "og:description", content: "A unified view of business performance, stock health, and team targets." },
       { property: "og:type", content: "website" },

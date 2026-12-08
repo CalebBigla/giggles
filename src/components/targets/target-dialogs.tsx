@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { needsBranchPicker, showBranches } from "@/lib/features";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -32,10 +33,13 @@ export function SetTargetDialog({ open, onOpenChange, scope, defaultMonth, onEdi
   const reps = db.users.filter((u) => u.role === "sales_rep" && u.status === "active" && u.branchId && (!scope.branchIds || scope.branchIds.includes(u.branchId)));
   const branches = db.branches.filter((b) => b.status === "active" && (!scope.branchIds || scope.branchIds.includes(b.id)));
   const rep = reps.find((r) => r.id === form.repId);
-  const branch = db.branches.find((b) => b.id === (kind === "branch" ? form.branchId : rep?.branchId));
-  const who = kind === "branch" ? `${branch?.name ?? ""} branch` : rep?.name ?? "";
+  // One warehouse and multi-branch off: the team target is for that branch, no picker.
+  const pickBranch = needsBranchPicker(branches.length);
+  const branchId = form.branchId || (pickBranch ? "" : (branches[0]?.id ?? ""));
+  const branch = db.branches.find((b) => b.id === (kind === "branch" ? branchId : rep?.branchId));
+  const who = kind === "branch" ? (showBranches() ? `${branch?.name ?? ""} branch` : "The team") : rep?.name ?? "";
   const existing = kind === "branch"
-    ? (form.branchId ? findBranchTarget(db, form.branchId, form.month) : null)
+    ? (branchId ? findBranchTarget(db, branchId, form.month) : null)
     : (form.repId ? findRepTarget(db, form.repId, form.month) : null);
 
   async function submit(e: FormEvent) {
@@ -43,8 +47,8 @@ export function SetTargetDialog({ open, onOpenChange, scope, defaultMonth, onEdi
     setSaving(true);
     const amount = form.amount.trim() === "" ? Number.NaN : Number(form.amount);
     const result = kind === "branch"
-      ? await runWrite(validateBranchTargetCreate(db, scope, { branchId: form.branchId, month: form.month, amount }), () =>
-        createBranchTarget.mutateAsync({ p_branch_id: form.branchId, p_month: form.month, p_amount: Math.round(amount) }))
+      ? await runWrite(validateBranchTargetCreate(db, scope, { branchId, month: form.month, amount }), () =>
+        createBranchTarget.mutateAsync({ p_branch_id: branchId, p_month: form.month, p_amount: Math.round(amount) }))
       : await runWrite(validateTargetCreate(db, scope, { repId: form.repId, month: form.month, amount }), () =>
         createTarget.mutateAsync({ p_rep_id: form.repId, p_month: form.month, p_amount: Math.round(amount) }));
     setSaving(false);
@@ -60,24 +64,24 @@ export function SetTargetDialog({ open, onOpenChange, scope, defaultMonth, onEdi
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader><DialogTitle>Set target</DialogTitle><DialogDescription className="text-xs">{kind === "branch" ? "Monthly sales target for a whole branch. Achievement counts every completed sale in the branch." : "Monthly sales target for a sales representative. Achievement is calculated from their recorded sales."}</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>Set target</DialogTitle><DialogDescription className="text-xs">{kind === "branch" ? (showBranches() ? "Monthly sales target for a whole branch. Achievement counts every completed sale in the branch." : "Monthly sales target for the whole team. Achievement counts every completed sale.") : "Monthly sales target for a sales representative. Achievement is calculated from their recorded sales."}</DialogDescription></DialogHeader>
         <form onSubmit={submit} className="space-y-4" noValidate>
           <div role="radiogroup" aria-label="Target for" className="grid grid-cols-2 rounded-md border border-border bg-muted/40 p-1">
             {(["branch", "rep"] as const).map((k) => (
               <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => { setKind(k); setErrors({}); }}
                 className={`rounded px-3 py-1.5 text-xs font-semibold transition-colors ${kind === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
-                {k === "branch" ? "Branch" : "Sales rep"}
+                {k === "branch" ? (showBranches() ? "Branch" : "Whole team") : "Sales rep"}
               </button>
             ))}
           </div>
           {kind === "branch" ? (
-            <div><Label className="text-xs">Branch *</Label><div className="mt-1.5"><FilterSelect label="Branch" className="w-full" value={form.branchId || "none"} onChange={(v) => setForm((f) => ({ ...f, branchId: v === "none" ? "" : v }))} options={[{ value: "none", label: "Select a branch" }, ...branches.map((b) => ({ value: b.id, label: b.name }))]} /></div><FieldError message={errors.branchId} /></div>
+            pickBranch && <div><Label className="text-xs">Branch *</Label><div className="mt-1.5"><FilterSelect label="Branch" className="w-full" value={form.branchId || "none"} onChange={(v) => setForm((f) => ({ ...f, branchId: v === "none" ? "" : v }))} options={[{ value: "none", label: "Select a branch" }, ...branches.map((b) => ({ value: b.id, label: b.name }))]} /></div><FieldError message={errors.branchId} /></div>
           ) : (
-            <div><Label className="text-xs">Sales representative *</Label><div className="mt-1.5"><FilterSelect label="Sales representative" className="w-full" value={form.repId || "none"} onChange={(v) => setForm((f) => ({ ...f, repId: v === "none" ? "" : v }))} options={[{ value: "none", label: "Select a rep" }, ...reps.map((r) => ({ value: r.id, label: `${r.name} · ${db.branches.find((b) => b.id === r.branchId)?.name ?? ""}` }))]} /></div><FieldError message={errors.repId} /></div>
+            <div><Label className="text-xs">Sales representative *</Label><div className="mt-1.5"><FilterSelect label="Sales representative" className="w-full" value={form.repId || "none"} onChange={(v) => setForm((f) => ({ ...f, repId: v === "none" ? "" : v }))} options={[{ value: "none", label: "Select a rep" }, ...reps.map((r) => ({ value: r.id, label: showBranches() ? `${r.name} · ${db.branches.find((b) => b.id === r.branchId)?.name ?? ""}` : r.name }))]} /></div><FieldError message={errors.repId} /></div>
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div><Label className="text-xs">Month *</Label><div className="mt-1.5"><FilterSelect label="Month" className="w-full" value={form.month} onChange={(v) => setForm((f) => ({ ...f, month: v }))} options={monthOptions(defaultMonth)} /></div><FieldError message={errors.month} /></div>
-            {kind === "rep" && <div><Label className="text-xs">Branch</Label><Input readOnly value={branch?.name ?? "Derived from rep"} className="mt-1.5 h-9 bg-muted" aria-label="Branch (derived from rep)" /></div>}
+            {kind === "rep" && showBranches() && <div><Label className="text-xs">Branch</Label><Input readOnly value={branch?.name ?? "Derived from rep"} className="mt-1.5 h-9 bg-muted" aria-label="Branch (derived from rep)" /></div>}
           </div>
           {existing ? (
             <div className="alert-warning rounded-lg p-4 text-xs"><p className="font-semibold">{who} already has a {formatMonth(form.month)} target of {formatNaira(existing.amount)}.</p><Button type="button" variant="secondary" size="sm" className="mt-3" onClick={() => { onOpenChange(false); onEditExisting(existing); }}>Edit target</Button></div>
@@ -100,7 +104,7 @@ export function EditTargetDialog({ target, onClose, actorId, db }: { target: Tar
   const updateTarget = useUpdateTarget();
   useEffect(() => { if (target) { setAmount(String(target.amount)); setConfirming(false); setError(undefined); } }, [target]);
   const rep = db.users.find((u) => u.id === target?.userId);
-  const name = target?.scope === "branch" ? `${db.branches.find((b) => b.id === target.branchId)?.name ?? ""} branch` : rep?.name;
+  const name = target?.scope === "branch" ? (showBranches() ? `${db.branches.find((b) => b.id === target.branchId)?.name ?? ""} branch` : "Whole team") : rep?.name;
   const next = Number(amount);
 
   function review(e: FormEvent) {

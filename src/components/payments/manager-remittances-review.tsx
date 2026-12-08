@@ -1,9 +1,17 @@
 import { useMemo, useState } from "react";
+import { needsBranchPicker, showBranches } from "@/lib/features";
 import { CircleDollarSign, ClipboardList, Landmark, Wallet } from "lucide-react";
 import { toast } from "sonner";
 
 import { AppShell } from "@/components/app-shell";
-import { DataGate, EmptyState, FieldError, FilterSelect, MetricCard, Panel } from "@/components/shared";
+import {
+  DataGate,
+  EmptyState,
+  FieldError,
+  FilterSelect,
+  MetricCard,
+  Panel,
+} from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,7 +23,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { PeriodFilter, describeRange, periodRange, type PeriodState } from "@/components/period-filter";
+import {
+  PeriodFilter,
+  describeRange,
+  periodRange,
+  type PeriodState,
+} from "@/components/period-filter";
 import { Textarea } from "@/components/ui/textarea";
 import type { Db, ManagerRemittance } from "@/data/mock-db";
 import { formatDate, formatMonth, formatNaira, formatTime } from "@/lib/format";
@@ -24,7 +37,12 @@ import { getManagerRemittances, remittanceInRange } from "@/lib/remittance-calcu
 import { getAccessScope, useCurrentUserId } from "@/lib/session";
 import { useLiveWorkspace } from "@/hooks/use-live-workspace";
 import { useConfirmManagerRemittance, useDeclineManagerRemittance } from "@/hooks/use-remittances";
-import { runWrite, validateRemittanceConfirm, validateRemittanceDecline, type FieldErrors } from "@/lib/validation";
+import {
+  runWrite,
+  validateRemittanceConfirm,
+  validateRemittanceDecline,
+  type FieldErrors,
+} from "@/lib/validation";
 
 /** Owner review of Manager → Owner remittances. */
 export function ManagerRemittancesReview() {
@@ -35,7 +53,9 @@ export function ManagerRemittancesReview() {
   if (isLoading || error)
     return (
       <AppShell title="Manager remittances">
-        <DataGate isLoading={isLoading} error={error}>{null}</DataGate>
+        <DataGate isLoading={isLoading} error={error}>
+          {null}
+        </DataGate>
       </AppShell>
     );
   return (
@@ -89,9 +109,14 @@ function OwnerManagerPaymentPage({
     const result =
       action === "confirm"
         ? await runWrite(validateRemittanceConfirm(db, scope, reviewRow), () =>
-            confirmRemittance.mutateAsync({ p_remittance_id: reviewRow.id }))
+            confirmRemittance.mutateAsync({ p_remittance_id: reviewRow.id }),
+          )
         : await runWrite(validateRemittanceDecline(db, scope, reviewRow, declineReason), () =>
-            declineRemittance.mutateAsync({ p_remittance_id: reviewRow.id, p_reason: declineReason.trim() }));
+            declineRemittance.mutateAsync({
+              p_remittance_id: reviewRow.id,
+              p_reason: declineReason.trim(),
+            }),
+          );
     setBusy(false);
     if (!result.ok) {
       setErrors(result.errors);
@@ -156,16 +181,18 @@ function OwnerManagerPaymentPage({
         className="mt-5 overflow-hidden"
         action={
           <div className="flex flex-wrap gap-2">
-            <FilterSelect
-              label="Branch"
-              value={branchId}
-              onChange={setBranchId}
-              options={[
-                { value: "all", label: "All branches" },
-                ...branches.map((branch) => ({ value: branch.id, label: branch.name })),
-              ]}
-              className="w-36"
-            />
+            {needsBranchPicker(branches.length) && (
+              <FilterSelect
+                label="Branch"
+                value={branchId}
+                onChange={setBranchId}
+                options={[
+                  { value: "all", label: "All branches" },
+                  ...branches.map((branch) => ({ value: branch.id, label: branch.name })),
+                ]}
+                className="w-36"
+              />
+            )}
             <FilterSelect
               label="Status"
               value={status}
@@ -204,11 +231,15 @@ function OwnerManagerPaymentPage({
                     "Manager",
                     db.users.find((user) => user.id === reviewRow.managerId)?.name ?? "Manager",
                   ],
-                  [
-                    "Branch",
-                    db.branches.find((branch) => branch.id === reviewRow.branchId)?.name ??
-                      "Branch",
-                  ],
+                  ...(showBranches()
+                    ? [
+                        [
+                          "Branch",
+                          db.branches.find((branch) => branch.id === reviewRow.branchId)?.name ??
+                            "Branch",
+                        ],
+                      ]
+                    : []),
                   ["Period", formatMonth(reviewRow.period)],
                   ["Total Received", formatNaira(reviewRow.totalReceived)],
                   ["Expenses", formatNaira(reviewRow.expenseAmount)],
@@ -310,7 +341,7 @@ function OwnerManagerPaymentTable({
             <tr className="text-caption uppercase text-muted-foreground">
               {[
                 "Manager",
-                "Branch",
+                ...(showBranches() ? ["Branch"] : []),
                 "Amount",
                 "Cash",
                 "Transfer",
@@ -334,7 +365,7 @@ function OwnerManagerPaymentTable({
               return (
                 <tr key={row.id} className="border-t border-border text-xs hover:bg-muted/30">
                   <td className="px-4 py-3 font-semibold">{manager?.name ?? "Manager"}</td>
-                  <td className="px-4 py-3">{branch?.name ?? "Branch"}</td>
+                  {showBranches() && <td className="px-4 py-3">{branch?.name ?? "Branch"}</td>}
                   <td className="px-4 py-3 font-semibold">{formatNaira(amount)}</td>
                   <td className="px-4 py-3">{formatNaira(row.cashAmount)}</td>
                   <td className="px-4 py-3">{formatNaira(row.transferAmount)}</td>
@@ -377,7 +408,8 @@ function OwnerManagerPaymentTable({
                 <div>
                   <p className="text-sm font-semibold">{manager?.name ?? "Manager"}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {branch?.name ?? "Branch"} · {formatDate(row.submittedAt ?? row.createdAt)}
+                    {showBranches() && <>{branch?.name ?? "Branch"} · </>}
+                    {formatDate(row.submittedAt ?? row.createdAt)}
                   </p>
                 </div>
                 <Badge variant="secondary" className={`capitalize ${statusStyle[row.status]}`}>

@@ -14,9 +14,9 @@ export const Route = createFileRoute("/inventory/")({
   head: () => ({
     meta: [
       { title: `Inventory — ${BRAND_NAME}` },
-      { name: "description", content: "Monitor stock levels, availability, and inventory movement across your branches." },
+      { name: "description", content: "Monitor stock levels, availability, and inventory movement." },
       { property: "og:title", content: `Inventory — ${BRAND_NAME}` },
-      { property: "og:description", content: "Branch-aware stock levels, low-stock alerts and inventory value." },
+      { property: "og:description", content: "Stock levels, low-stock alerts and inventory value." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

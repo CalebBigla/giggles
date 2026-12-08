@@ -9,12 +9,12 @@ export const Route = createFileRoute("/manager-remittances")({
       { title: `Manager Remittances — ${BRAND_NAME}` },
       {
         name: "description",
-        content: "Review and confirm remittances submitted by branch managers.",
+        content: "Review and confirm remittances submitted by managers.",
       },
       { property: "og:title", content: `Manager Remittances — ${BRAND_NAME}` },
       {
         property: "og:description",
-        content: "Review and confirm remittances submitted by branch managers.",
+        content: "Review and confirm remittances submitted by managers.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

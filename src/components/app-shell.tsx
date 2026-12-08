@@ -45,7 +45,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/contexts/auth-context";
 import { useBranches } from "@/hooks/use-branches";
-import { isEnabled, type Feature } from "@/lib/features";
+import { isEnabled, showBranches, type Feature } from "@/lib/features";
 import { useTenant } from "@/hooks/use-tenant";
 import * as auth from "@/services/auth";
 import {
@@ -382,7 +382,7 @@ export function AppShell({
             <UserAvatar name={scope.user.name ?? "—"} src={photos[userId]} size="sm" />
             <div className={`min-w-0 ${collapsedLg ? "hidden" : "hidden lg:block"}`}>
               <p className="truncate text-label font-semibold leading-tight">{scope.user.name ?? "—"}</p>
-              <p className="truncate text-caption text-sidebar-foreground/65">{roleName}{branch?.name ? ` · ${branch.name}` : ""}</p>
+              <p className="truncate text-caption text-sidebar-foreground/65">{roleName}{branch?.name && showBranches() ? ` · ${branch.name}` : ""}</p>
             </div>
           </div>
         </div>
@@ -408,7 +408,7 @@ export function AppShell({
               <AccountMenu
                 name={scope.user.name ?? "—"}
                 email={scope.user.email ?? ""}
-                detail={`${roleName}${branch?.name ? ` · ${branch.name}` : tenant?.name ? ` · ${tenant.name}` : ""}`}
+                detail={`${roleName}${branch?.name && showBranches() ? ` · ${branch.name}` : tenant?.name ? ` · ${tenant.name}` : ""}`}
                 photo={photos[userId]}
                 onSignOut={() => auth.signOut(userId)}
               />

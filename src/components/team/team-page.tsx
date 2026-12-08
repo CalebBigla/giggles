@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { isEnabled } from "@/lib/features";
+import { isEnabled, needsBranchPicker, showBranches } from "@/lib/features";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpDown, Clock, Eye, MoreHorizontal, Pencil, Plus, Power, ShieldCheck, Trash2, UserCheck, Users, UserRound } from "lucide-react";
 
@@ -80,9 +80,9 @@ export function TeamPage() {
       actions={<Button size="sm" onClick={() => setCreating(true)}><Plus className="size-4" /><span className="hidden sm:inline">Add Team Member</span></Button>}>
       <DataGate isLoading={isLoading} error={error}>
       <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <MetricCard icon={Users} tone="brand" label="Total team members" value={String(summary.total)} detail={scope.user.role === "owner" ? "Across the organization" : "In your branch team"} />
+        <MetricCard icon={Users} tone="brand" label="Total team members" value={String(summary.total)} detail={scope.user.role === "owner" ? "Across the organization" : showBranches() ? "In your branch team" : "In your team"} />
         <MetricCard icon={UserCheck} tone="success" label="Active" value={String(summary.active)} detail={`${summary.total - summary.active} inactive or pending`} />
-        <MetricCard icon={ShieldCheck} tone="violet" label="Managers" value={String(summary.managers)} detail={scope.user.role === "owner" ? "Branch leadership" : "You"} />
+        <MetricCard icon={ShieldCheck} tone="violet" label="Managers" value={String(summary.managers)} detail={scope.user.role === "owner" ? (showBranches() ? "Branch leadership" : "Team leadership") : "You"} />
         <MetricCard icon={UserRound} tone="warning" label="Sales representatives" value={String(summary.reps)} detail={`${summary.storekeepers} storekeepers`} />
       </div>
       {/* ---- Pending onboarding submissions (owner only) ---- */}
@@ -114,15 +114,15 @@ export function TeamPage() {
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           <SearchBox value={query} onChange={setQuery} placeholder="Search name or email" className="sm:w-56" />
           <FilterSelect label="Role filter" className="w-full sm:w-44" value={role} onChange={setRole} options={[{ value: ALL, label: "All roles" }, ...roles.map((r) => ({ value: r, label: roleLabel[r] }))]} />
-          {scope.user.role === "owner" && <FilterSelect label="Branch filter" className="w-full sm:w-44" value={branchId} onChange={setBranchId} options={[{ value: ALL, label: "All branches" }, ...branches.map((b) => ({ value: b.id, label: b.name })), { value: "none", label: "Unassigned" }]} />}
+          {scope.user.role === "owner" && needsBranchPicker(branches.length) && <FilterSelect label="Branch filter" className="w-full sm:w-44" value={branchId} onChange={setBranchId} options={[{ value: ALL, label: "All branches" }, ...branches.map((b) => ({ value: b.id, label: b.name })), { value: "none", label: "Unassigned" }]} />}
           <FilterSelect label="Status filter" className="w-full sm:w-36" value={status} onChange={setStatus} options={[{ value: ALL, label: "All statuses" }, ...(Object.keys(userStatusLabel) as UserStatus[]).map((s) => ({ value: s, label: userStatusLabel[s] }))]} />
         </div>}>
         <div className="hidden overflow-x-auto md:block"><table className="w-full min-w-[880px] text-left">
-          <thead><tr className="text-caption uppercase text-muted-foreground"><th className="px-5 py-3"><Sort k="name" label="Member" /></th><th className="px-5 py-3"><Sort k="role" label="Role" /></th><th className="px-5 py-3">Branch</th><th className="px-5 py-3">Status</th><th className="px-5 py-3"><Sort k="joined" label="Joined" /></th><th className="px-5 py-3"><Sort k="activity" label="Last activity" /></th><th className="px-5 py-3 text-right">Actions</th></tr></thead>
+          <thead><tr className="text-caption uppercase text-muted-foreground"><th className="px-5 py-3"><Sort k="name" label="Member" /></th><th className="px-5 py-3"><Sort k="role" label="Role" /></th>{showBranches() && <th className="px-5 py-3">Branch</th>}<th className="px-5 py-3">Status</th><th className="px-5 py-3"><Sort k="joined" label="Joined" /></th><th className="px-5 py-3"><Sort k="activity" label="Last activity" /></th><th className="px-5 py-3 text-right">Actions</th></tr></thead>
           <tbody>{rows.map((u) => (
             <tr key={u.id} className="border-t border-border text-xs">
               <td className="px-5 py-3"><Member u={u} /></td><td className="px-5 py-3"><Role u={u} /></td>
-              <td className={`px-5 py-3 ${u.branchId ? "" : "text-muted-foreground"}`}>{branchName(u.branchId)}</td>
+              {showBranches() && <td className={`px-5 py-3 ${u.branchId ? "" : "text-muted-foreground"}`}>{branchName(u.branchId)}</td>}
               <td className="px-5 py-3"><MemberStatusBadge status={u.status} /></td>
               <td className="px-5 py-3 text-muted-foreground">{formatDate(u.createdAt.slice(0, 10))}</td>
               <td className="px-5 py-3 text-muted-foreground">{last(u)}</td>
@@ -133,7 +133,7 @@ export function TeamPage() {
           <div key={u.id} className="p-4">
             <div className="flex items-start justify-between gap-3"><Member u={u} /><Actions u={u} /></div>
             <div className="mt-3 flex flex-wrap items-center gap-2"><Role u={u} /><MemberStatusBadge status={u.status} /></div>
-            <p className="mt-2 text-caption text-muted-foreground">{branchName(u.branchId)} · Joined {formatDate(u.createdAt.slice(0, 10))} · {last(u)}</p>
+            <p className="mt-2 text-caption text-muted-foreground">{showBranches() && <>{branchName(u.branchId)} · </>}Joined {formatDate(u.createdAt.slice(0, 10))} · {last(u)}</p>
           </div>))}</div>
         {!rows.length && <EmptyState title="No team members found." detail={all.length ? "Try a different search or filter." : "Use Add Team Member to invite someone."} />}
       </Panel>

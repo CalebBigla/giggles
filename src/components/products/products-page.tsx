@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { needsBranchPicker, showBranches } from "@/lib/features";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpDown, CheckCircle2, Eye, Layers, MoreHorizontal, Package, Pencil, Plus, Power, Upload, Trash2, XCircle } from "lucide-react";
 
@@ -63,7 +64,7 @@ export function ProductsPage() {
     <AppShell title="Products" subtitle={manage ? "Central product catalogue" : "Products you can sell"} actions={manage ? <div className="flex gap-2"><Button variant="secondary" onClick={() => setImporting(true)}><Upload className="size-4" /><span className="hidden sm:inline">Import</span></Button><Button onClick={() => setEditing("new")}><Plus className="size-4" /><span className="hidden sm:inline">Add Product</span></Button></div> : undefined}>
       {dataError && <div role="alert" className="mb-4 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">Could not load live product data: {dataError instanceof Error ? dataError.message : "Database request failed"}</div>}
       {manage && <ImportProductsDialog open={importing} onOpenChange={setImporting} db={db} scope={scope} />}
-      <div className="mb-5"><h1 className="text-xl font-bold">Products</h1><p className="mt-1 text-xs text-muted-foreground">{manage ? "Manage your product catalogue and product information." : "Active products and what's available at your branch."}</p></div>
+      <div className="mb-5"><h1 className="text-xl font-bold">Products</h1><p className="mt-1 text-xs text-muted-foreground">{manage ? "Manage your product catalogue and product information." : `Active products and what's available ${showBranches() ? "at your branch" : "in the warehouse"}.`}</p></div>
       {manage && <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <MetricCard icon={Package} tone="brand" label="Total products" value={formatNumber(summary.total)} detail="In the tenant catalogue" />
         <MetricCard icon={CheckCircle2} tone="success" label="Active products" value={formatNumber(summary.active)} detail="Available for operations" />

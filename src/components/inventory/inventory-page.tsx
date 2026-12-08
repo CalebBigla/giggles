@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { needsBranchPicker, showBranches } from "@/lib/features";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, Eye, Gift, History, Layers, MoreHorizontal, Package, PackageX, Plus, SlidersHorizontal, Wallet } from "lucide-react";
 
@@ -26,7 +27,7 @@ export function InventoryPage({ initialBranch, initialStatus }: { initialBranch?
   const userId = useCurrentUserId();
   const scope = getAccessScope(db, userId);
   const navigate = useNavigate();
-  const multiBranch = !scope.branchIds;
+  const multiBranch = !scope.branchIds && needsBranchPicker(db.branches.filter((b) => b.status === "active").length);
   const simple = !scope.canViewInventoryAdmin;
   const [query, setQuery] = useState("");
   const [branch, setBranch] = useState(multiBranch && initialBranch ? initialBranch : ALL);
@@ -77,19 +78,19 @@ export function InventoryPage({ initialBranch, initialStatus }: { initialBranch?
   );
   const open = (rec: InventoryRecord) => void navigate({ to: "/inventory/$inventoryId", params: { inventoryId: rec.id } });
   const empty = rows.length === 0
-    ? <EmptyState title="No inventory records found." detail="Stock will appear here once it is received at a branch." />
+    ? <EmptyState title="No inventory records found." detail={showBranches() ? "Stock will appear here once it is received at a branch." : "Stock will appear here once it is received in the warehouse."} />
     : status === "low_stock" && !query ? <EmptyState title="All products are currently above their low-stock thresholds." />
     : status === "out_of_stock" && !query ? <EmptyState title="Nothing is out of stock." detail="Every product has available units in this selection." />
     : <EmptyState title="No inventory records found." detail="Try a different search or clear the filters." />;
 
   return (
-    <AppShell title="Inventory" subtitle={simple ? "Products available to you" : "Monitor stock levels, availability, and inventory movement across your branches."}
+    <AppShell title="Inventory" subtitle={simple ? "Products available to you" : (showBranches() ? "Monitor stock levels, availability, and inventory movement across your branches." : "Monitor stock levels, availability, and inventory movement.")}
       actions={<div className="flex gap-2">
         {!simple && <Button variant="secondary" onClick={() => setMovesOpen(true)}><History className="size-4" /><span className="hidden sm:inline">View Movements</span></Button>}
         {scope.canConvertToPromo && <Button variant="secondary" onClick={() => setPromoOpen(true)}><Gift className="size-4" /><span className="hidden sm:inline">Promo</span></Button>}
         {scope.canManageStock && <Button onClick={() => openAdd()}><Plus className="size-4" /><span className="hidden sm:inline">Add Stock</span></Button>}
       </div>}>
-      <div className="mb-5"><h1 className="text-xl font-bold">{simple ? "Available Products" : "Inventory"}</h1><p className="mt-1 text-xs text-muted-foreground">{simple ? "Products available to you and how much stock is on hand" : "Monitor stock levels, availability, and inventory movement across your branches"}{activeBranch !== ALL ? ` · ${db.branches.find((b) => b.id === activeBranch)?.name}` : scope.branchIds ? ` · ${branches[0]?.name ?? ""}` : " · All branches"}</p></div>
+      <div className="mb-5"><h1 className="text-xl font-bold">{simple ? "Available Products" : "Inventory"}</h1><p className="mt-1 text-xs text-muted-foreground">{simple ? "Products available to you and how much stock is on hand" : (showBranches() ? "Monitor stock levels, availability, and inventory movement across your branches" : "Monitor stock levels, availability, and inventory movement")}{!showBranches() ? "" : activeBranch !== ALL ? ` · ${db.branches.find((b) => b.id === activeBranch)?.name}` : scope.branchIds ? ` · ${branches[0]?.name ?? ""}` : " · All branches"}</p></div>
 
       <DataGate isLoading={isLoading} error={error}>
       <section className={`grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 ${simple ? "xl:grid-cols-4" : "xl:grid-cols-5"}`}>
@@ -119,7 +120,7 @@ export function InventoryPage({ initialBranch, initialStatus }: { initialBranch?
         <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[840px] text-left">
             <thead><tr className="text-caption uppercase text-muted-foreground">
-              <SortHead k="product" label="Product" /><th className="hidden px-4 py-3 xl:table-cell">SKU</th><th className="px-4 py-3">Branch</th>
+              <SortHead k="product" label="Product" /><th className="hidden px-4 py-3 xl:table-cell">SKU</th>{showBranches() && <th className="px-4 py-3">Branch</th>}
               <th className="px-4 py-3 text-right">On hand</th><SortHead k="available" label="Available" right /><th className="px-4 py-3 text-right">Threshold</th><th className="px-4 py-3">Nearest expiry</th>
               <SortHead k="status" label="Status" /><SortHead k="updated" label="Last updated" /><th className="px-4 py-3 text-right">Actions</th>
             </tr></thead>
@@ -127,7 +128,7 @@ export function InventoryPage({ initialBranch, initialStatus }: { initialBranch?
               <tr key={r.record.id} onClick={() => open(r.record)} className="cursor-pointer border-t border-border text-xs transition-colors hover:bg-muted/60">
                 <td className="px-4 py-3.5"><p className="font-bold">{r.product.name}{r.product.productType === "promo" && <span className="status status-violet ml-2 whitespace-nowrap">Promo</span>}</p><p className="text-caption text-muted-foreground"><span className="font-mono xl:hidden">{r.product.sku} · </span>{r.product.category} · {formatNaira(r.product.unitPrice)}</p></td>
                 <td className="hidden px-4 py-3.5 font-mono text-caption text-muted-foreground xl:table-cell">{r.product.sku}</td>
-                <td className="px-4 py-3.5">{r.branch.name}</td>
+                {showBranches() && <td className="px-4 py-3.5">{r.branch.name}</td>}
                 <td className="px-4 py-3.5 text-right font-semibold">{formatNumber(r.record.quantityOnHand)}</td>
                 <td className="px-4 py-3.5 text-right font-bold">{formatNumber(r.available)}</td>
                 <td className="px-4 py-3.5 text-right text-muted-foreground">{r.record.lowStockThreshold}</td>
@@ -141,7 +142,7 @@ export function InventoryPage({ initialBranch, initialStatus }: { initialBranch?
         <div className="divide-y divide-border md:hidden">{shown.map((r) => (
           <div key={r.record.id} className="p-4">
             <div className="flex items-start justify-between gap-3">
-              <Link to="/inventory/$inventoryId" params={{ inventoryId: r.record.id }} className="min-w-0"><p className="truncate text-sm font-bold">{r.product.name}</p><p className="text-caption text-muted-foreground">{r.product.sku} · {r.branch.name}</p></Link>
+              <Link to="/inventory/$inventoryId" params={{ inventoryId: r.record.id }} className="min-w-0"><p className="truncate text-sm font-bold">{r.product.name}</p><p className="text-caption text-muted-foreground">{r.product.sku}{showBranches() ? ` · ${r.branch.name}` : ""}</p></Link>
               <div className="flex items-center gap-1"><StockStatusBadge status={r.status} />{actions(r)}</div>
             </div>
             <div className="mt-3 grid grid-cols-3 gap-2 text-caption">

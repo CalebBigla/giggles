@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { needsBranchPicker, showBranches } from "@/lib/features";
 import { Link } from "@tanstack/react-router";
 
 import { DetailItem, RequestStatusBadge } from "@/components/shared";
@@ -132,7 +133,7 @@ export function OrderAuditDetails({ db, orderId }: { db: Db; orderId: string }) 
       <div className="mt-4 grid grid-cols-3 gap-4">
         <DetailItem label="Total">{formatNaira(orderTotal(o))}</DetailItem>
         <DetailItem label="Sales rep">{name(o.repId)}</DetailItem>
-        <DetailItem label="Branch">{db.branches.find((b) => b.id === o.branchId)?.name ?? "—"}</DetailItem>
+        {showBranches() && <DetailItem label="Branch">{db.branches.find((b) => b.id === o.branchId)?.name ?? "—"}</DetailItem>}
       </div>
       <ol className="mt-4 space-y-2 border-l border-border pl-4 text-xs">
         {steps.map(([label, at, by]) => (
@@ -173,7 +174,7 @@ export function StockRequestAuditDetails({ db, requestId }: { db: Db; requestId:
         <DetailItem label="Approved">{r.quantityApproved != null ? formatNumber(r.quantityApproved) : "—"}</DetailItem>
         <DetailItem label="Issued">{formatNumber(r.quantityFulfilled ?? 0)}</DetailItem>
         <DetailItem label="Sales rep">{name(r.repId)}</DetailItem>
-        <DetailItem label="Branch">{db.branches.find((b) => b.id === r.branchId)?.name ?? "—"}</DetailItem>
+        {showBranches() && <DetailItem label="Branch">{db.branches.find((b) => b.id === r.branchId)?.name ?? "—"}</DetailItem>}
         <DetailItem label="Priority">{r.priority}</DetailItem>
       </div>
       <ol className="mt-4 space-y-2 border-l border-border pl-4 text-xs">

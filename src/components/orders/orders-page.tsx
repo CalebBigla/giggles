@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { needsBranchPicker, showBranches } from "@/lib/features";
 import { Link } from "@tanstack/react-router";
 import { Ban, CheckCheck, ClipboardList, Loader2, PackageCheck, Plus, Tag, X } from "lucide-react";
 import { ConfirmDialog } from "@/components/kit/confirm-dialog";
@@ -93,7 +94,7 @@ export function OrdersPage({ initialStatus }: { initialStatus?: OrderStatus | un
     <AppShell
       title="Orders"
       subtitle={role === "sales_rep" ? "Raise orders for your customers and confirm delivery."
-        : role === "storekeeper" ? "Fulfil orders from your branch's sales reps."
+        : role === "storekeeper" ? showBranches() ? "Fulfil orders from your branch's sales reps." : "Fulfil orders from your sales reps."
           : "Customer orders from raised to delivered."}
       actions={scope.canRaiseOrders ? <Button onClick={() => setCreating(true)}><Plus />New order</Button> : undefined}
     >

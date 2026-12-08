@@ -1,4 +1,5 @@
 import { ExpiringSoonPanel } from "@/components/expiry/expiry-widgets";
+import { needsBranchPicker, showBranches } from "@/lib/features";
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle, ArrowRight, ClipboardList, Layers, Package, PackageX, ShoppingBag } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
@@ -31,11 +32,11 @@ export function StorekeeperDashboard() {
   const branchName = db.branches.find((b) => b.id === scope.user.branchId)?.name;
   const failure = error ?? ordersError;
 
-  return <AppShell title="Stock control" subtitle={branchName ? `Operational branch: ${branchName}` : undefined}>
+  return <AppShell title="Stock control" subtitle={branchName && showBranches() ? `Operational branch: ${branchName}` : undefined}>
     <div className="operational-dashboard space-y-6">
       {failure ? <ErrorState error={failure} /> : isLoading || loadingOrders ? <OperationalSkeleton /> : <>
         <section aria-label="Stock summary" className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-5">
-          <OperationalMetric icon={Package} label="Total products" value={formatNumber(summary.products)} detail="Managed at this branch" />
+          <OperationalMetric icon={Package} label="Total products" value={formatNumber(summary.products)} detail={showBranches() ? "Managed at this branch" : "Managed in the warehouse"} />
           <OperationalMetric icon={Layers} label="Total stock units" value={formatNumber(available)} detail="Available, excluding held orders" tone="success" />
           <OperationalMetric icon={AlertTriangle} label="Low stock" value={formatNumber(summary.low)} detail="At or below threshold" tone="warning" />
           <OperationalMetric icon={PackageX} label="Out of stock" value={formatNumber(summary.out)} detail="Zero available units" tone="danger" />

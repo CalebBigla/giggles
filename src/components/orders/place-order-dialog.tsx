@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { isEnabled } from "@/lib/features";
+import { isEnabled, needsBranchPicker, showBranches } from "@/lib/features";
 import { ArrowLeft, Loader2, Plus, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -112,7 +112,7 @@ export function PlaceOrderDialog({ open, onOpenChange, db, scope, presetCustomer
           <DialogDescription className="text-xs">
             {reviewing
               ? "Nothing is sent until you submit. The units are then held for this order until the storekeeper fulfils it."
-              : `The ${branch?.name ?? "branch"} storekeeper fulfils the order. You can only order what is available now.`}
+              : `${showBranches() ? `The ${branch?.name ?? "branch"} storekeeper` : "The storekeeper"} fulfils the order. You can only order what is available now.`}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={(e) => void submit(e)} className="space-y-4" noValidate>
@@ -180,7 +180,7 @@ export function PlaceOrderDialog({ open, onOpenChange, db, scope, presetCustomer
                       </div>
                       {left !== null && (
                         <p className={`mt-2 text-caption font-medium ${left <= 0 || over ? "text-destructive" : left <= (product(l.productId)?.lowStockThreshold ?? 0) ? "text-warning" : "text-success"}`}>
-                          {left <= 0 ? "Out of stock: it can't be ordered now" : over ? `Only ${formatNumber(left)} available` : `${formatNumber(left)} available at ${branch?.name ?? "the branch"}`}
+                          {left <= 0 ? "Out of stock: it can't be ordered now" : over ? `Only ${formatNumber(left)} available` : showBranches() ? `${formatNumber(left)} available at ${branch?.name ?? "the branch"}` : `${formatNumber(left)} available`}
                         </p>
                       )}
                       <FieldError message={errors.lines?.[l.key]} />

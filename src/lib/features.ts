@@ -26,3 +26,19 @@ export type Feature = keyof typeof FEATURES;
 export function isEnabled(flag: Feature): boolean {
   return FEATURES[flag];
 }
+
+/**
+ * Show branch names, labels and columns? Off while multi-branch is off: the business
+ * then has one warehouse, and "branch" means nothing to the people using it.
+ */
+export function showBranches(): boolean {
+  return FEATURES.multiBranch;
+}
+
+/**
+ * Show a branch picker? With multi-branch off it is hidden when there is exactly one
+ * branch (it is chosen for you); it still shows if there is a real choice to make.
+ */
+export function needsBranchPicker(branchCount: number): boolean {
+  return FEATURES.multiBranch || branchCount > 1;
+}

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { showBranches } from "@/lib/features";
 import { Link } from "@tanstack/react-router";
 import { Area, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts";
 import { ArrowLeft, Pencil } from "lucide-react";
@@ -24,13 +25,13 @@ export function TargetDetailPage({ targetId }: { targetId: string }) {
   const [editing, setEditing] = useState(false);
   const target = getTarget(db, targetId);
   if (isLoading) return <AppShell title="Target"><p className="py-12 text-center text-sm text-muted-foreground">Loading persisted target…</p></AppShell>;
-  if (error || !target || !canSeeBranch(scope, target.branchId)) return <AppShell title="Target"><RestrictedNotice message={error instanceof Error ? error.message : target ? "This target belongs to a branch outside your access." : "This target does not exist."} /><div className="mt-4 text-center"><Button variant="secondary" asChild><Link to="/targets"><ArrowLeft className="size-4" />Back to targets</Link></Button></div></AppShell>;
+  if (error || !target || !canSeeBranch(scope, target.branchId)) return <AppShell title="Target"><RestrictedNotice message={error instanceof Error ? error.message : target ? "This target is outside your access." : "This target does not exist."} /><div className="mt-4 text-center"><Button variant="secondary" asChild><Link to="/targets"><ArrowLeft className="size-4" />Back to targets</Link></Button></div></AppShell>;
 
   const p = getTargetProgress(db, target);
   const isBranch = target.scope === "branch";
   const rep = db.users.find((u) => u.id === target.userId);
   const branch = db.branches.find((b) => b.id === target.branchId);
-  const name = isBranch ? `${branch?.name ?? "Branch"} branch` : rep?.name ?? "Rep";
+  const name = isBranch ? (showBranches() ? `${branch?.name ?? "Branch"} branch` : "Whole team") : rep?.name ?? "Rep";
   const sales = getTargetSales(db, target);
   const trend = getTargetTrend(db, target);
   const product = (id: string) => db.products.find((x) => x.id === id);
@@ -38,7 +39,7 @@ export function TargetDetailPage({ targetId }: { targetId: string }) {
   const manager = branch ? getBranchManager(db, branch) : null;
 
   return (
-    <AppShell title={`${name} · ${formatMonth(target.month)}`} subtitle={isBranch ? "Branch target performance" : "Target performance"} actions={<Button onClick={() => setEditing(true)}><Pencil className="size-4" /><span className="hidden sm:inline">Edit Target</span></Button>}>
+    <AppShell title={`${name} · ${formatMonth(target.month)}`} subtitle={isBranch && showBranches() ? "Branch target performance" : "Target performance"} actions={<Button onClick={() => setEditing(true)}><Pencil className="size-4" /><span className="hidden sm:inline">Edit Target</span></Button>}>
       <Link to="/targets" search={{ month: target.month }} className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground"><ArrowLeft className="size-3.5" />Targets</Link>
       <div className="mb-5 mt-2 flex flex-wrap items-center gap-3"><h1 className="text-xl font-bold">{name} · {formatMonth(target.month)}</h1><TargetStatusBadge status={p.status} /></div>
 
@@ -65,12 +66,12 @@ export function TargetDetailPage({ targetId }: { targetId: string }) {
           </div>
         </Panel>
         {isBranch ? (
-          <Panel title="Branch">
+          <Panel title={showBranches() ? "Branch" : "Team"}>
             <div className="grid grid-cols-2 gap-5 p-5">
-              <DetailItem label="Branch">{branch && scope.canViewBranches ? <Link to="/branches/$branchId" params={{ branchId: branch.id }} className="hover:text-primary">{branch.name}</Link> : branch?.name}</DetailItem>
+              {showBranches() && <DetailItem label="Branch">{branch && scope.canViewBranches ? <Link to="/branches/$branchId" params={{ branchId: branch.id }} className="hover:text-primary">{branch.name}</Link> : branch?.name}</DetailItem>}
               <DetailItem label="Manager">{manager?.name ?? "Not assigned"}</DetailItem>
               <DetailItem label="Active staff">{branch ? getBranchStaff(db, branch.id).length : 0}</DetailItem>
-              <DetailItem label="Counts">All completed sales in the branch</DetailItem>
+              <DetailItem label="Counts">{showBranches() ? "All completed sales in the branch" : "All completed sales"}</DetailItem>
               <DetailItem label="Set on">{formatDate(target.createdAt.slice(0, 10))}</DetailItem><DetailItem label="Last updated">{formatDate(target.updatedAt.slice(0, 10))}</DetailItem>
             </div>
           </Panel>
@@ -78,7 +79,7 @@ export function TargetDetailPage({ targetId }: { targetId: string }) {
           <Panel title="Sales representative">
             <div className="grid grid-cols-2 gap-5 p-5">
               <DetailItem label="Name">{rep?.name}</DetailItem><DetailItem label="Role">{rep ? roleLabel[rep.role] : "—"}</DetailItem>
-              <DetailItem label="Branch">{branch && scope.canViewBranches ? <Link to="/branches/$branchId" params={{ branchId: branch.id }} className="hover:text-primary">{branch.name}</Link> : branch?.name}</DetailItem>
+              {showBranches() && <DetailItem label="Branch">{branch && scope.canViewBranches ? <Link to="/branches/$branchId" params={{ branchId: branch.id }} className="hover:text-primary">{branch.name}</Link> : branch?.name}</DetailItem>}
               <DetailItem label="Status">{rep?.status === "active" ? "Active" : "Inactive"}</DetailItem>
               <DetailItem label="Set on">{formatDate(target.createdAt.slice(0, 10))}</DetailItem><DetailItem label="Last updated">{formatDate(target.updatedAt.slice(0, 10))}</DetailItem>
             </div>

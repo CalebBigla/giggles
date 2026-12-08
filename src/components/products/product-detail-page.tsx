@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { showBranches } from "@/lib/features";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Boxes, CircleDollarSign, Pencil, Power, ShoppingCart, Trash2 } from "lucide-react";
 
@@ -44,7 +45,7 @@ export function ProductDetailPage({ productId }: { productId: string }) {
         <MetricCard icon={CircleDollarSign} tone="success" label={`Revenue · ${formatMonth(month)}`} value={formatCompactNaira(mtd.revenue)} detail={`${formatNumber(mtd.count)} sales this month`} />
         <MetricCard icon={ShoppingCart} tone="brand" label="Units sold this month" value={formatNumber(mtd.units)} detail={`${formatNumber(all.units)} units all time`} />
         <MetricCard icon={CircleDollarSign} tone="violet" label="All-time revenue" value={formatCompactNaira(all.revenue)} detail={`${formatNumber(all.count)} completed sales`} />
-        <MetricCard icon={Boxes} tone="warning" label="Available stock" value={formatNumber(totals.available)} detail={`${formatNumber(totals.onHand)} on hand across ${inventory.length} branches`} />
+        <MetricCard icon={Boxes} tone="warning" label="Available stock" value={formatNumber(totals.available)} detail={showBranches() ? `${formatNumber(totals.onHand)} on hand across ${inventory.length} branches` : `${formatNumber(totals.onHand)} on hand`} />
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
@@ -57,10 +58,10 @@ export function ProductDetailPage({ productId }: { productId: string }) {
             <div className="col-span-2"><p className="text-caption text-muted-foreground">Description</p><p className="mt-1 text-sm">{product.description ?? <span className="text-muted-foreground">No description</span>}</p></div>
           </div>
         </Panel>
-        <Panel className="overflow-hidden" title="Inventory overview" subtitle="Stock by branch, from inventory records">
+        <Panel className="overflow-hidden" title="Inventory overview" subtitle={showBranches() ? "Stock by branch, from inventory records" : "Stock from inventory records"}>
           {inventory.length ? <>
             <div className="hidden overflow-x-auto sm:block"><table className="w-full min-w-[520px] text-left">
-              <thead><tr className="text-caption uppercase text-muted-foreground"><th className="px-5 py-3">Branch</th><th className="px-5 py-3 text-right">On hand</th><th className="px-5 py-3 text-right">Available</th><th className="px-5 py-3">Status</th></tr></thead>
+              <thead><tr className="text-caption uppercase text-muted-foreground"><th className="px-5 py-3">{showBranches() ? "Branch" : "Location"}</th><th className="px-5 py-3 text-right">On hand</th><th className="px-5 py-3 text-right">Available</th><th className="px-5 py-3">Status</th></tr></thead>
               <tbody>{inventory.map((r) => (
                 <tr key={r.record.id} className="border-t border-border text-xs">
                   <td className="px-5 py-3 font-bold"><Link to="/inventory/$inventoryId" params={{ inventoryId: r.record.id }} className="hover:text-primary">{r.branch.name}</Link>{r.branch.status === "inactive" && <span className="ml-2 text-caption text-muted-foreground">(inactive)</span>}</td>

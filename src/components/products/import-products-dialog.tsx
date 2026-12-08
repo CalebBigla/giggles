@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { needsBranchPicker } from "@/lib/features";
 import { Download, FileSpreadsheet, Loader2, Upload } from "lucide-react";
 import { toast } from "sonner";
 
@@ -42,6 +43,7 @@ export function ImportProductsDialog({ open, onOpenChange, db, scope }: { open: 
   const [skipInvalid, setSkipInvalid] = useState(true);
   const [mode, setMode] = useState<"update" | "skip">("skip");
   const [branchId, setBranchId] = useState("");
+  const onlyBranch = needsBranchPicker(branches.length) ? "" : (branches[0]?.id ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [summary, setSummary] = useState<ImportSummary | null>(null);
@@ -76,7 +78,7 @@ export function ImportProductsDialog({ open, onOpenChange, db, scope }: { open: 
   async function confirm() {
     if (!rows) return;
     if (!skipInvalid && invalid.length) return setError("Fix the invalid rows or choose to skip them.");
-    if (needsBranch && !branchId) return setError("Choose the branch that receives opening stock.");
+    if (needsBranch && !(branchId || onlyBranch)) return setError("Choose the branch that receives opening stock.");
     if (!scope.canManageProducts) return setError("You cannot import products");
     // Rows that failed the file checks never reach the server; they count as failed.
     const failedLocally = rows.filter((r) => r.errors.length);
@@ -98,7 +100,7 @@ export function ImportProductsDialog({ open, onOpenChange, db, scope }: { open: 
           expiry_date: r.expiryDate || null,
         })),
         p_mode: mode,
-        p_branch_id: branchId || null,
+        p_branch_id: branchId || onlyBranch || null,
         p_idempotency_key: idempotencyKey,
       });
       const merged: ImportSummary = {
@@ -172,7 +174,7 @@ export function ImportProductsDialog({ open, onOpenChange, db, scope }: { open: 
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div><Label className="text-xs">Invalid rows</Label><div className="mt-1.5"><FilterSelect label="Invalid rows" className="w-full" value={skipInvalid ? "skip" : "stop"} onChange={(v) => setSkipInvalid(v === "skip")} options={[{ value: "skip", label: "Skip invalid rows" }, { value: "stop", label: "Don't import if any fail" }]} /></div></div>
                   <div><Label className="text-xs">Existing SKUs</Label><div className="mt-1.5"><FilterSelect label="Existing SKUs" className="w-full" value={mode} onChange={(v) => setMode(v as "update" | "skip")} options={[{ value: "skip", label: "Skip them" }, { value: "update", label: "Update existing SKUs" }]} /></div></div>
-                  {needsBranch && <div><Label className="text-xs">Opening stock branch *</Label><div className="mt-1.5"><FilterSelect label="Branch" className="w-full" value={branchId || "none"} onChange={(v) => setBranchId(v === "none" ? "" : v)} options={[{ value: "none", label: "Select branch" }, ...branches.map((b) => ({ value: b.id, label: b.name }))]} /></div></div>}
+                  {needsBranch && !onlyBranch && <div><Label className="text-xs">Opening stock branch *</Label><div className="mt-1.5"><FilterSelect label="Branch" className="w-full" value={branchId || "none"} onChange={(v) => setBranchId(v === "none" ? "" : v)} options={[{ value: "none", label: "Select branch" }, ...branches.map((b) => ({ value: b.id, label: b.name }))]} /></div></div>}
                 </div>
               </>
             )}

@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { showBranches } from "@/lib/features";
 import { Ban, Eye, Pencil, Plus, Receipt } from "lucide-react";
 import { toast } from "sonner";
 
@@ -218,7 +219,7 @@ export function ExpensesPage() {
       </div>
       <Panel
         title="Expense history"
-        subtitle={`${scope.user.role === "owner" ? "Business-wide" : (branch?.name ?? "Assigned branch")} · voided expenses remain in the record`}
+        subtitle={`${scope.user.role === "owner" || !showBranches() ? "Business-wide" : (branch?.name ?? "Assigned branch")} · voided expenses remain in the record`}
         className="mt-5"
       >
         <div className="hidden overflow-x-auto md:block">
@@ -377,7 +378,7 @@ export function ExpensesPage() {
                 aria-label={scope.user.role === "owner" ? "Owner" : "Manager"}
               />
             </ExpenseField>
-            {scope.user.role === "owner" ? (
+            {!showBranches() ? null : scope.user.role === "owner" ? (
               <ExpenseField label="Branch (optional)">
                 <Select
                   value={form.branchId ?? "none"}
@@ -493,11 +494,9 @@ export function ExpensesPage() {
                 ["Category", expenseCategoryLabel[view.category]],
                 ["Description", view.description],
                 ["Amount", formatNaira(view.amount)],
-                [
-                  "Branch",
-                  (view.branchId && db.branches.find((item) => item.id === view.branchId)?.name) ??
-                    "Business-wide",
-                ],
+                ...(showBranches()
+                  ? [["Branch", (view.branchId && db.branches.find((item) => item.id === view.branchId)?.name) ?? "Business-wide"]]
+                  : []),
                 [
                   "Created By",
                   db.users.find((user) => user.id === (view.ownerId ?? view.managerId))?.name ??

@@ -7,9 +7,9 @@ export const Route = createFileRoute("/expenses")({
   head: () => ({
     meta: [
       { title: `Expenses — ${BRAND_NAME}` },
-      { name: "description", content: "Record and review branch operating expenses." },
+      { name: "description", content: "Record and review operating expenses." },
       { property: "og:title", content: `Expenses — ${BRAND_NAME}` },
-      { property: "og:description", content: "Record and review branch operating expenses." },
+      { property: "og:description", content: "Record and review operating expenses." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

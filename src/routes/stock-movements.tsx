@@ -14,7 +14,7 @@ export const Route = createFileRoute("/stock-movements")({
   head: () => ({
     meta: [
       { title: `Stock Movements — ${BRAND_NAME}` },
-      { name: "description", content: "Every stock addition, issue, sale and adjustment at your branch." },
+      { name: "description", content: "Every stock addition, issue, sale and adjustment in the warehouse." },
       { property: "og:title", content: `Stock Movements — ${BRAND_NAME}` },
       { property: "og:description", content: "A traceable history of every inventory change." },
       { property: "og:type", content: "website" },

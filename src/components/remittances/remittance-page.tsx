@@ -1,9 +1,17 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { needsBranchPicker, showBranches } from "@/lib/features";
 import { ArrowDownRight, Banknote, Check, Eye, Landmark, Receipt } from "lucide-react";
 import { toast } from "sonner";
 
 import { AppShell } from "@/components/app-shell";
-import { DataGate, EmptyState, FieldError, FilterSelect, MetricCard, Panel } from "@/components/shared";
+import {
+  DataGate,
+  EmptyState,
+  FieldError,
+  FilterSelect,
+  MetricCard,
+  Panel,
+} from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,7 +40,11 @@ import {
 import { getAccessScope, useCurrentUserId } from "@/lib/session";
 import { PeriodFilter, usePeriodFilter } from "@/components/period-filter";
 import { useLiveWorkspace } from "@/hooks/use-live-workspace";
-import { useConfirmManagerRemittance, useDeclineManagerRemittance, useSubmitManagerRemittance } from "@/hooks/use-remittances";
+import {
+  useConfirmManagerRemittance,
+  useDeclineManagerRemittance,
+  useSubmitManagerRemittance,
+} from "@/hooks/use-remittances";
 import {
   runWrite,
   validateRemittanceConfirm,
@@ -75,8 +87,12 @@ export function RemittancePage() {
   const [period, setPeriod] = useState(periodNow);
   const [branchFilter, setBranchFilter] = useState("all");
   // Owner view: Day, week, month or chosen dates, by submission date.
-  const { state: ownerPeriod, setState: setOwnerPeriod, range: ownerRange, label: ownerRangeLabel } =
-    usePeriodFilter(db.tenant.referenceDate);
+  const {
+    state: ownerPeriod,
+    setState: setOwnerPeriod,
+    range: ownerRange,
+    label: ownerRangeLabel,
+  } = usePeriodFilter(db.tenant.referenceDate);
   const [statusFilter, setStatusFilter] = useState(managerMode ? "all" : "submitted");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<"submit" | "confirm" | "decline" | null>(null);
@@ -150,7 +166,13 @@ export function RemittancePage() {
   };
   const submit = async () => {
     setBusy(true);
-    const input = { period, cashAmount: numericCash, transferAmount: numericTransfer, transferReference: reference, note };
+    const input = {
+      period,
+      cashAmount: numericCash,
+      transferAmount: numericTransfer,
+      transferReference: reference,
+      note,
+    };
     const result = await runWrite(validateRemittanceSubmit(db, scope, input), () =>
       submitRemittance.mutateAsync({
         p_period: period,
@@ -174,9 +196,14 @@ export function RemittancePage() {
     const result =
       kind === "confirm"
         ? await runWrite(validateRemittanceConfirm(db, scope, actionRow), () =>
-            confirmRemittance.mutateAsync({ p_remittance_id: actionRow.id }))
+            confirmRemittance.mutateAsync({ p_remittance_id: actionRow.id }),
+          )
         : await runWrite(validateRemittanceDecline(db, scope, actionRow, declineReason), () =>
-            declineRemittance.mutateAsync({ p_remittance_id: actionRow.id, p_reason: declineReason.trim() }));
+            declineRemittance.mutateAsync({
+              p_remittance_id: actionRow.id,
+              p_reason: declineReason.trim(),
+            }),
+          );
     setBusy(false);
     if (!result.ok) {
       setErrors(result.errors);
@@ -189,7 +216,9 @@ export function RemittancePage() {
   if (isLoading || error) {
     return (
       <AppShell title="Remittance">
-        <DataGate isLoading={isLoading} error={error}>{null}</DataGate>
+        <DataGate isLoading={isLoading} error={error}>
+          {null}
+        </DataGate>
       </AppShell>
     );
   }
@@ -318,7 +347,11 @@ export function RemittancePage() {
         </div>
         <Panel
           title="Remittance history"
-          subtitle={`${managerBranch?.name ?? "Assigned branch"} · ${formatMonth(period)}`}
+          subtitle={
+            showBranches()
+              ? `${managerBranch?.name ?? "Assigned branch"} · ${formatMonth(period)}`
+              : formatMonth(period)
+          }
           className="mt-5 min-w-0 overflow-hidden"
         >
           <RemittanceTable
@@ -468,17 +501,23 @@ export function RemittancePage() {
         className="mt-5 min-w-0 overflow-hidden"
         action={
           <div className="flex flex-wrap gap-2">
-          <PeriodFilter today={db.tenant.referenceDate} value={ownerPeriod} onChange={setOwnerPeriod} />
-          <FilterSelect
-            label="Branch"
-            value={branchFilter}
-            onChange={setBranchFilter}
-            options={[
-              { value: "all", label: "All branches" },
-              ...branches.map((branch) => ({ value: branch.id, label: branch.name })),
-            ]}
-            className="w-40"
-          />
+            <PeriodFilter
+              today={db.tenant.referenceDate}
+              value={ownerPeriod}
+              onChange={setOwnerPeriod}
+            />
+            {needsBranchPicker(branches.length) && (
+              <FilterSelect
+                label="Branch"
+                value={branchFilter}
+                onChange={setBranchFilter}
+                options={[
+                  { value: "all", label: "All branches" },
+                  ...branches.map((branch) => ({ value: branch.id, label: branch.name })),
+                ]}
+                className="w-40"
+              />
+            )}
           </div>
         }
       >
@@ -660,7 +699,7 @@ function RemittanceTable({
           <tr className="text-caption uppercase text-muted-foreground">
             {[
               ...(managerMode ? [] : ["Manager"]),
-              "Branch",
+              ...(showBranches() ? ["Branch"] : []),
               "Period",
               "Total Received",
               "Expenses",
@@ -700,13 +739,17 @@ function RemittanceTable({
               <div>
                 <p className="text-xs font-semibold">
                   {managerMode
-                    ? db.branches.find((branch) => branch.id === row.branchId)?.name
+                    ? showBranches()
+                      ? db.branches.find((branch) => branch.id === row.branchId)?.name
+                      : "Remittance"
                     : db.users.find((user) => user.id === row.managerId)?.name}
                 </p>
                 <p className="mt-1 text-caption text-muted-foreground">
                   {managerMode
                     ? formatMonth(row.period)
-                    : `${db.branches.find((branch) => branch.id === row.branchId)?.name ?? "Branch"} · ${formatMonth(row.period)}`}
+                    : showBranches()
+                      ? `${db.branches.find((branch) => branch.id === row.branchId)?.name ?? "Branch"} · ${formatMonth(row.period)}`
+                      : formatMonth(row.period)}
                 </p>
               </div>
               <RemittanceBadge status={row.status} />
@@ -775,9 +818,11 @@ function RemittanceRow({
             {db.users.find((user) => user.id === row.managerId)?.name ?? "Manager"}
           </td>
         )}
-        <td className="px-4 py-3">
-          {db.branches.find((branch) => branch.id === row.branchId)?.name ?? "Branch"}
-        </td>
+        {showBranches() && (
+          <td className="px-4 py-3">
+            {db.branches.find((branch) => branch.id === row.branchId)?.name ?? "Branch"}
+          </td>
+        )}
         <td className="px-4 py-3">{formatMonth(row.period)}</td>
         <td className="px-4 py-3">{formatNaira(row.totalReceived)}</td>
         <td className="px-4 py-3">{formatNaira(row.expenseAmount)}</td>
@@ -851,19 +896,20 @@ function RemittanceActions({
   );
 }
 
-function ManagerRemittanceSummary({
-  row,
-  db,
-}: {
-  row: ManagerRemittance;
-  db: Db;
-}) {
+function ManagerRemittanceSummary({ row, db }: { row: ManagerRemittance; db: Db }) {
   return (
     <div>
       <div className="mb-3 grid grid-cols-2 gap-3 rounded-md border border-border bg-muted/20 p-4 text-xs sm:grid-cols-3">
         {[
           ["Manager", db.users.find((user) => user.id === row.managerId)?.name ?? "Manager"],
-          ["Branch", db.branches.find((branch) => branch.id === row.branchId)?.name ?? "Branch"],
+          ...(showBranches()
+            ? [
+                [
+                  "Branch",
+                  db.branches.find((branch) => branch.id === row.branchId)?.name ?? "Branch",
+                ],
+              ]
+            : []),
           ["Period", formatMonth(row.period)],
           ["Total Received", formatNaira(row.totalReceived)],
           ["Expenses", formatNaira(row.expenseAmount)],
@@ -939,7 +985,11 @@ function RemittanceDetails({
                 {remittance.paymentIds.length} eligible payment records ·{" "}
                 {remittance.expenseIds.length} recorded expenses
               </p>
-              <p className="mt-1 text-caption text-muted-foreground">{branch?.name ?? "Branch"}</p>
+              {showBranches() && (
+                <p className="mt-1 text-caption text-muted-foreground">
+                  {branch?.name ?? "Branch"}
+                </p>
+              )}
             </div>
           </>
         )}

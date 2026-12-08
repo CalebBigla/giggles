@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { showBranches } from "@/lib/features";
 import { ChannelBadge } from "@/components/customers/channel-badge";
 import { WarehouseSaleDialog } from "@/components/customers/warehouse-sale-dialog";
 import { VisitPanel } from "@/components/visits/visit-panel";
@@ -44,7 +45,10 @@ import { BRAND_NAME } from "@/lib/brand";
 
 /** Customer data is user-entered; escape it before writing the printable statement. */
 const escapeHtml = (value: string) =>
-  value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+  value.replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!,
+  );
 
 const orderTone = {
   paid: "status-success",
@@ -58,17 +62,25 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
   const userId = useCurrentUserId();
   const scope = getAccessScope(db, userId);
   const customer = db.customers.find((c) => c.id === customerId);
-  const [dialog, setDialog] = useState<"edit" | "order" | "payment" | "limit" | "reassign" | "sale" | null>(null);
+  const [dialog, setDialog] = useState<
+    "edit" | "order" | "payment" | "limit" | "reassign" | "sale" | null
+  >(null);
   // Owner: void a confirmed customer payment (moved here from Payments, which is pay-ins only).
   const [voiding, setVoiding] = useState<string | null>(null);
   const voidCustomerPayment = useVoidCustomerPayment();
-  const { accounts, isLoading: accountsLoading, error: accountsError } = useCustomerAccounts(db, scope);
+  const {
+    accounts,
+    isLoading: accountsLoading,
+    error: accountsError,
+  } = useCustomerAccounts(db, scope);
   const { data: allOrders = [] } = useCustomerOrders(scope.canViewOrders);
 
   if (isLoading || error || accountsLoading || accountsError)
     return (
       <AppShell title="Customer">
-        <DataGate isLoading={isLoading || accountsLoading} error={error ?? accountsError}>{null}</DataGate>
+        <DataGate isLoading={isLoading || accountsLoading} error={error ?? accountsError}>
+          {null}
+        </DataGate>
       </AppShell>
     );
   if (!customer || !canAccessCustomer(scope, customer))
@@ -89,7 +101,8 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
   // The order book: orders raised for this customer and where each one is.
   const book = allOrders.filter((o) => o.customerId === customer.id);
   const inProgress = book.filter((o) => o.status !== "acknowledged");
-  const codeOf = (orderId: string) => book.find((o) => o.id === orderId)?.code ?? orderId.slice(0, 8).toUpperCase();
+  const codeOf = (orderId: string) =>
+    book.find((o) => o.id === orderId)?.code ?? orderId.slice(0, 8).toUpperCase();
   const isRep = scope.user.role === "sales_rep";
   const canWarehouseSell = canAct && scope.user.role === "storekeeper" && !!scope.user.branchId;
   const canOrder = canAct && scope.canRaiseOrders && customer.assignedRepId === scope.user.id;
@@ -248,9 +261,11 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
 
       <Panel title="Details" className="mt-4">
         <div className="grid gap-4 p-5 sm:grid-cols-4">
-          <DetailItem label="Branch">
-            {db.branches.find((b) => b.id === customer.branchId)?.name ?? "All branches"}
-          </DetailItem>
+          {showBranches() && (
+            <DetailItem label="Branch">
+              {db.branches.find((b) => b.id === customer.branchId)?.name ?? "All branches"}
+            </DetailItem>
+          )}
           <DetailItem label="Address">{customer.address || "—"}</DetailItem>
           <DetailItem label="Sales rep">{name(customer.assignedRepId ?? undefined)}</DetailItem>
           <DetailItem label="Created by">{name(customer.createdBy)}</DetailItem>
@@ -261,7 +276,9 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
       <Tabs defaultValue="ledger" className="mt-4">
         <TabsList>
           <TabsTrigger value="ledger">Ledger</TabsTrigger>
-          <TabsTrigger value="orders">Order book ({Math.max(book.length, orders.length)})</TabsTrigger>
+          <TabsTrigger value="orders">
+            Order book ({Math.max(book.length, orders.length)})
+          </TabsTrigger>
           <TabsTrigger value="payments">Payments ({payments.length})</TabsTrigger>
         </TabsList>
         <TabsContent value="ledger">
@@ -293,21 +310,37 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
         </TabsContent>
         <TabsContent value="orders">
           {inProgress.length > 0 && (
-            <Panel className="mb-4" title="Orders in progress" subtitle="Raised by the rep, fulfilled by the storekeeper, then acknowledged by the rep">
+            <Panel
+              className="mb-4"
+              title="Orders in progress"
+              subtitle="Raised by the rep, fulfilled by the storekeeper, then acknowledged by the rep"
+            >
               <ul className="divide-y divide-border">
-                {inProgress.map((o) => <OrderRow key={o.id} o={o} db={db} scope={scope} />)}
+                {inProgress.map((o) => (
+                  <OrderRow key={o.id} o={o} db={db} scope={scope} />
+                ))}
               </ul>
             </Panel>
           )}
-          <Panel title="Fulfilled orders" subtitle="On the customer's account from the day the storekeeper fulfilled them">
+          <Panel
+            title="Fulfilled orders"
+            subtitle="On the customer's account from the day the storekeeper fulfilled them"
+          >
             {orders.length ? (
               <Table head={["Order", "Date", "Items", "Rep", "Total", "Paid", "Status"]}>
                 {orders.map((o) => (
                   <tr key={o.orderId}>
-                    <td className="px-4 py-3 font-mono text-caption font-bold">{codeOf(o.orderId)}</td>
+                    <td className="px-4 py-3 font-mono text-caption font-bold">
+                      {codeOf(o.orderId)}
+                    </td>
                     <td className="px-4 py-3 text-muted-foreground">{formatDate(o.date)}</td>
                     <td className="px-4 py-3">
-                      {o.lines.map((l) => `${product(l.productId)} × ${l.quantity}${l.isPromo ? " (promo)" : ""}`).join(", ")}
+                      {o.lines
+                        .map(
+                          (l) =>
+                            `${product(l.productId)} × ${l.quantity}${l.isPromo ? " (promo)" : ""}`,
+                        )
+                        .join(", ")}
                     </td>
                     <td className="px-4 py-3">{name(o.salesRepId)}</td>
                     <td className="px-4 py-3 font-bold tabular-nums">
@@ -323,14 +356,35 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
                 ))}
               </Table>
             ) : (
-              <EmptyState title="No fulfilled orders yet." {...(canOrder ? { detail: "Raise an order with New order; it appears here once the storekeeper fulfils it." } : {})} />
+              <EmptyState
+                title="No fulfilled orders yet."
+                {...(canOrder
+                  ? {
+                      detail:
+                        "Raise an order with New order; it appears here once the storekeeper fulfils it.",
+                    }
+                  : {})}
+              />
             )}
           </Panel>
         </TabsContent>
         <TabsContent value="payments">
-          <Panel title="Payments" subtitle="Credited to the account as soon as the rep records them">
+          <Panel
+            title="Payments"
+            subtitle="Credited to the account as soon as the rep records them"
+          >
             {payments.length ? (
-              <Table head={["Date", "Payment", "Amount", "Method", "Collected by", "Status", ...(scope.canConfirmPayments ? [""] : [])]}>
+              <Table
+                head={[
+                  "Date",
+                  "Payment",
+                  "Amount",
+                  "Method",
+                  "Collected by",
+                  "Status",
+                  ...(scope.canConfirmPayments ? [""] : []),
+                ]}
+              >
                 {payments.map((p) => (
                   <tr key={p.id}>
                     <td className="px-4 py-3 text-muted-foreground">{formatDate(p.paymentDate)}</td>
@@ -342,14 +396,28 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
                     <td className="px-4 py-3">{p.method === "cash" ? "Cash" : "Transfer"}</td>
                     <td className="px-4 py-3">{name(p.receivedBy)}</td>
                     <td className="px-4 py-3">
-                      <PaymentStatusBadge status={p.status} voided={p.status === "declined" && !!p.confirmedAt} />
-                      {p.declineReason && <p className="mt-1 text-caption text-muted-foreground">{p.declineReason}</p>}
+                      <PaymentStatusBadge
+                        status={p.status}
+                        voided={p.status === "declined" && !!p.confirmedAt}
+                      />
+                      {p.declineReason && (
+                        <p className="mt-1 text-caption text-muted-foreground">{p.declineReason}</p>
+                      )}
                     </td>
                     {scope.canConfirmPayments && (
                       <td className="px-2 py-3 text-right">
-                        <RowActions label={`Actions for payment ${p.id}`} actions={[
-                          { label: "Void payment", icon: Ban, danger: true, hidden: p.status !== "confirmed", onSelect: () => setVoiding(p.id) },
-                        ]} />
+                        <RowActions
+                          label={`Actions for payment ${p.id}`}
+                          actions={[
+                            {
+                              label: "Void payment",
+                              icon: Ban,
+                              danger: true,
+                              hidden: p.status !== "confirmed",
+                              onSelect: () => setVoiding(p.id),
+                            },
+                          ]}
+                        />
                       </td>
                     )}
                   </tr>
@@ -384,7 +452,12 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
         />
       )}
       {canWarehouseSell && (
-        <WarehouseSaleDialog open={dialog === "sale"} onOpenChange={(o) => setDialog(o ? "sale" : null)} customer={customer} branchId={scope.user.branchId ?? ""} />
+        <WarehouseSaleDialog
+          open={dialog === "sale"}
+          onOpenChange={(o) => setDialog(o ? "sale" : null)}
+          customer={customer}
+          branchId={scope.user.branchId ?? ""}
+        />
       )}
       {canAct && (
         <RecordCustomerPaymentDialog

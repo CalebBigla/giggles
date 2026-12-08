@@ -1,13 +1,24 @@
 import { describe, expect, test } from "bun:test";
 import { landingFor } from "../src/lib/landing";
 import { FEATURES } from "../src/lib/features";
-import { LEGACY_STORAGE_KEYS, MIGRATE_STORAGE_SNIPPET, STORAGE_KEYS, migrateLegacyStorage } from "../src/lib/storage-keys";
+import {
+  LEGACY_STORAGE_KEYS,
+  MIGRATE_STORAGE_SNIPPET,
+  STORAGE_KEYS,
+  migrateLegacyStorage,
+} from "../src/lib/storage-keys";
 
 class MemoryStorage {
   data = new Map<string, string>();
-  getItem(k: string) { return this.data.has(k) ? this.data.get(k)! : null; }
-  setItem(k: string, v: string) { this.data.set(k, String(v)); }
-  removeItem(k: string) { this.data.delete(k); }
+  getItem(k: string) {
+    return this.data.has(k) ? this.data.get(k)! : null;
+  }
+  setItem(k: string, v: string) {
+    this.data.set(k, String(v));
+  }
+  removeItem(k: string) {
+    this.data.delete(k);
+  }
 }
 
 describe("owner landing", () => {
