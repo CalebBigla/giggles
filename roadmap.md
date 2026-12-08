@@ -25,4 +25,13 @@
 - [x] docs/LEDGER_FINDINGS.md: ledger vs sales (F1–F5) with demo-data examples and a proposed Phase 4 fix
 - [x] Characterisation tests: pglite 55 checks, bun 11 tests (sales, ledger, payments, stock, rep cash, targets)
 - [x] docs/TEMPLATE_LEFTOVERS.md: Friscon keys, branch wording, unused dashboards
-- [ ] Decisions needed before Phase 1/4/7: rep stock in hand (retired in 0048), hand-off chain (Owner confirms transfers today), sale moment, counter sales to rep customers
+- [x] Decisions (Caleb, 2026-12-08): reps hold no stock; manager confirms cash and transfers and remits everything to the Owner; warehouse payments go through the manager; a sale counts when the customer pays and the rep records it (orders are debt); counter sales to a rep's customer are the rep's; old ORD numbers stay, new sales get a short ID
+
+### Phase 1 — Clean-up, identity and owner screen
+- [x] `FEATURES.ownerDashboard` off: the Owner lands on the Manager dashboard, permissions unchanged; owner overview PARKED
+- [x] `friscontech-*` browser keys renamed to `giggles-*`, saved values moved on first load (sign-in session was never under a Friscon key)
+- [x] Branch wording hidden on ~35 live screens while multi-branch is off (`showBranches()`, `needsBranchPicker()`)
+- [x] Six unused components marked PARKED (not deleted)
+- [x] README rewritten; business name fixable in Settings (owner-only, tested)
+- [x] `npm run demo:refresh`: today's activity for every role, safe to run twice
+- [x] Checked as Owner, Manager, Storekeeper and Rep: each sees today's data (Owner and Manager see identical figures)

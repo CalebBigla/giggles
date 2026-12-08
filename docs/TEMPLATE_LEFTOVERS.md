@@ -1,5 +1,7 @@
 # Leftovers from the original template — Phase 0 list
 
+> **Phase 1 status:** the Friscon keys, README, branch wording and unused components below are dealt with. Kept for the record.
+
 Input for Phase 1 (clean-up). Nothing here was changed in Phase 0.
 
 ## 1. "Friscon" / "friscontech" strings and browser storage keys

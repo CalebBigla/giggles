@@ -1,25 +1,50 @@
 # Giggles
 
-CalebBigla/Friscontech-Web-App
-import this project from github
+Sales, stock and cash control for a diaper distribution business. Sales reps visit
+customers and raise orders, the storekeeper fulfils them from the warehouse, the
+manager confirms the money reps hand in, and the Owner sees the whole business.
 
-This project was built with [Lovable](https://lovable.dev).
+Built with TanStack Start, React, TypeScript and Tailwind. The database is PostgreSQL
+(currently hosted on Supabase); every write goes through a database function that
+checks who is allowed to do it.
 
-## Build with Lovable
+## Run it locally
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/d6fc3b45-ec9f-4fab-9720-1a1b483da9c4).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+You need Node.js 22 or newer.
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+npm install
+cp .env.example .env.local   # then fill in the values
+set -a; source .env.local; set +a; npm run dev
 ```
+
+The `set -a; source …` part makes the server code see the values in `.env.local`.
+
+## Demo data
+
+To give every role a realistic "today" before a demo:
+
+```sh
+npm run demo:refresh
+```
+
+See [scripts/demo-seed/README.md](scripts/demo-seed/README.md) for the demo accounts and
+how the data was built.
+
+## Checks
+
+```sh
+npx tsc --noEmit         # types
+bun test                 # screen logic
+npm run db:test:local    # database rules, on an in-memory PostgreSQL
+npm run build
+```
+
+## Where things are
+
+- `src/lib/features.ts`: module switches. A module that is off is hidden, not deleted.
+- `drizzle/migrations/`: the database schema and functions (append-only).
+- `docs/`: flows, ledger findings and the phased fine-tuning plan.
+
+This project also syncs with the [Lovable](https://lovable.dev) editor: changes pushed to
+`main` on GitHub show up there.
