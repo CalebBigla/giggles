@@ -114,7 +114,7 @@ function AuthFrame({ title, subtitle, children, footer }: { title: string; subti
         </div>
 
         <footer className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4 pb-6 text-xs text-muted-foreground lg:justify-end lg:px-8">
-          <span className="inline-flex items-center gap-1.5"><Lock className="size-3.5 text-[oklch(0.6_0.16_150)]" aria-hidden="true" />Secure sign-in</span>
+          <span className="inline-flex items-center gap-1.5"><Lock className="size-3.5 text-success" aria-hidden="true" />Secure sign-in</span>
           <span aria-hidden="true" className="lg:hidden">·</span>
           <span className="lg:hidden">© {new Date().getFullYear()} {BRAND_NAME}</span>
         </footer>
