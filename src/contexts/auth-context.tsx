@@ -20,6 +20,11 @@ import { onAuthStateChange } from "@/services/auth";
 import { setAuthUserRef, setCurrentUserId } from "@/lib/session";
 import type { Role, User, UserStatus } from "@/data/mock-db";
 import { BRAND_NAME } from "@/lib/brand";
+import { RESET_PASSWORD_PATH } from "@/lib/password-recovery";
+
+/** Pages that work without signing in, opened from a link (onboarding form, guarantor form). */
+const onPublicFormPage = () =>
+  typeof window !== "undefined" && /^\/(onboard|guarantor)\//.test(window.location.pathname);
 
 export type AuthStatus = "loading" | "unauthenticated" | "authenticated";
 export type ProfileStatus =
@@ -132,6 +137,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
         setProfileStatus("inactive");
         setProfileError("This profile is not active. Contact your administrator.");
+        // A manager's invitee opens the invite link with a locked (pending) account and
+        // must still be able to set a password there. That page signs out itself once the
+        // password is saved or the person leaves, and the app gives a locked account no data.
+        if (typeof window !== "undefined" && window.location.pathname === RESET_PASSWORD_PATH) return;
         await supabase.auth.signOut();
         return;
       }
@@ -222,7 +231,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setAuthStatus("unauthenticated");
         setProfileStatus("idle");
         setProfileError(null);
-        if (event === "SIGNED_OUT" && wasAuthenticated) navigate({ to: "/login" });
+        // The onboarding and guarantor forms work signed out: an invitee arriving from
+        // the invite email is signed out there (locked account) and stays on the form.
+        if (event === "SIGNED_OUT" && wasAuthenticated && !onPublicFormPage()) navigate({ to: "/login" });
         return;
       }
 

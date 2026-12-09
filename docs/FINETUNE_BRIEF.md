@@ -19,18 +19,36 @@ The software must solve real daily problems for a distribution business:
 - **Performance:** know how each rep is performing.
 - **Records:** keep a clean, traceable record of every transaction.
 
-### A2. Roles in this app (Giggles only)
-| Role | Device | What they do | Who they submit to |
+**The top priority is sales tracking and payment reconciliation.** Every sale and every naira must be traceable from the customer to the bank. Everything else supports that.
+
+### A2. Roles in this app (Giggles)
+| Role | Device | What they do | Reports to |
 |---|---|---|---|
-| **Sales rep** | Phone first | Visits, customer orders, supplies on cash/credit, collects payments, holds stock in hand, remits cash | Manager |
-| **Storekeeper** | Phone first | Receives stock, fulfils orders, issues stock to reps, warehouse counter sales, expiry/low-stock | Manager |
-| **Manager** | Desktop first, fully responsive | Runs Giggles day to day, approves, reviews reps and stock, **is the only role that submits to the owner** (remittances, reports, approvals that need the owner) | Owner |
-| **Owner** | Any | **Absolute control**: full permissions on everything in Giggles (settings, prices, users, approvals, overrides, all records). Oversight only — she does not do daily operations. | — |
+| **Sales rep** | Phone first | Visits shops: **check in → raise order → check out**. Collects **cash only**, then remits it to the accountant. **Cannot record sales**; sees their own confirmed sales. | Manager (work); Accountant (cash) |
+| **Storekeeper** | Phone first | Sees orders to fulfil, fulfils them, receives stock, issues stock to reps, counter sales, low stock and expiry. Remits counter cash to the accountant. | Manager (work); Accountant (cash) |
+| **Accountant** | Desktop first | Sees every order and the value of goods going out. **Confirms all cash remittances and every transfer received into the company account.** Their approval is what turns money into **confirmed sales**. | Owner |
+| **Manager** | Desktop first, fully responsive | Oversees everything (admin view). Sees all activity, including each visit and how long the rep stayed. Reviews reps, stock and exceptions. **Does not handle or confirm money.** Submits operational reports and approvals to the owner. | Owner |
+| **Owner** | Any | **Absolute control**: full permissions on everything (settings, prices, users, approvals, overrides, all records). **The only role that can onboard new staff.** | — |
 
 Rules:
-- Reps and storekeeper **never** submit directly to the owner. Every hand-off goes rep/storekeeper → manager → owner.
-- The owner keeps every permission she has today. Only the **Owner Dashboard screen** is switched off (see Phase 1). Her cross-company dashboard will be a separate product that sits above Giggles and the other four companies' systems. It is **out of scope** here.
-- When the owner signs in to Giggles, she lands on the Manager dashboard with full owner permissions, and every module is available to her.
+- **Money chain:** customers pay transfers **directly into the company account**; reps never receive transfers. Cash goes rep/storekeeper → **accountant**. Only the accountant (or the owner) confirms money.
+- **Work chain:** rep and storekeeper → manager → owner. Reps and the storekeeper never submit directly to the owner.
+- Only the **owner** onboards staff. The manager can *request* a new staff member; the owner approves (see Phase 1).
+- The owner keeps every permission she has today. Only the **Owner Dashboard screen** is switched off in Giggles (Phase 1). When she signs in to Giggles she lands on the Manager dashboard with full owner permissions.
+
+### A2b. The group: five separate companies (context for design decisions)
+- Hannie owns five independent companies. Each has **its own web app** (own frontend and backend), its own manager and its own staff:
+  - **Giggles** (diaper and wipes distribution)
+  - **Toumadeen** (real estate)
+  - **Rush Hour** (logistics; also gets Android/iOS apps)
+  - **Agrovest** (farm produce export)
+  - **Roadcons** (road construction)
+- **One PostgreSQL database for all five, separated by `company_id`** (the current `tenant_id` plays this role).
+- **Owner and Accountant are the only cross-company roles.** They will share one Owner & Accountant portal that reads across all five, with role-based access for just those two. That portal is a separate, later product. **For now, the Accountant role is built inside Giggles** so the money flow works, and it must be designed so the portal can reuse it.
+- Rules this creates for Giggles work today:
+  - Every new table has `tenant_id`, and every query and policy filters by it.
+  - Accountant and owner identities must not be tied to a single company. Don't hard-code "one user = one tenant" in any new code; a user may later hold a role in several companies.
+  - Give money tables stable, documented columns (amount, status, confirmed_by, confirmed_at, method, references), so the portal can later read them through read-only reporting views.
 
 ### A3. Repo and stack facts
 - Repo: `CalebBigla/Giggles`. `main` is two-way synced with the Lovable project `d6fc3b45-ec9f-4fab-9720-1a1b483da9c4`. Anything merged to `main` goes live in Lovable.
@@ -58,13 +76,15 @@ Portability rules for all new work:
 4. **Files go through one storage adapter** (see Phase 6). Components must never call `supabase.storage` directly.
 5. Keep standard types: `uuid`, `numeric(14,2)` for money, `timestamptz`, `date`, `text` + CHECK constraints. Never store money in floats.
 6. Every write RPC takes `p_idempotency_key` (existing rule; keeps offline mode possible later).
+7. **Plan for a shared database.** In production, each company's backend will connect with its **own database login**, restricted by RLS and grants to its own `company_id`. The owner/accountant portal will connect with a read-mostly login. Don't write code that assumes it can see other companies' rows.
 
 ### A5. Product principles
 1. **Simple enough for a rep with a cheap Android phone and weak data.** Plain English, short labels, one main action per screen, no accounting jargon on rep and storekeeper screens. Every number has a label that says what it is ("Cash with you", not "Outstanding remittable balance").
 2. **Every number can be traced.** Tapping a total shows the records that make it up.
 3. **Nothing is silently deleted.** Records are voided with a reason and stay in history.
 4. **Premium feel.** Calm layout, generous spacing, consistent components, smooth but quick motion, and polished empty and loading states. It should feel like a product Hannie would pay for, not a template.
-5. **Nigerian context.** Show money as `₦1,250,000` and short form as `₦1.25M`. Dates read like "Mon 7 Dec". Phone numbers are Nigerian format. Assume WhatsApp is how documents get shared.
+5. **The system never contacts customers.** No SMS, WhatsApp or e-mail to customers, and no customer confirmations. All checking happens inside the team.
+6. **Nigerian context.** Show money as `₦1,250,000` and short form as `₦1.25M`. Dates read like "Mon 7 Dec". Phone numbers are Nigerian format. Assume WhatsApp is how documents get shared.
 
 ---
 
@@ -137,24 +157,29 @@ Portability rules for all new work:
 ## PART C — Design System (applies from Phase 2 onward)
 
 ### C1. Colour themes
-The current coral/mint/yellow palette is **replaced**. Light and dark must use **the same token names**: every token defined in `:root` must also be defined in `.dark`, with nothing hard-coded in components.
+Giggles' brand colour is **turquoise**. The coral/mint/yellow palette, and the olive green from an earlier draft, are both **replaced**. (For reference only: Toumadeen is royal blue `#1E4FB0`. Each company app has its own colour on the same design system.)
 
-**Light — olive green on white**
+Light and dark must use **the same token names**: every token defined in `:root` must also be defined in `.dark`, with nothing hard-coded in components.
+
+Pure turquoise (`#40E0D0`) is too light for text or buttons on white (1.6:1 contrast), so the palette uses a **deep turquoise** for anything that carries text and a **bright turquoise** as an accent.
+
+**Light — turquoise on white**
 | Token | Hex | Use |
 |---|---|---|
 | `--background` | `#FFFFFF` | Page |
 | `--card` / surface | `#FFFFFF` | Cards (separate from the page with a border and soft shadow) |
-| `--muted` | `#F5F6F0` | Subtle fills, table stripes, inputs |
-| `--border` | `#E4E7DC` | Dividers, card borders |
-| `--foreground` | `#1C1F17` | Main text |
-| `--muted-foreground` | `#5B6150` | Secondary text (6.4:1 on white) |
-| `--primary` | `#4E5D2A` | Olive: buttons, active tab, links, progress (7.2:1 with white text) |
-| `--primary-hover` | `#3F4B21` | Hover/pressed |
-| `--primary-soft` | `#EDF0E2` | Tonal buttons, selected rows, chips |
-| `--primary-foreground` | `#FFFFFF` | Text on olive |
-| success / soft | `#1E6B3A` / `#E6F4EA` | Paid, completed |
-| warning / soft | `#8A5300` / `#FDF1DC` | Due soon, low stock |
-| danger / soft | `#B3261E` / `#FCE8E6` | Overdue, out of stock, void |
+| `--muted` | `#F3F7F7` | Subtle fills, table stripes, inputs |
+| `--border` | `#DCE7E6` | Dividers, card borders |
+| `--foreground` | `#14201F` | Main text |
+| `--muted-foreground` | `#55605F` | Secondary text (6.5:1 on white) |
+| `--primary` | `#08706C` | Deep turquoise: buttons, active tab, links (5.9:1 with white text) |
+| `--primary-hover` | `#065A57` | Hover/pressed |
+| `--primary-soft` | `#E3F6F4` | Tonal buttons, selected rows, chips |
+| `--primary-foreground` | `#FFFFFF` | Text on primary |
+| `--accent` | `#2EC4B6` | Bright turquoise: progress fills, highlights, chart series. Use dark text on it, never white. |
+| success / soft | `#1E6B3A` / `#E6F4EA` | Paid, confirmed |
+| warning / soft | `#8A5300` / `#FDF1DC` | Pending, due soon, low stock |
+| danger / soft | `#B3261E` / `#FCE8E6` | Overdue, out of stock, rejected, void |
 | info / soft | `#1F5FA8` / `#E7F0FB` | In progress, with storekeeper |
 
 **Dark — charcoal black**
@@ -167,20 +192,21 @@ The current coral/mint/yellow palette is **replaced**. Light and dark must use *
 | `--border` | `#2F2F2F` | Dividers |
 | `--foreground` | `#F2F2EF` | Main text |
 | `--muted-foreground` | `#A9ABA2` | Secondary text (7.9:1) |
-| `--primary` | `#A7B86E` | Light olive (8.5:1 on charcoal) |
-| `--primary-hover` | `#B8C882` | Hover/pressed |
-| `--primary-soft` | `#2A301C` | Tonal fills |
-| `--primary-foreground` | `#141414` | Text on olive |
+| `--primary` | `#3DD6C6` | Bright turquoise (10.2:1 on charcoal) |
+| `--primary-hover` | `#62E2D5` | Hover/pressed |
+| `--primary-soft` | `#10302D` | Tonal fills |
+| `--primary-foreground` | `#0B1F1D` | Text on primary |
+| `--accent` | `#3DD6C6` | Progress fills, highlights |
 | success / soft | `#6FCF8E` / `#17301F` | |
 | warning / soft | `#F2B65A` / `#33270F` | |
 | danger / soft | `#F28B82` / `#3A1A18` | |
 | info / soft | `#8AB4F8` / `#16263D` | |
 
-All text/background pairs above have been checked at WCAG AA or better (minimum 5.5:1). `styles.css` uses `oklch()`, so convert these hex values to oklch in the existing format and keep the hex in a comment.
+All text/background pairs above have been checked at WCAG AA or better. `styles.css` uses `oklch()`, so convert these hex values to oklch in the existing format and keep the hex in a comment. Check every new pairing you introduce.
 
 Theme rules:
 - Remove every hard-coded colour (hex, `oklch()`, or Tailwind palette classes like `text-green-600` or `bg-orange-100`) from components and the scoped `.operational-dashboard` overrides. Everything uses tokens.
-- Charts use tokens too: primary olive, plus a small neutral and status series that is readable in both modes.
+- Charts use tokens too: primary turquoise, plus a small neutral and status series that is readable in both modes.
 - Theme choice: Light / Dark / System, in the header or user menu. Default to System. No flash on load (the existing `THEME_BOOT_SCRIPT` handles this).
 - Keep the user's saved theme: migrate the old `friscontech-theme` localStorage value to the new `giggles-theme` key on first load.
 
@@ -200,7 +226,7 @@ Theme rules:
 ### C3. Mobile first (rep and storekeeper)
 - Design at **360 px first**, then scale up.
 - **Bottom tab bar** with at most 5 items:
-  - Rep: Today · Customers · New sale · Visits · More
+  - Rep: Today · Customers · **Visit** (centre) · My sales (read-only) · More
   - Storekeeper: Today · Orders · Stock · Sell · More
 - The main action sits in the thumb zone, as a sticky bottom action bar above the tabs.
 - Tap targets are at least 48 × 48 px. Inputs use 16 px text (stops iOS zoom). Amounts and quantities use `inputmode="numeric"`.
@@ -231,7 +257,7 @@ Theme rules:
 ### C6. Content and empty states
 - Every empty state says what will appear there and what to do next, with one button.
 - Every error says what happened and what to try, in plain words. Never show raw error codes to reps.
-- Confirm only destructive or money-moving actions, and say exactly what will happen: "Remit ₦486,000 to Akin?"
+- Confirm only destructive or money-moving actions, and say exactly what will happen: "Remit ₦486,000 to the accountant?"
 
 ---
 
@@ -245,7 +271,7 @@ Theme rules:
 Tasks:
 1. Run the baseline and record the results.
 2. Map the main flows in a short doc, `docs/FLOWS.md`. For each, name the screens, RPCs and tables involved and what each writes:
-   - rep order → storekeeper fulfils → rep confirms delivery → customer ledger → payment → rep remits to manager → manager remits to owner
+   - rep visit → order → storekeeper fulfils → rep confirms delivery → customer ledger → payment → the current remittance path rep → manager → owner (this changes to rep → accountant in Phase 4)
    - warehouse counter sale
    - stock in → issue to rep → rep stock in hand
    - customer visit
@@ -275,45 +301,144 @@ Tasks:
    - Fix the tenant display name "giggle" → "Giggles" through the existing settings RPC.
    - Hide branch wording everywhere while `multiBranch` is off.
    - Park unused dashboards with comments. Do not delete them.
-3. **Demo data refresh:**
+3. **Only the owner onboards staff:**
+   - Today a manager can invite storekeepers and reps (`src/lib/team-invites.functions.ts` and the invite RPCs). Change this so **only the owner can send an invite or activate a staff account**, enforced in the database, not just the UI.
+   - The manager gets a **"Request new staff"** form (name, phone/email, role, reason). It lands in the owner's approvals; one tap approves it and sends the invite.
+   - Existing staff accounts are untouched. Add pglite tests: a manager cannot invite; the owner can; an approved request sends exactly one invite.
+4. **Demo data refresh:**
    - Extend the demo data through the current date with the existing seed scripts, so every role sees realistic "today" activity: sales, visits, orders, payments and stock movements.
    - Make the refresh repeatable, e.g. `scripts/demo-seed/README.md` with one command to run before a demo.
-4. Check that all four landings (owner → manager view, manager, storekeeper, rep) work.
+5. Check that all four landings (owner → manager view, manager, storekeeper, rep) work.
 
-### Phase 2 — Theme: olive/white light and charcoal dark, in sync
+### Phase 2 — Theme: turquoise/white light and charcoal dark, in sync
 1. Replace the palette with Part C1. Define every token in both `:root` and `.dark`.
 2. Remove all hard-coded colours (search `src/` for `#`, `oklch(`, `rgb(` and Tailwind palette colour classes) and move each to a token.
 3. Update the scoped `.operational-dashboard` overrides, charts, badges, pills, progress bars, focus rings and shadows (lighter shadows in dark mode, with a subtle inner top highlight).
 4. Theme switcher: Light / Dark / System, with no flash on load.
 5. Verify every screen in both modes. Include a side-by-side screenshot grid in the report.
 
-### Phase 3 — Roles, permissions and hand-offs
-1. Write a permission matrix (`docs/PERMISSIONS.md`): role × action (view/create/edit/void/approve/submit) for every module.
-2. Enforce and test the hand-off chain:
-   - Rep and storekeeper submissions (cash remittances, stock requests, returns and anything else that needs approval) go **only to the manager**.
-   - **Only the manager submits to the owner.**
-   - The owner can view, approve, override and edit everything.
-3. Add pglite tests:
-   - A rep or storekeeper cannot submit to the owner.
-   - A manager can.
-   - The owner can perform every action.
-   - Other roles cannot read records outside their scope.
+### Phase 3 — Roles, permissions and hand-offs (adds the Accountant)
+1. **Add the `accountant` role** to Giggles:
+   - Add it to the role type, the signup trigger and the invite flow (owner-only), RLS helpers and `RoleGate`, plus a demo accountant account for the role switcher.
+   - Accountant access:
+     - **Read:** all orders, deliveries, customers, ledgers, payments, remittances and stock movements.
+     - **Write:** only money confirmations and the records described in Phase 4. No stock, customer or user changes.
+   - Design it per Part A2b, so the same person can later hold the role in all five companies.
+2. Write a permission matrix (`docs/PERMISSIONS.md`): role × action (view/create/edit/void/approve/submit) for every module, matching Part A2.
+3. **Enforce the two chains, and test them in pglite:**
+   - **Money:** only the accountant or the owner can confirm cash or transfers. A rep, storekeeper or manager trying to confirm money is refused.
+   - **Work:** rep and storekeeper submissions (stock requests, daily close, returns later) go to the manager. Only the manager submits operational reports and approvals to the owner.
+   - **Staff:** only the owner can invite or activate staff (from Phase 1).
+   - **Sales:** a rep cannot create, edit or void a sale directly.
+   - **Owner:** the owner can perform every action.
+   - **Scope:** no role reads outside its scope.
 4. Update the UI so each role sees only the actions it can actually perform. Never show buttons that fail.
 
-### Phase 4 — Customer ledger and sales correctness
-Based on the Phase 0 findings, and after Caleb approves the proposed fix:
-1. Define one source of truth and document it in `AGENTS.md`:
-   - **Sale:** goods supplied to a customer, cash or credit, once delivered and confirmed.
-   - **Customer ledger:**
-     - Debits are supplies (sales).
-     - Credits are payments and approved returns or adjustments.
-     - The balance is what the customer owes.
-     - Every ledger debit links to its sale; every payment links to its receipt.
-2. Fix whatever path lets a ledger entry bypass sales. A supply recorded in a customer's ledger must appear in sales totals, the rep's dashboard, reports and the customer's history, **without double counting**.
-3. Show **Sales (supplied)** and **Collected (cash received)** side by side wherever both matter, so credit is visible and not confused with cash.
-4. Add a reconciliation check (RPC plus test): for each customer, ledger debits equal the sum of the linked sales, and the ledger balance equals sales minus payments plus adjustments. Show a warning on the manager dashboard if any customer is out of balance.
-5. Backfill: if historic demo rows are wrong, propose a correction migration and **ask before running it**.
-6. Do **not** change how targets are calculated yet. Cash-based targets come later, with the accountant's features.
+### Phase 4 — Visit → order → delivery → payment → confirmed sales (core of the system)
+**This is Giggles' main concern: tracking sales and reconciling payments.** At any moment the owner, accountant and manager must be able to answer four questions:
+- What went out?
+- Who owes us?
+- What money has come in and been confirmed?
+- Where is the cash right now?
+
+Build only after Caleb approves the Phase 0 findings and the plan.
+
+**This phase deliberately changes business rules** (what counts as a sale, targets, the remittance path). The Phase 0 characterisation tests for these figures are *expected* to change:
+- Update them on purpose, listing each old → new expectation in the plan for approval.
+- Every other characterisation test must still pass unchanged.
+
+**No customer messaging.** Do not send SMS, WhatsApp or e-mail to customers, and do not ask customers to confirm anything.
+
+**4.1 The flow (agreed with the client)**
+1. **Visit.** The rep arrives at the shop and taps **Visit → Check in** (time recorded; no GPS in this build).
+2. **Order.** The rep raises the order **inside that visit**. Orders can only be created from an open visit; the order stores `visit_id`.
+3. **Check out.** The rep checks out. The visit duration is recorded, and the manager sees the visit, its duration and the order live.
+4. **Storekeeper.** The order appears in the storekeeper's **Orders to fulfil**. The storekeeper fulfils it, and stock leaves the warehouse.
+5. **Accountant sees it.** The order and the **value of goods going out** appear in the accountant's dashboard as **Pending**.
+6. **Customer ledger.** The value appears as a **debt** in the customer's ledger.
+7. **Payment.**
+   - **Transfer:** the customer pays **directly into the company account**. The accountant records it against the customer when it lands. Reps never receive or record transfers.
+   - **Cash:** the rep collects it and remits it to the **accountant**.
+8. **Accountant confirms.** Only then does the amount count as **sales** for the rep, and the customer's debt goes down.
+9. **Rep is notified** in the app that the customer's payment is confirmed.
+
+**4.2 Definitions (write these into `AGENTS.md`)**
+- **Order:** what the rep raised at the shop. It is not a sale and not a debt.
+- **Supplied:** goods delivered to the customer. This creates the customer's debt and the accountant's Pending item.
+- **Confirmed sales:** money the accountant has confirmed (cash remitted, or a transfer received in the company account), allocated to the customer's supplies.
+  - **This is the "Sales" figure shown to reps, used for targets and rep performance.** Targets switch to confirmed sales in this phase; keep the old calculation behind a flag for comparison.
+  - **Part payments are normal.** A ₦5M supply paid as ₦1M and then ₦3M gives ₦4M confirmed and ₦1M still owed.
+- **Outstanding:** supplied minus confirmed, per customer and per rep, with ageing (Not due / 1–7 / 8–30 / 30+ days).
+- **The rep cannot record sales.** Remove every rep path that creates a sale directly. Keep the **Sales module for reps as read-only**: their confirmed sales, outstanding debts, and what's pending confirmation.
+- The storekeeper's **counter sales** follow the same rule: goods out, then pending, then the accountant confirms the cash.
+
+**4.3 Recommended refinements (propose these in the plan; build only if approved)**
+- **Debt starts at delivery, not at order.** Orders get cancelled and partly fulfilled; booking debt when the order is raised creates false debts.
+  - Order raised = *expected*.
+  - Storekeeper fulfils and the rep confirms delivery = *supplied*. This is when debt and Pending start.
+- **Delivery confirmation.** The rep taps *Delivered* at the shop, with no GPS in this build. If the rep delivers on a later trip, it can be outside the original visit.
+- **Allocation.** Confirmed money is allocated to the customer's oldest unpaid supply first (FIFO), so ageing stays correct. The accountant can override the allocation with a reason.
+- **Unidentified transfers.** Money that lands in the company account without a clear customer goes into an *Unallocated* list until the accountant matches it.
+- **Visit-only orders with a safety valve.** Check-in needs no GPS or signal, so an order is never blocked. Optionally offer a *remote order* (customer called) that needs manager approval, switched **off** by default.
+
+**4.4 Payment statuses**
+| Step | Cash | Transfer |
+|---|---|---|
+| Collected | Rep or storekeeper records "cash collected from customer X" → **With rep** | — (customer pays the company account directly) |
+| Handed over | Rep remits to accountant → **Remitted** | — |
+| Confirmed | Accountant counts and accepts → **Confirmed** (or records a shortage, with reason) | Accountant records the receipt against the customer → **Confirmed** |
+| Reversed | Accountant voids with reason (never deleted) | Accountant reverses a wrong match, with reason |
+
+Rules:
+- The customer's debt drops only on **Confirmed**.
+- Cash "With rep" is shown to the rep, manager and accountant as a liability on the rep.
+- Every status change is audited (who, when, why).
+- Transfers have a field for a proof-of-payment or bank reference upload (Phase 6). Until then, a bank reference is required.
+
+**4.5 Rep daily close**
+One screen per rep per day:
+- Visits (with durations)
+- Orders raised
+- Goods supplied
+- Cash collected
+- Cash remitted to the accountant
+- **Cash still with the rep**
+- Stock issued, supplied and returned, giving **stock still with the rep**
+
+The rep submits the close.
+- The **accountant** accepts the cash part.
+- The **manager** accepts the activity and stock part.
+
+Differences stay on the rep's record until resolved. Do the same for the storekeeper's counter sales.
+
+**4.6 Dashboards and reconciliation views**
+- **Accountant dashboard (desktop first):**
+  - **Pending:** goods supplied but not yet paid, by customer and rep.
+  - **Cash remittances to confirm.**
+  - **Transfers to record or match**, plus the Unallocated list.
+  - **Confirmed today and this month.**
+  - **Outstanding by ageing.**
+  - **Exceptions:**
+    - Cash with reps for more than 1 day
+    - Shortages
+    - Daily closes not submitted
+    - Customers whose ledger doesn't balance
+  - Bulk-confirm with a single review step, because one accountant serves five companies.
+- **Manager (oversight):**
+  - Live activity: visits in progress, visit durations, orders raised, deliveries.
+  - Rep performance on confirmed sales.
+  - Outstanding debt.
+  - The same exceptions list (read-only for money).
+- **Per customer:** ledger with a running balance, and supplied vs confirmed vs outstanding.
+- **Per rep:** supplied, cash collected, remitted, confirmed, and the **gap**.
+- Every figure is tappable through to its records.
+
+**4.7 Integrity checks (RPC plus pglite tests, plus a "books balance" indicator)**
+- Per customer: outstanding = supplied − confirmed allocations ± approved adjustments.
+- Per rep: cash collected = remitted + still with rep + recorded shortages.
+- Every confirmed amount is fully allocated, or sits in Unallocated.
+- No sale row exists without a delivery and confirmation trail.
+- Backfill: existing demo sales were created under the old rules. Propose a migration that converts them to the new model, and **ask before running it**.
 
 ### Phase 5 — Records: inventory, transaction history and filters
 1. **Inventory that is clear at a glance**
@@ -357,36 +482,76 @@ Based on the Phase 0 findings, and after Caleb approves the proposed fix:
 5. Also add a "Files" tab on customer, order and product detail pages.
 
 ### Phase 7 — Role experiences (premium, mobile first)
-Build each role one at a time, one PR per role, in this order: **Sales rep → Storekeeper → Manager**.
-- **Sales rep (mobile first).** Reference: Figma file `t2EcGxLdffkO0oPUgsS0kK`, frame "Rep / Today". Use its structure; apply the new olive/charcoal colours, not the old coral.
-  1. **Header:** greeting, date, route, and a sync status badge.
-  2. **Primary actions:** Check in and New order.
-  3. **Target card:** for now this shows sales; cash-based comes later.
-  4. **Today tiles:** visits, orders, collected.
-  5. **Cash with you:** with a Remit-to-manager button.
-  6. **Today's visits.**
-  7. **Customers owing you:** with ageing (not due, due soon, overdue).
-  8. **Stock in your hand:** with a Request stock button.
-  9. **My orders:** with status.
-  10. **Bottom tabs.**
+Build each role one at a time, one PR per role, in this order: **Sales rep → Storekeeper → Accountant → Manager**.
+- **Visits: simple now, GPS later.** For this build, **no GPS, no location pins and no distance checks.** The visit is three taps: **Check in → Raise order → Check out.**
+  - Record:
+    - Customer and rep
+    - Check-in and check-out time, on both the device clock and the server-received clock
+    - Duration
+    - Orders raised in the visit
+    - Optional note and outcome (order taken / no order / collected cash only)
+  - A rep can have only one open visit at a time. A visit left open is auto-closed at end of day and flagged.
+  - The manager sees live and past visits with their durations. Flag only very short visits (under 3 minutes) and visits auto-closed at end of day. These flags are information, not penalties.
+  - **Keep the existing GPS columns on `customer_visits` untouched.** Don't remove them, and don't write to them in new code. GPS verification is a later phase (Part F).
+  - **Offline-ready, without GPS.** Full offline sync comes later, but build the visit flow so it fits:
+    - Queue the check-in, order, cash collected and check-out on the device, each with an idempotency key.
+    - Store the device time with each event. On sync, also store the server time, and the device-to-server clock offset.
+    - Orders raised offline show "pending stock check" until synced; the storekeeper validates stock at fulfilment.
+- **Sales rep (mobile first).** Reference: Figma file `t2EcGxLdffkO0oPUgsS0kK`, frame "Rep / Today". Use its structure; apply the turquoise/charcoal colours, not the old coral.
+  - **Main flow (one guided screen):** **Visit → pick customer → Check in → Raise order → (record cash collected) → Check out.**
+    - While checked in, a sticky bar shows the shop name, a live timer and the *Raise order* and *Check out* buttons.
+    - "New order" anywhere else opens the visit flow; there is no order without a visit.
+  - **Home screen, top to bottom:**
+    1. **Header:** greeting, date, route, sync badge.
+    2. **Main button:** **Start a visit**, or the open-visit bar.
+    3. **Target card:** **confirmed sales** vs target, with "₦X supplied, awaiting payment" underneath.
+    4. **Today tiles:** visits (with time spent), orders, cash collected.
+    5. **Cash with you:** with a **Remit to accountant** button and its status (Remitted / Confirmed).
+    6. **Today's visits:** with durations.
+    7. **Customers owing you:** with ageing.
+    8. **Stock in your hand:** with a Request stock button.
+    9. **My orders:** with status (raised, fulfilled, delivered).
+    10. **Payment confirmations:** "Mama Chika's ₦300,000 transfer confirmed".
+    11. **Close my day.**
+  - **Bottom tabs:** Today · Customers · **Visit** (centre, prominent) · My sales (read-only) · More.
 - **Storekeeper (mobile first).**
-  1. **Today:** orders to fulfil (oldest first).
+  1. **Today:** orders to fulfil (oldest first, with the rep and the visit time).
   2. **Stock in:** receive stock.
   3. **Issue to rep.**
-  4. **Counter sale.**
+  4. **Counter sale:** goods out, then cash to the accountant.
   5. **Low stock and expiring soon.**
-  6. **Today's warehouse sales and cash.**
+  6. **Today's warehouse cash:** with a Remit to accountant button.
   7. **Quick actions** in the thumb zone.
-- **Manager (desktop first, responsive).**
+- **Accountant (desktop first, responsive).** Built from Phase 4.6:
+  - Pending.
+  - Cash to confirm.
+  - Transfers to record or match.
+  - Unallocated.
+  - Confirmed.
+  - Outstanding by ageing.
+  - Exceptions.
+  - Bulk confirm.
+  - Built so the later Owner & Accountant portal can show the same panels for all five companies.
+- **Manager (desktop first, responsive). Oversight, not money.**
   1. **Filter bar.**
-  2. **KPIs:** sales, collected, outstanding debt, stock value, plus cash held by reps.
-  3. **Sales trend.**
-  4. **Channel split (GT/MT).**
-  5. **Top products.**
-  6. **Rep performance table.**
-  7. **Visits.**
-  8. **Needs attention:** overdue customers, low stock, unconfirmed transfers, unbalanced ledgers, pending approvals.
-  9. **Submit to owner** actions.
+  2. **Live activity:** reps currently in a visit, at which shop, and for how long; today's visits and durations; orders raised; deliveries.
+  3. **KPIs:**
+     - Confirmed sales
+     - Supplied
+     - Outstanding debt
+     - Stock value
+     - Cash with reps (read-only)
+  4. **Sales trend** (confirmed vs supplied).
+  5. **Channel split (GT/MT).**
+  6. **Top products.**
+  7. **Rep performance table:** visits, time in shops, orders, supplied, confirmed, strike rate.
+  8. **Needs attention:**
+     - Flagged visits
+     - Overdue customers
+     - Low stock
+     - Missing daily closes
+     - Staff requests awaiting the owner
+  9. **Submit to owner** actions (operational reports).
 - Apply Part C5 motion throughout. Every KPI is tappable and opens the records behind it.
 
 ### Phase 8 — Polish and full regression
@@ -407,14 +572,12 @@ Each comes from standard practice in FMCG distribution.
 
 | Feature | Phase | Who it helps | Why |
 |---|---|---|---|
-| **Debt ageing** (Not due / 1–7 / 8–30 / 30+ days) on customers and the manager dashboard | 4–5 | Rep, manager | Old debt is the biggest cash leak in distribution; ageing shows who to chase first. |
-| **Customer credit limit** with a warning when an order exceeds it | 4 | Manager, rep | Stops reps over-supplying customers who already owe a lot. |
-| **Rep end-of-day close:** one screen covering today's sales, cash to remit and stock still in hand, confirmed by the rep and accepted by the manager | 5–7 | Rep, manager | Daily reconciliation catches missing cash or stock the same day, not at month end. |
+| **Customer credit limit:** a warning when an order would push a customer past their limit (the limit is set by the owner or accountant) | 4 | Accountant, rep | Stops reps over-supplying customers who already owe a lot. |
 | **Rep stock-in-hand reconciliation** (issued − sold − returned = should have) | 5 | Storekeeper, manager | Prevents shrinkage from stock that is with reps. |
 | **Reorder alerts** from 30-day sales velocity (days of stock left) | 5 | Storekeeper, manager | Out-of-stock diapers means lost sales to competitors. |
 | **Expiry first-out (FEFO) hint** when issuing stock | 5 | Storekeeper | Wipes and diapers have shelf lives; oldest batches should leave first. |
-| **Proof of delivery:** photo, GPS and time on delivery confirmation | 6–7 | Manager | Resolves "I never received it" disputes. |
-| **Shareable receipt/invoice** (PDF or link) via WhatsApp | 6–7 | Rep, customer | WhatsApp is how Nigerian shops keep records; it builds trust and reduces disputes. |
+| **Proof of delivery:** photo and time on delivery confirmation (GPS added with the later GPS phase) | 4–6 | Manager, accountant | Resolves "I never received it" disputes before the accountant chases a debt. |
+| **Printable/shareable receipt** the rep can show or send *only if the customer asks* (nothing is sent automatically) | 6–7 | Rep | Gives the shop a record without the system contacting customers. |
 | **Duplicate-customer check** by phone number | 5 | Rep, manager | Stops the same shop being created twice and splitting its debt. |
 | **Route/beat plan:** each rep's planned customers for the day | 7 | Rep, manager | Gives "visits planned vs done", which is the core field-sales metric. |
 | **Global search** for customers, orders and products | 5 | Everyone | The fastest way to find anything on a phone. |
@@ -424,15 +587,26 @@ Each comes from standard practice in FMCG distribution.
 
 ## PART F — Out of scope for now (do not build; do not design against)
 These come later, incrementally, from the accountant's requirements:
-- Cash-based targets
 - Monthly period lock with correction journals
 - Stock counts with two-person sign-off
 - Price bands (cost, company selling, DTR, distributor, RRP, promo)
 - Staff credit deducted at payroll
-- Returns workflow
+- Returns workflow (parked by the client for now)
 - Zoho import
-- Full offline mode
+- Full offline mode (but visits and orders are built offline-ready now; see Phase 7, visits)
+- **GPS visit verification:**
+  - Shop location pins, approved by the manager
+  - Distance check at check-in
+  - Verified / Review / Flagged grading
+  - Pins cached on the phone for offline use
+  - Clock-tampering checks
+  - Optional shop photo
+  - Keep the existing GPS columns ready for this.
 - Accounting, tax and payroll (PAYE, WHT, pension, NHF, NSITF, ITF, development levy, e-invoicing)
+
+Also later, as separate products:
+- The **Owner & Accountant portal** across all five companies.
+- The Toumadeen, Rush Hour, Agrovest and Roadcons apps.
 
 The migration from Supabase to self-managed PostgreSQL also comes later. Keep the Part A4 rules so that move stays easy.
 

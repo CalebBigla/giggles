@@ -357,7 +357,11 @@ function ApproveDialog({ open, onOpenChange, o, scope, onDone }: {
   const [branchId, setBranchId] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  useEffect(() => { if (open) { setRole("sales_rep"); setBranchId(""); setErr(""); } }, [open]);
+  // An invite's form suggests the invited role and branch; the Owner can change them.
+  const suggestedRole = (["manager", "storekeeper", "sales_rep", "supervisor"] as const).find((r) => r === o.assignedRole) ?? "sales_rep";
+  const suggestedBranch = activeBranches.some((b: Branch) => b.id === o.assignedBranchId) ? o.assignedBranchId ?? ""
+    : activeBranches.length === 1 ? activeBranches[0]!.id : "";
+  useEffect(() => { if (open) { setRole(suggestedRole); setBranchId(suggestedBranch); setErr(""); } }, [open, activeBranches.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

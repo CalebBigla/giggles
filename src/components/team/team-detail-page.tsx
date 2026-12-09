@@ -36,6 +36,7 @@ import {
 } from "@/lib/format";
 import {
   canEditMember,
+  canSwitchOn,
   getLastActivity,
   getManagerTeam,
   getRepPerformance,
@@ -56,7 +57,9 @@ export function TeamDetailPage({ userId: memberId }: { userId: string }) {
   if (isLoading || error)
     return (
       <AppShell title="Team member">
-        <DataGate isLoading={isLoading} error={error}>{null}</DataGate>
+        <DataGate isLoading={isLoading} error={error}>
+          {null}
+        </DataGate>
       </AppShell>
     );
   if (!u)
@@ -79,21 +82,41 @@ export function TeamDetailPage({ userId: memberId }: { userId: string }) {
   return (
     <AppShell
       title={u.name}
-      subtitle={pending ? "Awaiting onboarding approval" : showBranches() ? `${roleLabel[u.role]} · ${branch?.name ?? "Unassigned"}` : roleLabel[u.role]}
+      subtitle={
+        pending
+          ? "Waiting for the Owner to confirm"
+          : showBranches()
+            ? `${roleLabel[u.role]} · ${branch?.name ?? "Unassigned"}`
+            : roleLabel[u.role]
+      }
       actions={
         editable ? (
           <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="secondary"
-              className={scope.user.role === "owner" && u.status !== "inactive" ? "border-destructive/40 text-destructive" : undefined}
-              onClick={() => setToggling(true)}
-            >
-              {scope.user.role === "owner" && u.status !== "inactive" ? <Trash2 className="size-4" /> : <Power className="size-4" />}
-              <span className="hidden sm:inline">
-                {u.status === "inactive" ? "Activate" : scope.user.role === "owner" ? "Delete" : "Deactivate"}
-              </span>
-            </Button>
+            {(u.status !== "inactive" || canSwitchOn(scope, u)) && (
+              <Button
+                size="sm"
+                variant="secondary"
+                className={
+                  scope.user.role === "owner" && u.status !== "inactive"
+                    ? "border-destructive/40 text-destructive"
+                    : undefined
+                }
+                onClick={() => setToggling(true)}
+              >
+                {scope.user.role === "owner" && u.status !== "inactive" ? (
+                  <Trash2 className="size-4" />
+                ) : (
+                  <Power className="size-4" />
+                )}
+                <span className="hidden sm:inline">
+                  {u.status === "inactive"
+                    ? "Activate"
+                    : scope.user.role === "owner"
+                      ? "Delete"
+                      : "Deactivate"}
+                </span>
+              </Button>
+            )}
             <Button size="sm" onClick={() => setEditing(true)}>
               <Pencil className="size-4" />
               <span className="hidden sm:inline">Edit</span>
@@ -153,7 +176,9 @@ export function TeamDetailPage({ userId: memberId }: { userId: string }) {
         />
       )}
       {!pending && u.role === "storekeeper" && <StorekeeperSection userId={u.id} />}
-      {!pending && u.role === "manager" && <ManagerSection managerId={u.id} month={month} range={range} />}
+      {!pending && u.role === "manager" && (
+        <ManagerSection managerId={u.id} month={month} range={range} />
+      )}
       <TeamMemberDialog open={editing} onOpenChange={setEditing} scope={scope} member={u} />
       <MemberStatusDialog
         member={toggling ? u : null}

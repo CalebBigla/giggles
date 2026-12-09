@@ -225,7 +225,7 @@ export async function signIn(email: string, password: string): Promise<AuthResul
       await supabase.auth.signOut();
       if (onb?.correction_note)
         return { ok: false, error: `The Owner asked you to correct your onboarding form: "${onb.correction_note}". Open the new link the Owner sent you to update it.` };
-      return { ok: false, error: "Your account is waiting for the Owner to activate it." };
+      return { ok: false, error: "Your account is waiting for the Owner to confirm it. You can sign in once it is confirmed." };
     }
     if (profile.status === "rejected") {
       await supabase.auth.signOut();

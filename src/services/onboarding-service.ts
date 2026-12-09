@@ -22,6 +22,7 @@
  */
 import { publicSupabase, supabase } from "@/lib/supabase";
 import { appUrl } from "@/lib/app-url";
+import { newLinkToken, sha256Hex } from "@/lib/link-token";
 import {
   emptyEmployeeData,
   LINK_VALID_DAYS,
@@ -86,16 +87,9 @@ const PHOTO_MAX_BYTES = 4 * 1024 * 1024;     // 4 MiB hard cap for images
 const CREDENTIAL_MAX_BYTES = 5 * 1024 * 1024; // 5 MiB for credentials
 const SIGNED_URL_TTL = 60 * 60 * 24;        // 24h
 
-const newRawToken = () =>
-  crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "").slice(0, 8);
+const newRawToken = newLinkToken;
 const expiryIso = () => new Date(Date.now() + LINK_VALID_DAYS * 864e5).toISOString();
 const safeName = (name: string) => name.replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 60) || "file";
-
-/** SHA-256 hex hash (client-side), matching the server hash_token() function. */
-async function sha256Hex(text: string): Promise<string> {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
-}
 
 /**
  * Storage as the invitee: always signed out, even when someone (e.g. the owner)
@@ -138,6 +132,12 @@ type OnbRow = {
   submitted_at: string | null;
   activated_at: string | null;
   created_at: string;
+  /** From the token RPC: the form was sent by a team invite email. */
+  from_invite?: boolean;
+  /** From the table (owner reads). */
+  team_invite_id?: string | null;
+  assigned_role?: string | null;
+  assigned_branch_id?: string | null;
 };
 
 /** Build the Onboarding view-model the components expect. Files are filled by the caller. */
@@ -156,7 +156,8 @@ function rowToOnboarding(row: OnbRow, rawToken: string, files: { photo: StoredFi
     tokenRevoked: row.token_revoked,
     tokenUsed: row.used_at !== null,
     step: row.step,
-    data: (row.data ?? emptyEmployeeData()) as EmployeeData,
+    // An invite's form is stored with only the fields the invite knows.
+    data: { ...emptyEmployeeData(), ...(row.data ?? {}) } as EmployeeData,
     photo: files.photo,
     credentials: files.credentials,
     passwordSet: row.user_id !== null, // account created at signUp
@@ -170,6 +171,9 @@ function rowToOnboarding(row: OnbRow, rawToken: string, files: { photo: StoredFi
     submittedAt: row.submitted_at === null ? undefined : row.submitted_at,
     activatedAt: row.activated_at ?? undefined,
     createdAt: row.created_at,
+    fromInvite: row.from_invite === true || !!row.team_invite_id,
+    assignedRole: row.assigned_role ?? undefined,
+    assignedBranchId: row.assigned_branch_id ?? undefined,
   } as Onboarding;
 }
 
@@ -458,6 +462,36 @@ export const onboardingService = {
     }
 
     return { ok: true, data: onb };
+  },
+
+  /**
+   * Final submit of a form that a team invite email opened: the account already exists
+   * (locked), so the server sets the password and submits; no sign-up. `send` is the
+   * submitInviteOnboarding server function.
+   */
+  async submitFromInvite(
+    rawToken: string,
+    form: EmployeeData,
+    password: { pw: string; confirm: string },
+    send: (a: { data: { token: string; email: string; password: string; data: Record<string, unknown> } }) => Promise<{ ok: true } | { ok: false; error: string }>,
+  ): Promise<R<Onboarding>> {
+    const data = withCompanyEmailId(form);
+    const before = await fetchByToken(rawToken);
+    if (!before) return fail("This link can no longer be used. If you already submitted, wait for the Owner to approve you.");
+    for (let s = 0; s < 6; s++) {
+      const e = validateStep({ photo: before.photo }, data, s, s === 5 ? password : undefined);
+      if (Object.keys(e).length) return { ok: false, errors: { ...e, form: `Please complete step ${s + 1}.` } };
+    }
+    const email = (data.email || "").trim().toLowerCase();
+    if (!email) return fail("Email is required.");
+    try {
+      const r = await send({ data: { token: rawToken, email, password: password.pw, data: data as unknown as Record<string, unknown> } });
+      if (!r.ok) return fail(r.error);
+    } catch (e) {
+      console.error("[onboarding] invite submit failed", e);
+      return fail("Could not submit your form. Check your connection and try again.");
+    }
+    return { ok: true, data: before };
   },
 
   // ---------------- file uploads (token-holder) ----------------

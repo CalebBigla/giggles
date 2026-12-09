@@ -17,7 +17,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { useMemberPhotos, usePendingOnboardings } from "@/hooks/use-onboardings";
 import { getAccessScope, useCurrentUserId } from "@/lib/session";
 import { formatDate, formatDayTime, roleLabel } from "@/lib/format";
-import { canEditMember, getLastActivity, getTeamMembers, getTeamSummary, sortTeam, userStatusLabel, type TeamSortKey } from "@/lib/team";
+import { canEditMember, canSwitchOn, getLastActivity, getTeamMembers, getTeamSummary, sortTeam, userStatusLabel, type TeamSortKey } from "@/lib/team";
 
 export function TeamPage() {
   // Movements and requests feed each member's "last activity".
@@ -60,7 +60,7 @@ export function TeamPage() {
         <DropdownMenuContent align="end" className="w-44">
           <DropdownMenuItem asChild><Link to="/team/$userId" params={{ userId: u.id }}><Eye className="size-4" />View</Link></DropdownMenuItem>
           {editable && <DropdownMenuItem onClick={() => setEditing(u)}><Pencil className="size-4" />Edit</DropdownMenuItem>}
-          {editable && <DropdownMenuItem onClick={() => setToggling(u)} className={u.status !== "inactive" ? "text-destructive" : ""}>{scope.user.role === "owner" && u.status !== "inactive" ? <Trash2 className="size-4" /> : <Power className="size-4" />}{u.status === "inactive" ? "Activate" : scope.user.role === "owner" ? "Delete" : "Deactivate"}</DropdownMenuItem>}
+          {editable && (u.status !== "inactive" || canSwitchOn(scope, u)) && <DropdownMenuItem onClick={() => setToggling(u)} className={u.status !== "inactive" ? "text-destructive" : ""}>{scope.user.role === "owner" && u.status !== "inactive" ? <Trash2 className="size-4" /> : <Power className="size-4" />}{u.status === "inactive" ? "Activate" : scope.user.role === "owner" ? "Delete" : "Deactivate"}</DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu>
     );
@@ -108,7 +108,7 @@ export function TeamPage() {
         </Panel>
       )}
 
-      {!isEnabled("onboarding") && (scope.user.role === "owner" || scope.user.role === "manager") && <PendingInvites />}
+      {(scope.user.role === "owner" || scope.user.role === "manager") && <PendingInvites />}
 
       <Panel className="overflow-hidden" title="Team members" subtitle={`${rows.length} of ${all.length} members`} action={
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
@@ -138,9 +138,9 @@ export function TeamPage() {
         {!rows.length && <EmptyState title="No team members found." detail={all.length ? "Try a different search or filter." : "Use Add Team Member to invite someone."} />}
       </Panel>
       </DataGate>
-      {isEnabled("onboarding")
-        ? <TeamMemberDialog open={creating} onOpenChange={setCreating} scope={scope} />
-        : <InviteMemberDialog open={creating} onOpenChange={setCreating} scope={scope} />}
+      {/* Add Team Member always emails an invite. With onboarding on, the email opens the
+          onboarding form (the hand-copied form link stays on a member's page). */}
+      <InviteMemberDialog open={creating} onOpenChange={setCreating} scope={scope} />
       <TeamMemberDialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)} scope={scope} member={editing} />
       <MemberStatusDialog member={toggling} onClose={() => setToggling(null)} actorId={userId} />
       <OnboardingReviewDialog onboardingId={reviewing} onClose={() => setReviewing(null)} scope={scope} />

@@ -10,6 +10,8 @@ import { queryKeys } from "@/lib/query-keys";
 import { handleSupabaseError } from "@/lib/supabase-helpers";
 import { transformOnboarding } from "@/lib/type-adapters";
 import type { Onboarding } from "@/data/onboarding";
+// Team invites are typed only on the integrations client (as in use-team-invites).
+import { supabase as invitesClient } from "@/integrations/supabase/client";
 
 interface OnboardingFilters {
   status?: "invited" | "in_progress" | "submitted" | "approved" | "rejected";
@@ -70,7 +72,21 @@ export function useMemberOnboarding(userId: string, enabled = true) {
         .eq("user_id", userId)
         .maybeSingle();
       if (error) throw handleSupabaseError(error);
-      return data ? transformOnboarding(data as Parameters<typeof transformOnboarding>[0]) : null;
+      if (data) return transformOnboarding(data as Parameters<typeof transformOnboarding>[0]);
+      // An invitee's form is linked to their account only when they submit it; until
+      // then it is found through the invite that created both.
+      const { data: invites, error: invErr } = await invitesClient.from("team_invites").select("id").eq("user_id", userId);
+      if (invErr) throw handleSupabaseError(invErr);
+      if (!invites?.length) return null;
+      const { data: viaInvite, error: viaErr } = await supabase
+        .from("onboardings")
+        .select("*")
+        .in("team_invite_id", invites.map((i) => i.id))
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (viaErr) throw handleSupabaseError(viaErr);
+      return viaInvite ? transformOnboarding(viaInvite as Parameters<typeof transformOnboarding>[0]) : null;
     },
     enabled: enabled && !!userId,
   });
