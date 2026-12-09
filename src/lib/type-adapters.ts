@@ -119,6 +119,7 @@ export interface OnboardingMigrationRow {
   guarantor_token: string | null; guarantor_response: unknown; guarantor_decision: Onboarding["guarantorDecision"] | null;
   guarantor_decision_reason: string | null; guarantor_decided_at: string | null;
   created_at: string; submitted_at: string | null; activated_at: string | null;
+  assigned_role?: string | null; assigned_branch_id?: string | null; team_invite_id?: string | null;
 }
 /** Column names and CHECK values follow 20260114120000_create_initial_schema.sql. */
 export interface UserPreferenceMigrationRow {
@@ -881,6 +882,9 @@ export function transformOnboarding(dbRow: OnboardingMigrationRow): Onboarding {
     createdAt: dbRow['created_at'],
     ...(dbRow['submitted_at'] ? { submittedAt: dbRow['submitted_at'] } : {}),
     ...(dbRow['activated_at'] ? { activatedAt: dbRow['activated_at'] } : {}),
+    ...(dbRow['team_invite_id'] ? { fromInvite: true } : {}),
+    ...(dbRow['assigned_role'] ? { assignedRole: dbRow['assigned_role'] } : {}),
+    ...(dbRow['assigned_branch_id'] ? { assignedBranchId: dbRow['assigned_branch_id'] } : {}),
   };
 }
 

@@ -36,6 +36,7 @@
 - [x] `npm run demo:refresh`: today's activity for every role, safe to run twice
 - [x] Checked as Owner, Manager, Storekeeper and Rep: each sees today's data (Owner and Manager see identical figures)
 - [x] Staff onboarding (brief updated after the client call, 8 Dec 2026): a manager invites and onboards; the invitee's account is locked until the Owner confirms it in Approvals (Decline keeps it locked). Owner invites are active at once. Only the Owner switches an account on; a manager can switch one off (migration 0061)
+- [x] Invite opens the onboarding form (9 Dec 2026): the onboarding module is on; every invite (Owner's or manager's) emails the 6-step staff form, prefilled. The account stays locked with no role until the Owner approves the submitted form (Team page or Approvals); she never fills it in herself. Password is set on the form's last step. Without the module the 0061 flow applies (migration 0062)
 - [x] Invitees stay signed in on the set-password page while their account waits
 - [x] Tests: 29 pglite checks in `phase1.test.cjs`, `tests/phase1-staff.test.ts`
 

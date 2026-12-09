@@ -108,7 +108,7 @@ export function TeamPage() {
         </Panel>
       )}
 
-      {!isEnabled("onboarding") && (scope.user.role === "owner" || scope.user.role === "manager") && <PendingInvites />}
+      {(scope.user.role === "owner" || scope.user.role === "manager") && <PendingInvites />}
 
       <Panel className="overflow-hidden" title="Team members" subtitle={`${rows.length} of ${all.length} members`} action={
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
@@ -138,9 +138,9 @@ export function TeamPage() {
         {!rows.length && <EmptyState title="No team members found." detail={all.length ? "Try a different search or filter." : "Use Add Team Member to invite someone."} />}
       </Panel>
       </DataGate>
-      {isEnabled("onboarding")
-        ? <TeamMemberDialog open={creating} onOpenChange={setCreating} scope={scope} />
-        : <InviteMemberDialog open={creating} onOpenChange={setCreating} scope={scope} />}
+      {/* Add Team Member always emails an invite. With onboarding on, the email opens the
+          onboarding form (the hand-copied form link stays on a member's page). */}
+      <InviteMemberDialog open={creating} onOpenChange={setCreating} scope={scope} />
       <TeamMemberDialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)} scope={scope} member={editing} />
       <MemberStatusDialog member={toggling} onClose={() => setToggling(null)} actorId={userId} />
       <OnboardingReviewDialog onboardingId={reviewing} onClose={() => setReviewing(null)} scope={scope} />

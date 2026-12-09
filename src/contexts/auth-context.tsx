@@ -22,6 +22,10 @@ import type { Role, User, UserStatus } from "@/data/mock-db";
 import { BRAND_NAME } from "@/lib/brand";
 import { RESET_PASSWORD_PATH } from "@/lib/password-recovery";
 
+/** Pages that work without signing in, opened from a link (onboarding form, guarantor form). */
+const onPublicFormPage = () =>
+  typeof window !== "undefined" && /^\/(onboard|guarantor)\//.test(window.location.pathname);
+
 export type AuthStatus = "loading" | "unauthenticated" | "authenticated";
 export type ProfileStatus =
   | "idle"
@@ -227,7 +231,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setAuthStatus("unauthenticated");
         setProfileStatus("idle");
         setProfileError(null);
-        if (event === "SIGNED_OUT" && wasAuthenticated) navigate({ to: "/login" });
+        // The onboarding and guarantor forms work signed out: an invitee arriving from
+        // the invite email is signed out there (locked account) and stays on the form.
+        if (event === "SIGNED_OUT" && wasAuthenticated && !onPublicFormPage()) navigate({ to: "/login" });
         return;
       }
 

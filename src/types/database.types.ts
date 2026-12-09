@@ -988,6 +988,7 @@ export type Database = {
           step: number
           submitted_at: string | null
           submitter_email: string | null
+          team_invite_id: string | null
           tenant_id: string
           token_expires_at: string
           token_hash: string
@@ -1022,6 +1023,7 @@ export type Database = {
           step?: number
           submitted_at?: string | null
           submitter_email?: string | null
+          team_invite_id?: string | null
           tenant_id: string
           token_expires_at: string
           token_hash: string
@@ -1056,6 +1058,7 @@ export type Database = {
           step?: number
           submitted_at?: string | null
           submitter_email?: string | null
+          team_invite_id?: string | null
           tenant_id?: string
           token_expires_at?: string
           token_hash?: string
@@ -2542,6 +2545,7 @@ export type Database = {
         Args: { p_token: string }
         Returns: {
           correction_note: string
+          from_invite: boolean
           created_at: string
           data: Json
           department: string
@@ -2594,6 +2598,7 @@ export type Database = {
       get_user_role: { Args: never; Returns: string }
       get_user_tenant_id: { Args: never; Returns: string }
       hash_token: { Args: { p_token: string }; Returns: string }
+      invite_onboarding_account: { Args: { p_token: string }; Returns: string }
       import_products: {
         Args: {
           p_branch_id: string

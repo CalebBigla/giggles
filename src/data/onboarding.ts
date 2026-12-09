@@ -75,6 +75,11 @@ export type Onboarding = {
   createdAt: string;
   submittedAt?: string;
   activatedAt?: string;
+  /** Opened from a team invite email: the account exists (locked) and the email is fixed. */
+  fromInvite?: boolean;
+  /** Role and branch the invite suggested; the Owner confirms or changes them on approval. */
+  assignedRole?: string;
+  assignedBranchId?: string;
 };
 
 export const onboardingStatusLabel: Record<OnboardingStatus, string> = {

@@ -435,6 +435,13 @@
       "when": 1796481570585,
       "tag": "0061_owner_confirms_staff",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1796481630585,
+      "tag": "0062_invite_opens_onboarding",
+      "breakpoints": true
     }
   ]
 }

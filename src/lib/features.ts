@@ -6,7 +6,7 @@
  */
 export const FEATURES = {
   supervisor: false,
-  onboarding: false,
+  onboarding: true,
   exchanges: false,
   promo: false,
   multiBranch: false,

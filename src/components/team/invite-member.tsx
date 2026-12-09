@@ -10,16 +10,22 @@ import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
 import { useRevokeInvite, useSendInvite, useTeamInvites } from "@/hooks/use-team-invites";
 import { roleLabel, formatDate } from "@/lib/format";
 import type { AccessScope } from "@/lib/session";
+import { isEnabled } from "@/lib/features";
 
 type InviteRole = "manager" | "storekeeper" | "sales_rep";
 
-/** Invite by email: name, email, phone, role. The person sets a password from the email. */
+/**
+ * Invite by email: name, email, phone, role. With onboarding on, the email opens the staff
+ * onboarding form (password on its last step) and the Owner approves the submitted form;
+ * otherwise the person sets a password from the email.
+ */
 export function InviteMemberDialog({ open, onOpenChange, scope }: { open: boolean; onOpenChange: (o: boolean) => void; scope: AccessScope }) {
   const roles: InviteRole[] = scope.user.role === "owner" ? ["manager", "storekeeper", "sales_rep"] : ["storekeeper", "sales_rep"];
   const [form, setForm] = useState({ name: "", email: "", phone: "", role: "sales_rep" as InviteRole });
   const [error, setError] = useState("");
   const key = useIdempotencyKey(open);
   const send = useSendInvite();
+  const withForm = isEnabled("onboarding");
   useEffect(() => { if (open) { setForm({ name: "", email: "", phone: "", role: "sales_rep" }); setError(""); } }, [open]);
 
   async function submit(e: FormEvent) {
@@ -28,7 +34,9 @@ export function InviteMemberDialog({ open, onOpenChange, scope }: { open: boolea
     if (!first || !form.email.trim()) return setError("Name and email are required.");
     try {
       await send.mutateAsync({ firstName: first, lastName: rest.join(" "), email: form.email.trim().toLowerCase(), phone: form.phone.trim(), role: form.role, idempotencyKey: key });
-      toast.success(`Invite sent to ${form.email.trim()}`, scope.user.role === "owner" ? undefined : { description: "The Owner confirms their account after they sign up." });
+      toast.success(`Invite sent to ${form.email.trim()}`, withForm
+        ? { description: "They fill in the onboarding form from the email. Their account opens once the Owner approves it." }
+        : scope.user.role === "owner" ? undefined : { description: "The Owner confirms their account after they sign up." });
       onOpenChange(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send the invite.");
@@ -41,8 +49,9 @@ export function InviteMemberDialog({ open, onOpenChange, scope }: { open: boolea
         <DialogHeader>
           <DialogTitle>Invite team member</DialogTitle>
           <DialogDescription>
-            They get an email to set their password.
-            {scope.user.role !== "owner" && " The Owner confirms their account before they can sign in."}
+            {withForm
+              ? "They get an email with the staff onboarding form, where they also set their password. They can sign in once the Owner approves the form."
+              : <>They get an email to set their password.{scope.user.role !== "owner" && " The Owner confirms their account before they can sign in."}</>}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-3" noValidate>

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Check, Copy, Eye, EyeOff, FileText, Loader2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +17,7 @@ import {
 import { formatDate } from "@/lib/format";
 import { guarantorUrl, isMarried, needsSecondContact, onboardingLinkState, ONBOARDING_STEPS, validateStep, type StepErrors } from "@/lib/onboarding";
 import { onboardingService } from "@/services/onboarding-service";
+import { submitInviteOnboarding } from "@/lib/onboarding-invite.functions";
 import { BRAND_NAME } from "@/lib/brand";
 
 export function PublicFrame({ children, title, subtitle }: { children: ReactNode; title: string; subtitle?: string }) {
@@ -76,6 +78,7 @@ export function OnboardingFormPage({ token }: { token: string }) {
   const [guarantorMode, setGuarantorMode] = useState<"link" | "behalf">("link");
   const [gAnswers, setGAnswers] = useState(emptyGuarantorAnswers);
   const [gError, setGError] = useState("");
+  const sendInviteForm = useServerFn(submitInviteOnboarding);
 
   useEffect(() => setNow(new Date().toISOString()), []);
   // Load the invite from Supabase by the raw token (hashed server-side by the RPC).
@@ -102,6 +105,8 @@ export function OnboardingFormPage({ token }: { token: string }) {
   if (loadError) return <InvalidLink message={loadError} />;
   if (done) return <PublicFrame title="Thank you!" subtitle="Your onboarding form has been submitted."><div className="rounded-lg border border-border bg-card p-6 text-sm">{o?.passwordSet
     ? "Your corrections were sent to the Owner for review. Once approved, you can sign in with your email and the password you set before."
+    : o?.fromInvite
+    ? "Your form was sent to the Owner for review. Once the Owner approves it, you can sign in with your email and the password you just set."
     : "We've sent a confirmation email to your inbox — open it and confirm your email address (check spam if you don't see it). Your account is now waiting for the Owner to review your details and your guarantor. Once approved, you can sign in with your email and the password you just set."}</div></PublicFrame>;
 
   const state = onboardingLinkState(o ? {
@@ -119,8 +124,8 @@ export function OnboardingFormPage({ token }: { token: string }) {
     if (fresh) setO(fresh);
   };
 
-  const F = ({ k, label, type = "text", required = true, placeholder, inputMode }: { k: EmployeeField; label: string; type?: string; required?: boolean; placeholder?: string; inputMode?: "numeric" | "tel" | "email" }) => (
-    <div><Label htmlFor={k} className="text-xs">{label}{required ? " *" : ""}</Label><Input id={k} type={type} inputMode={inputMode} value={d[k]} placeholder={placeholder} onChange={(e) => set(k, e.target.value)} className="mt-1.5 h-10" aria-invalid={!!errors[k]} /><FieldError message={errors[k]} /></div>
+  const F = ({ k, label, type = "text", required = true, placeholder, inputMode, readOnly = false, hint }: { k: EmployeeField; label: string; type?: string; required?: boolean; placeholder?: string; inputMode?: "numeric" | "tel" | "email"; readOnly?: boolean; hint?: string }) => (
+    <div><Label htmlFor={k} className="text-xs">{label}{required ? " *" : ""}</Label><Input id={k} type={type} inputMode={inputMode} value={d[k]} placeholder={placeholder} readOnly={readOnly} onChange={(e) => set(k, e.target.value)} className={`mt-1.5 h-10${readOnly ? " bg-muted text-muted-foreground" : ""}`} aria-invalid={!!errors[k]} />{hint && <p className="mt-1 text-caption text-muted-foreground">{hint}</p>}<FieldError message={errors[k]} /></div>
   );
   const S = ({ k, label, options }: { k: EmployeeField; label: string; options: string[] }) => (
     <div><Label className="text-xs">{label} *</Label><div className="mt-1.5"><FilterSelect label={label} className="h-10 w-full" value={d[k] || "__"} onChange={(v) => set(k, v === "__" ? "" : v)} options={[{ value: "__", label: "Select…" }, ...options.map((x) => ({ value: x, label: x }))]} /></div><FieldError message={errors[k]} /></div>
@@ -227,7 +232,11 @@ export function OnboardingFormPage({ token }: { token: string }) {
     setErrors(e);
     if (Object.keys(e).length) return;
     setSaving(true);
-    const r = await onboardingService.submit(token, d, pw);
+    // An invite's form: the account already exists, so the server sets the password.
+    // After a corrections request (password already set) it is a normal resubmission.
+    const r = o!.fromInvite && !o!.passwordSet
+      ? await onboardingService.submitFromInvite(token, d, pw, sendInviteForm)
+      : await onboardingService.submit(token, d, pw);
     setSaving(false);
     if (!r.ok) { setErrors(r.errors); toast.error(r.errors.form ?? "Please fix the highlighted fields"); return; }
     setPw({ pw: "", confirm: "" });
@@ -282,7 +291,8 @@ export function OnboardingFormPage({ token }: { token: string }) {
             {S({ k: "gender", label: "Gender", options: ["Male", "Female"] })}
             {F({ k: "birthDate", label: "Birth date", type: "date" })}
             {F({ k: "phone", label: "Phone", type: "tel", inputMode: "tel", placeholder: "080…" })}
-            {F({ k: "email", label: "Email", type: "email", inputMode: "email" })}
+            {/* The invite was sent to this address: it is the sign-in email and cannot change here. */}
+            {F({ k: "email", label: "Email", type: "email", inputMode: "email", readOnly: !!o.fromInvite, ...(o.fromInvite ? { hint: "Your invite was sent here. You sign in with this email." } : {}) })}
             {S({ k: "maritalStatus", label: "Marital status", options: ["Single", "Married", "Divorced", "Widowed"] })}
             {F({ k: "nationality", label: "Nationality", placeholder: "Nigerian" })}
             {F({ k: "stateOfOrigin", label: "State of origin" })}

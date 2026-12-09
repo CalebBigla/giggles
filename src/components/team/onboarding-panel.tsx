@@ -120,6 +120,8 @@ export function OnboardingPanel({ member, scope }: { member: User; scope: Access
                 ? "Revoked."
                 : link === "expired"
                 ? "Expired."
+                : o.fromInvite
+                ? "Active. It was sent in the invite email. Use New link if you need a link to share yourself."
                 : "Active (single-use). The raw link is only shown at invite creation or after regeneration."}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { needsBranchPicker, showBranches } from "@/lib/features";
+import { isEnabled, needsBranchPicker, showBranches } from "@/lib/features";
 import { AlertTriangle, Check, CheckCheck, Clock, X, XCircle } from "lucide-react";
 import { toast } from "sonner";
 
@@ -32,6 +32,7 @@ import {
 } from "@/lib/approvals";
 import { formatDayTime, formatNumber } from "@/lib/format";
 import { ReportRequestsReview } from "@/components/approvals/report-requests-review";
+import { OnboardingFormsReview } from "@/components/approvals/onboarding-forms-review";
 
 const statusTone = {
   pending: "status-warning",
@@ -177,6 +178,7 @@ export function ApprovalsPage() {
       </div>
 
       <DataGate isLoading={isLoading} error={error}>
+      {scope.user.role === "owner" && isEnabled("onboarding") && <OnboardingFormsReview scope={scope} />}
       {scope.user.role === "owner" && <ReportRequestsReview db={db} />}
       <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <MetricCard
