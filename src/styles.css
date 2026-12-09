@@ -19,6 +19,7 @@
  */
 
 @theme inline {
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1); /* the one motion curve (micro-animations) */
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -40,6 +41,8 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-accent-bright: var(--accent-bright);
+  --color-accent-bright-foreground: var(--accent-bright-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
@@ -128,26 +131,30 @@
 /* Giggles palette (docs/FINETUNE_BRIEF.md, Part C1). Light and dark define the SAME
    token names; components use tokens only. Hex from the brief is kept in each comment. */
 
-/* Light: olive green on white. */
+/* Light: turquoise on white. */
 :root {
   --radius: 0.875rem;
   --background: oklch(1 0 0); /* #FFFFFF */
-  --foreground: oklch(0.233 0.016 124.3); /* #1C1F17 */
+  --foreground: oklch(0.232 0.017 189.6); /* #14201F */
   --card: oklch(1 0 0); /* #FFFFFF, set apart by border + soft shadow */
-  --card-foreground: oklch(0.233 0.016 124.3); /* #1C1F17 */
+  --card-foreground: oklch(0.232 0.017 189.6); /* #14201F */
   --elevated: oklch(1 0 0); /* #FFFFFF popovers, sheets, dialogs */
   --popover: var(--elevated);
-  --popover-foreground: oklch(0.233 0.016 124.3); /* #1C1F17 */
-  --primary: oklch(0.453 0.077 123); /* #4E5D2A olive */
-  --primary-hover: oklch(0.391 0.066 122.6); /* #3F4B21 */
-  --primary-soft: oklch(0.949 0.019 116.6); /* #EDF0E2 */
+  --popover-foreground: oklch(0.232 0.017 189.6); /* #14201F */
+  --primary: oklch(0.493 0.083 190.4); /* #08706C deep turquoise (5.9:1 with white text) */
+  --primary-hover: oklch(0.423 0.071 190.8); /* #065A57 */
+  --primary-soft: oklch(0.959 0.02 189.2); /* #E3F6F4 */
   --primary-foreground: oklch(1 0 0); /* #FFFFFF */
-  --secondary: oklch(0.971 0.008 114.2); /* #F5F6F0 */
-  --secondary-foreground: oklch(0.233 0.016 124.3); /* #1C1F17 */
-  --muted: oklch(0.971 0.008 114.2); /* #F5F6F0 */
-  --muted-foreground: oklch(0.482 0.027 123.2); /* #5B6150 */
+  --secondary: oklch(0.973 0.004 197.1); /* #F3F7F7 */
+  --secondary-foreground: oklch(0.232 0.017 189.6); /* #14201F */
+  --muted: oklch(0.973 0.004 197.1); /* #F3F7F7 */
+  --muted-foreground: oklch(0.479 0.014 190.1); /* #55605F */
   --accent: var(--primary-soft); /* menu / row hover */
   --accent-foreground: var(--primary-hover);
+  /* The brief's bright turquoise "accent" (--accent above is the menu/row hover):
+     progress fills, highlights. Always dark text on it, never white. */
+  --accent-bright: oklch(0.742 0.121 185.4); /* #2EC4B6 */
+  --accent-bright-foreground: oklch(0.232 0.017 189.6); /* #14201F */
   --success: oklch(0.469 0.108 151.5); /* #1E6B3A */
   --success-soft: oklch(0.954 0.02 154.9); /* #E6F4EA */
   --warning: oklch(0.494 0.109 66.9); /* #8A5300 */
@@ -157,12 +164,12 @@
   --danger-soft: oklch(0.946 0.022 24.4); /* #FCE8E6 */
   --info: oklch(0.485 0.133 254.6); /* #1F5FA8 */
   --info-soft: oklch(0.952 0.018 253.3); /* #E7F0FB */
-  --border: oklch(0.923 0.015 119.1); /* #E4E7DC */
-  --input: oklch(0.85 0.02 119); /* #CDD2C2: a step darker than borders so fields are visible */
+  --border: oklch(0.919 0.012 190.4); /* #DCE7E6 */
+  --input: oklch(0.853 0.019 188.3); /* #C2D3D1: a step darker than borders so fields are visible */
   --ring: var(--primary);
   --avatar: var(--primary-soft);
   --brand-soft: var(--primary-soft);
-  /* Charts: olive first, then status and neutral series readable in both modes. */
+  /* Charts: turquoise first, then status and neutral series readable in both modes. */
   --chart: var(--primary);
   --chart-target: var(--muted-foreground);
   --chart-1: var(--primary);
@@ -170,8 +177,8 @@
   --chart-3: var(--warning);
   --chart-4: var(--muted-foreground);
   --chart-5: var(--success);
-  --sidebar: oklch(0.971 0.008 114.2); /* #F5F6F0 */
-  --sidebar-foreground: oklch(0.233 0.016 124.3); /* #1C1F17 */
+  --sidebar: oklch(0.973 0.004 197.1); /* #F3F7F7 */
+  --sidebar-foreground: oklch(0.232 0.017 189.6); /* #14201F */
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-accent: var(--primary-soft);
@@ -179,7 +186,7 @@
   --sidebar-border: var(--border);
   --sidebar-ring: var(--primary);
   --overlay: oklch(0.191 0 0 / 45%); /* #141414 at 45% */
-  --shadow-tint: oklch(0.453 0.077 123); /* olive, for soft shadows */
+  --shadow-tint: oklch(0.493 0.083 190.4); /* deep turquoise, for soft shadows */
   --highlight: oklch(1 0 0 / 0%); /* no inner highlight in light */
 }
 
@@ -192,16 +199,18 @@
   --elevated: oklch(0.269 0 0); /* #262626 */
   --popover: var(--elevated);
   --popover-foreground: oklch(0.96 0.004 106.5); /* #F2F2EF */
-  --primary: oklch(0.752 0.1 119.4); /* #A7B86E light olive */
-  --primary-hover: oklch(0.804 0.094 119); /* #B8C882 */
-  --primary-soft: oklch(0.297 0.035 122.1); /* #2A301C */
-  --primary-foreground: oklch(0.191 0 0); /* #141414 */
+  --primary: oklch(0.794 0.126 184.7); /* #3DD6C6 bright turquoise (10.2:1 on charcoal) */
+  --primary-hover: oklch(0.838 0.115 186.1); /* #62E2D5 */
+  --primary-soft: oklch(0.284 0.038 187); /* #10302D */
+  --primary-foreground: oklch(0.222 0.026 187); /* #0B1F1D */
   --secondary: oklch(0.269 0 0); /* #262626 */
   --secondary-foreground: oklch(0.96 0.004 106.5); /* #F2F2EF */
   --muted: oklch(0.256 0 0); /* #232323 */
   --muted-foreground: oklch(0.737 0.013 116.9); /* #A9ABA2 */
   --accent: var(--primary-soft);
   --accent-foreground: var(--primary-hover);
+  --accent-bright: oklch(0.794 0.126 184.7); /* #3DD6C6 */
+  --accent-bright-foreground: oklch(0.222 0.026 187); /* #0B1F1D */
   --success: oklch(0.779 0.131 152.7); /* #6FCF8E */
   --success-soft: oklch(0.283 0.044 153); /* #17301F */
   --warning: oklch(0.814 0.129 75.8); /* #F2B65A */
@@ -305,6 +314,7 @@
   .metric-icon-brand { @apply bg-brand-soft text-primary; }
   .metric-icon-violet { @apply bg-violet-soft text-violet; }
   .metric-icon-warning { @apply bg-warning-soft text-warning; }
+  .metric-icon-danger { @apply bg-danger-soft text-destructive; }
   /* Status pill: sentence case, readable size, a leading dot in the status colour. */
   .status {
     @apply inline-flex items-center gap-1.5 rounded-full border border-transparent px-2 py-0.5 text-caption font-medium normal-case;
@@ -319,11 +329,64 @@
   /* Content fades in on navigation (opacity only, 140ms). */
   .page-enter, .stagger > * { animation: page-enter 140ms ease-out both; }
   @keyframes page-enter { from { opacity: 0; } to { opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { .page-enter, .stagger > * { animation: none; } }
+  /* Direction: a module further down the sidebar comes up from below, one higher comes down from above. */
+  .page-enter.page-from-below { animation: page-from-below 320ms var(--ease-out-soft) both; }
+  .page-enter.page-from-above { animation: page-from-above 320ms var(--ease-out-soft) both; }
+  @keyframes page-from-below { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+  @keyframes page-from-above { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .page-enter, .page-enter.page-from-below, .page-enter.page-from-above, .stagger > * { animation: none; } }
   /* Cards lift slightly under the pointer. */
   .motion-lift { transition: translate 200ms ease-out, box-shadow 200ms ease-out; }
   .motion-lift:hover { translate: 0 -2px; box-shadow: var(--shadow-raised); }
   @media (prefers-reduced-motion: reduce) { .motion-lift, .motion-lift:hover { transition: none; translate: none; } }
+
+  /* ---- Micro-animations (Phase 2). One easing, short durations; all off for reduced motion. ---- */
+  /* Table rows fade up as they appear (page load, filter, next page); moves are animated in use-motion.ts. */
+  tbody > tr:not([data-row-ghost]) { animation: row-in 260ms var(--ease-out-soft) both; }
+  tbody > tr:nth-child(2) { animation-delay: 15ms; } tbody > tr:nth-child(3) { animation-delay: 30ms; }
+  tbody > tr:nth-child(4) { animation-delay: 45ms; } tbody > tr:nth-child(5) { animation-delay: 60ms; }
+  tbody > tr:nth-child(6) { animation-delay: 75ms; } tbody > tr:nth-child(n + 7) { animation-delay: 90ms; }
+  @keyframes row-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  /* Dashboard sections and cards rise in, one after another. */
+  .rise-in > * { animation: rise-in 420ms var(--ease-out-soft) both; }
+  .rise-in > :nth-child(2) { animation-delay: 60ms; } .rise-in > :nth-child(3) { animation-delay: 120ms; }
+  .rise-in > :nth-child(4) { animation-delay: 180ms; } .rise-in > :nth-child(n + 5) { animation-delay: 240ms; }
+  @keyframes rise-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* Horizontal bars (progress, shares) slide out from the left. */
+  .fill-slide { transform-origin: left center; animation: fill-slide 700ms var(--ease-out-soft) both; animation-delay: 120ms; }
+  @keyframes fill-slide { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  /* Column bars grow from the bottom. */
+  .bar-rise { transform-origin: center bottom; animation: bar-rise 620ms var(--ease-out-soft) both; }
+  @keyframes bar-rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  /* Area and line charts rise from their baseline. */
+  .chart-rise .recharts-area, .chart-rise .recharts-line { transform-box: fill-box; transform-origin: center bottom; animation: chart-rise 800ms var(--ease-out-soft) both; animation-delay: 100ms; }
+  @keyframes chart-rise { from { opacity: 0; transform: scaleY(0); } 30% { opacity: 1; } to { opacity: 1; transform: scaleY(1); } }
+
+  /* Tab panels and table pages come in from the side you moved to. */
+  [data-tab-dir="next"] [role="tabpanel"][data-state="active"], [data-page-dir="next"] tbody > tr { animation: from-right 300ms var(--ease-out-soft) both; }
+  [data-tab-dir="prev"] [role="tabpanel"][data-state="active"], [data-page-dir="prev"] tbody > tr { animation: from-left 300ms var(--ease-out-soft) both; }
+  @keyframes from-right { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+  @keyframes from-left { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+
+  /* Sidebar and segmented filters: the highlight slides; icons nudge on hover. */
+  .nav-indicator { position: absolute; top: 0; left: 0; opacity: 0; pointer-events: none; will-change: transform; }
+  .nav-nudge svg { transition: transform 200ms var(--ease-out-soft); }
+  .nav-nudge:hover svg { transform: translateX(2px); }
+
+  /* Bell gives a short ring when something new arrives. */
+  .ring-once { animation: ring-once 700ms ease-in-out; transform-origin: 50% 2px; }
+  @keyframes ring-once { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(14deg); } 40% { transform: rotate(-10deg); } 60% { transform: rotate(6deg); } 80% { transform: rotate(-3deg); } }
+
+  /* Light/dark switch: the new theme opens as a circle from the toggle (theme.ts). */
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+  @media (prefers-reduced-motion: reduce) {
+    tbody > tr, [role="tabpanel"], .rise-in > *, .fill-slide, .bar-rise, .chart-rise .recharts-area, .chart-rise .recharts-line, .ring-once { animation: none !important; }
+    .nav-indicator { transition: none !important; }
+    .nav-nudge:hover svg { transform: none; }
+  }
   .alert { @apply rounded-md border p-3; }
   .alert-danger { @apply border-destructive/15 bg-destructive/5 text-destructive; }
   .alert-warning { @apply border-warning/20 bg-warning-soft text-warning; }
@@ -334,7 +397,7 @@
   .font-light-copy { font-family: var(--font-light-copy); font-weight: 300; }
 }
 
-/* Operational dashboards (rep, storekeeper): same olive palette as the rest of the app. */
+/* Operational dashboards (rep, storekeeper): same turquoise palette as the rest of the app. */
 .operational-dashboard {
   letter-spacing: 0;
 }
@@ -343,5 +406,5 @@
 .operational-dashboard .panel-title { font-size: 1rem; font-weight: 700; }
 .operational-dashboard progress { appearance: none; border: 0; }
 .operational-dashboard progress::-webkit-progress-bar { background: var(--muted); border-radius: 999px; }
-.operational-dashboard progress::-webkit-progress-value { background: var(--primary); border-radius: 999px; }
-.operational-dashboard progress::-moz-progress-bar { background: var(--primary); border-radius: 999px; }
+.operational-dashboard progress::-webkit-progress-value { background: var(--accent-bright); border-radius: 999px; }
+.operational-dashboard progress::-moz-progress-bar { background: var(--accent-bright); border-radius: 999px; }

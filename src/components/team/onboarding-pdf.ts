@@ -4,9 +4,10 @@ import { BRAND_NAME } from "@/lib/brand";
 
 type Rows = [string, string | undefined][];
 
-const BRAND: [number, number, number] = [22, 128, 60];
-const ACCENT: [number, number, number] = [212, 32, 39];
-const MUTED: [number, number, number] = [100, 100, 100];
+// PDF colours (jsPDF needs RGB, not theme tokens): the light palette, Part C1.
+const BRAND: [number, number, number] = [8, 112, 108]; // #08706C deep turquoise
+const ACCENT: [number, number, number] = [179, 38, 30]; // #B3261E danger, for "Confidential"
+const MUTED: [number, number, number] = [85, 96, 95]; // #55605F
 
 /** Every section of the employee data form, in print order. */
 export function onboardingSections(o: Onboarding): { title: string; rows: Rows; confidential?: boolean }[] {

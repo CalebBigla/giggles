@@ -13,7 +13,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { DetailItem, ErrorState, FilterSelect } from "@/components/shared";
-import { copyText, OnboardingStatusBadge } from "@/components/team/onboarding-panel";
+import { CopyButton, OnboardingStatusBadge } from "@/components/team/onboarding-panel";
 import { buildOnboardingPdf, downloadOnboardingPdf, onboardingPdfName } from "@/components/team/onboarding-pdf";
 import type { Branch } from "@/data/mock-db";
 import { guarantorStatusLabel, type Onboarding } from "@/data/onboarding";
@@ -270,7 +270,7 @@ function CorrectionsDialog({ open, onOpenChange, o, onDone }: {
           <div className="space-y-3">
             <div className="flex gap-2">
               <Input readOnly value={link} className="h-9 font-mono text-xs" />
-              <Button size="sm" variant="secondary" onClick={() => copyText(link)}><Copy className="size-4" />Copy</Button>
+              <CopyButton text={link}>Copy</CopyButton>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="secondary" asChild>
@@ -281,7 +281,7 @@ function CorrectionsDialog({ open, onOpenChange, o, onDone }: {
                   <a href={`mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent("Please update your onboarding form")}&body=${encodeURIComponent(message)}`}><Mail className="size-4" />Send by email</a>
                 </Button>
               )}
-              <Button size="sm" variant="secondary" onClick={() => copyText(message, "Message copied")}><Copy className="size-4" />Copy message</Button>
+              <CopyButton text={message} label="Message copied">Copy message</CopyButton>
             </div>
             <p className="text-caption text-muted-foreground">If they try to sign in meanwhile, they see your note and are told to use the link.</p>
           </div>

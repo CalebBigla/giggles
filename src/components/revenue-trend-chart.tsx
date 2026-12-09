@@ -76,7 +76,7 @@ export function RevenueTrendChart({ data }: { data: RevenuePoint[] }) {
               />
             }
           />
-          <Area
+          <Area isAnimationActive={false}
             type="monotone"
             dataKey="revenue"
             fill="url(#revenue-fill)"
@@ -90,7 +90,7 @@ export function RevenueTrendChart({ data }: { data: RevenuePoint[] }) {
             }}
           />
           {data.some((d) => d.previous !== undefined) ? (
-            <Line
+            <Line isAnimationActive={false}
               type="monotone"
               dataKey="previous"
               stroke="var(--color-muted-foreground)"
@@ -101,7 +101,7 @@ export function RevenueTrendChart({ data }: { data: RevenuePoint[] }) {
             />
           ) : null}
           {data.some((point) => point.target !== undefined) ? (
-            <Line
+            <Line isAnimationActive={false}
               type="monotone"
               dataKey="target"
               stroke="var(--color-chart-target)"

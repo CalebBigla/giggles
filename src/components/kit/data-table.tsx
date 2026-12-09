@@ -1,9 +1,10 @@
-import type { KeyboardEvent, ReactNode } from "react";
+import { useRef, type KeyboardEvent, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { EmptyState } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { formatNumber } from "@/lib/format";
+import { useRowMotion } from "@/hooks/use-motion";
 
 /**
  * Table building blocks. Every table uses the same shell:
@@ -23,7 +24,7 @@ export function TableCard({ toolbar, footer, children, className = "", scroll = 
   scroll?: boolean;
 }) {
   return (
-    <div className={`overflow-hidden rounded-xl border border-border bg-card shadow-panel ${className}`}>
+    <div data-table-card className={`overflow-hidden rounded-xl border border-border bg-card shadow-panel ${className}`}>
       {toolbar && <div className="flex flex-col gap-2 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">{toolbar}</div>}
       <div className={`overflow-x-auto ${scroll ? "max-h-[min(72vh,52rem)] overflow-y-auto" : ""}`}>{children}</div>
       {footer}
@@ -31,9 +32,12 @@ export function TableCard({ toolbar, footer, children, className = "", scroll = 
   );
 }
 
+/** Rows glide when filtered or sorted, fade up when new, and fade out when removed (use-motion.ts). */
 export function Table({ children, minWidth = 640, className = "" }: { children: ReactNode; minWidth?: number; className?: string }) {
+  const ref = useRef<HTMLTableElement>(null);
+  useRowMotion(ref);
   return (
-    <table className={`w-full border-separate border-spacing-0 text-left text-table ${className}`} style={{ minWidth }}>
+    <table ref={ref} className={`w-full border-separate border-spacing-0 text-left text-table ${className}`} style={{ minWidth }}>
       {children}
     </table>
   );
@@ -119,6 +123,14 @@ export function TableSkeleton({ rows = 6, cols = 5 }: { rows?: number; cols?: nu
 }
 
 /** "1–25 of 120" with Previous / Next, under a table. Hidden when everything fits on one page. */
+/** Next page slides rows in from the right, previous from the left (styles.css). */
+function markPageDirection(button: HTMLElement, dir: "next" | "prev") {
+  const card = button.closest<HTMLElement>("[data-table-card], section");
+  if (!card) return;
+  card.setAttribute("data-page-dir", dir);
+  window.setTimeout(() => card.removeAttribute("data-page-dir"), 700);
+}
+
 export function Pagination({ page, pageCount, pageSize, total, onPage }: {
   page: number;
   pageCount: number;
@@ -130,15 +142,14 @@ export function Pagination({ page, pageCount, pageSize, total, onPage }: {
   const from = (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, total);
   return (
-    <nav aria-label="Pagination" className="flex items-center justify-between gap-3 border-t border-border px-4 py-2.5 text-caption text-muted-foreground">
-      <span className="tabular-nums">{formatNumber(from)}–{formatNumber(to)} of {formatNumber(total)}</span>
-      <div className="flex items-center gap-1">
-        <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Previous page">
-          <ChevronLeft /><span className="hidden sm:inline">Previous</span>
+    <nav aria-label="Pagination" className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 text-label text-muted-foreground sm:px-5">
+      <span className="tabular-nums">Showing {formatNumber(from)}–{formatNumber(to)} of {formatNumber(total)}</span>
+      <div className="flex items-center gap-2">
+        <Button variant="secondary" size="sm" disabled={page <= 1} onClick={(e) => { markPageDirection(e.currentTarget, "prev"); onPage(page - 1); }} aria-label={`Previous page (page ${page} of ${pageCount})`}>
+          <ChevronLeft className="sm:hidden" /><span className="hidden sm:inline">Previous</span>
         </Button>
-        <span className="px-1 tabular-nums">{page} / {pageCount}</span>
-        <Button variant="ghost" size="sm" disabled={page >= pageCount} onClick={() => onPage(page + 1)} aria-label="Next page">
-          <span className="hidden sm:inline">Next</span><ChevronRight />
+        <Button variant="secondary" size="sm" disabled={page >= pageCount} onClick={(e) => { markPageDirection(e.currentTarget, "next"); onPage(page + 1); }} aria-label={`Next page (page ${page} of ${pageCount})`}>
+          <span className="hidden sm:inline">Next</span><ChevronRight className="sm:hidden" />
         </Button>
       </div>
     </nav>

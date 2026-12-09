@@ -1,5 +1,6 @@
 /** Building blocks of the Giggles dashboards: flat cards with a small-caps label, joined KPI strips, bar rows. */
 import type { ReactNode } from "react";
+import { CountUp } from "@/components/count-up";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { errorMessage } from "@/components/shared";
 
@@ -27,7 +28,7 @@ export function KpiStrip({ items, loading }: { items: { label: string; value: st
       {items.map((k, i) => (
         <div key={k.label} className={`min-w-0 px-4 py-3.5 ${i > 0 ? "border-t border-border sm:border-t-0 sm:[&:nth-child(n+3)]:border-t lg:border-l lg:[&:nth-child(n+3)]:border-t-0" : ""} ${i % 2 === 1 ? "sm:border-l" : ""}`}>
           <p className="truncate text-caption font-medium text-muted-foreground">{k.label}</p>
-          <p className="mt-1 truncate text-[1.35rem] font-bold leading-tight tracking-tight tabular-nums">{loading ? <span className="inline-block h-6 w-24 animate-pulse rounded bg-muted" /> : k.value}</p>
+          <p className="mt-1 truncate text-[1.35rem] font-bold leading-tight tracking-tight tabular-nums">{loading ? <span className="inline-block h-6 w-24 animate-pulse rounded bg-muted" /> : <CountUp text={k.value} />}</p>
           <p className={`mt-0.5 min-h-4 truncate text-caption tabular-nums ${k.tone === "up" ? "text-success" : k.tone === "down" ? "text-destructive" : k.tone === "warn" ? "text-warning" : "text-muted-foreground"}`}>{loading ? "" : k.note}</p>
         </div>
       ))}
@@ -44,7 +45,7 @@ export function BarRow({ label, value, share, sub, accent = false }: { label: Re
         <span className="shrink-0 font-semibold tabular-nums">{value}</span>
       </div>
       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
-        <div className={`h-full rounded-full ${accent ? "bg-primary" : "bg-foreground/70"}`} style={{ width: `${Math.max(0, Math.min(100, share))}%` }} />
+        <div className={`fill-slide h-full rounded-full ${accent ? "bg-primary" : "bg-foreground/70"}`} style={{ width: `${Math.max(0, Math.min(100, share))}%` }} />
       </div>
       {sub && <p className="mt-0.5 text-caption tabular-nums text-muted-foreground">{sub}</p>}
     </div>

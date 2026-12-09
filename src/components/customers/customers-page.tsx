@@ -1,14 +1,14 @@
 import { useMemo, useState } from "react";
 import { showBranches, isEnabled } from "@/lib/features";
 import { CHANNEL_OPTIONS } from "@/components/customers/customer-dialogs";
-import { ChannelBadge } from "@/components/customers/channel-badge";
+import { channelLabel } from "@/components/customers/channel-badge";
 import { useNavigate } from "@tanstack/react-router";
-import { AlertTriangle, Download, Eye, Loader2, Plus } from "lucide-react";
+import { AlertTriangle, CircleCheck, Clock, Download, Eye, Loader2, Plus, Scale, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { AppShell } from "@/components/app-shell";
 import { CustomerFormDialog } from "@/components/customers/customer-dialogs";
-import { DataGate, FilterSelect, StatTile } from "@/components/shared";
+import { DataGate, FilterSelect, MetricCard, UserAvatar } from "@/components/shared";
 import { FilterBar } from "@/components/kit/filter-bar";
 import { Pagination, Table, TableCard, TableEmpty, Td, TdActions, Th, THead, Tr } from "@/components/kit/data-table";
 import { RowActions } from "@/components/kit/row-actions";
@@ -156,60 +156,24 @@ export function CustomersPage() {
       }
     >
       <DataGate isLoading={isLoading} error={error}>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="Active customers" value={formatNumber(all.filter((r) => r.customer.status === "active").length)} detail={`${formatNumber(all.length)} registered`} />
-        <StatTile tone="danger" label="Total debt" value={formatNaira(totalOwed)} detail={`${owing} customer${owing === 1 ? "" : "s"}`} />
-        <StatTile tone="warning" label="Awaiting confirmation" value={formatNaira(pending)} />
-        <StatTile tone="success" label="Paid" value={formatNaira(all.reduce((sum, r) => sum + r.summary.credits, 0))} />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <MetricCard icon={Users} tone="brand" label="Active customers" value={formatNumber(all.filter((r) => r.customer.status === "active").length)} detail={`${formatNumber(all.length)} registered`} />
+        <MetricCard icon={Scale} tone="danger" label="Total debt" value={formatNaira(totalOwed)} valueClassName={totalOwed > 0 ? "text-destructive" : ""} detail={`Owed by ${owing} customer${owing === 1 ? "" : "s"}`} />
+        <MetricCard icon={Clock} tone="warning" label="Awaiting confirmation" value={formatNaira(pending)} detail="Pending payments" />
+        <MetricCard icon={CircleCheck} tone="success" label="Paid" value={formatNaira(all.reduce((sum, r) => sum + r.summary.credits, 0))} detail="Collected to date" />
       </div>
 
       {isOwner && unmanagedCount > 0 && repFilter !== "unmanaged" && (
-        <div role="status" className="alert alert-warning mt-4 flex items-center gap-3">
+        <div role="status" className="alert alert-warning mt-5 flex items-center gap-3">
           <AlertTriangle className="size-4 shrink-0" />
           <p className="flex-1 text-label">
             {unmanagedCount} customer{unmanagedCount === 1 ? " has" : "s have"} no active sales rep.
           </p>
-          <Button size="sm" variant="secondary" onClick={() => setRepFilter("unmanaged")}>Show</Button>
+          <Button size="sm" variant="secondary" onClick={() => setRepFilter("unmanaged")}>Review</Button>
         </div>
       )}
 
-      <div className="mt-6">
-        <FilterBar
-          search={{ value: q, onChange: setQ, placeholder: "Search name, phone, email" }}
-          active={filtering}
-          onClear={clearFilters}
-        >
-          <FilterSelect label="Channel" value={channel} onChange={setChannel} className="w-full sm:w-40"
-            options={[{ value: "all", label: "All channels" }, ...CHANNEL_OPTIONS]} />
-          {scope.branchIds === null && isEnabled("multiBranch") && (
-            <FilterSelect label="Branch" value={branchId} onChange={setBranchId} className="w-full sm:w-40"
-              options={[{ value: "all", label: "All branches" }, ...branches.map((b) => ({ value: b.id, label: b.name }))]} />
-          )}
-          {(isOwner || scope.user.role === "manager") && (
-            <FilterSelect label="Sales rep" value={repFilter} onChange={setRepFilter} className="w-full sm:w-44"
-              options={[
-                { value: "all", label: "All sales reps" },
-                { value: "unmanaged", label: "Needs reassignment" },
-                ...db.users
-                  .filter((u) => u.role === "sales_rep" && u.status === "active"
-                    && (scope.branchIds === null || (!!u.branchId && scope.branchIds.includes(u.branchId))))
-                  .map((u) => ({ value: u.id, label: u.name })),
-              ]} />
-          )}
-          <FilterSelect label="Balance" value={balance} onChange={setBalance} className="w-full sm:w-36"
-            options={[
-              { value: "all", label: "Any balance" },
-              { value: "debt", label: "Debt" },
-              { value: "credit", label: "In credit" },
-              { value: "settled", label: "Settled" },
-            ]} />
-          <FilterSelect label="Status" value={status} onChange={setStatus} className="w-full sm:w-32"
-            options={[
-              { value: "active", label: "Active" },
-              { value: "inactive", label: "Inactive" },
-              { value: "all", label: "All statuses" },
-            ]} />
-        </FilterBar>
+      <div className="mt-5">
 
         {repTotals && (
           <section aria-label={`Totals for ${repName(repFilter)}`} className="mb-4 rounded-xl border border-border bg-card shadow-panel">
@@ -233,7 +197,47 @@ export function CustomersPage() {
           </section>
         )}
 
-        <TableCard footer={<Pagination page={paging.page} pageCount={paging.pageCount} pageSize={paging.pageSize} total={paging.total} onPage={paging.setPage} />}>
+        <TableCard toolbar={
+          <FilterBar
+            search={{ value: q, onChange: setQ, placeholder: "Search name, phone, email" }}
+            active={filtering}
+            className="mb-0 w-full"
+            end={<span className="text-caption tabular-nums text-muted-foreground">{formatNumber(rows.length)} customer{rows.length === 1 ? "" : "s"}</span>}
+            onClear={clearFilters}
+          >
+            <FilterSelect label="Channel" value={channel} onChange={setChannel} className="w-full sm:w-40"
+              options={[{ value: "all", label: "All channels" }, ...CHANNEL_OPTIONS]} />
+            {scope.branchIds === null && isEnabled("multiBranch") && (
+              <FilterSelect label="Branch" value={branchId} onChange={setBranchId} className="w-full sm:w-40"
+                options={[{ value: "all", label: "All branches" }, ...branches.map((b) => ({ value: b.id, label: b.name }))]} />
+            )}
+            {(isOwner || scope.user.role === "manager") && (
+              <FilterSelect label="Sales rep" value={repFilter} onChange={setRepFilter} className="w-full sm:w-44"
+                options={[
+                  { value: "all", label: "All sales reps" },
+                  { value: "unmanaged", label: "Needs reassignment" },
+                  ...db.users
+                    .filter((u) => u.role === "sales_rep" && u.status === "active"
+                      && (scope.branchIds === null || (!!u.branchId && scope.branchIds.includes(u.branchId))))
+                    .map((u) => ({ value: u.id, label: u.name })),
+                ]} />
+            )}
+            <FilterSelect label="Balance" value={balance} onChange={setBalance} className="w-full sm:w-36"
+              options={[
+                { value: "all", label: "Any balance" },
+                { value: "debt", label: "Debt" },
+                { value: "credit", label: "In credit" },
+                { value: "settled", label: "Settled" },
+              ]} />
+            <FilterSelect label="Status" value={status} onChange={setStatus} className="w-full sm:w-32"
+              options={[
+                { value: "active", label: "Active" },
+                { value: "inactive", label: "Inactive" },
+                { value: "all", label: "All statuses" },
+              ]} />
+          </FilterBar>
+          }
+          footer={<Pagination page={paging.page} pageCount={paging.pageCount} pageSize={paging.pageSize} total={paging.total} onPage={paging.setPage} />}>
           <Table minWidth={720}>
             <THead>
               <tr>
@@ -251,8 +255,13 @@ export function CustomersPage() {
               {paging.pageItems.map(({ customer: c, summary: s, unmanaged }) => (
                 <Tr key={c.id} onClick={() => open(c.id)}>
                   <Td>
-                    <p className="flex flex-wrap items-center gap-2 font-medium">{c.name}<ChannelBadge channel={c.channel} /></p>
-                    <p className="text-caption text-muted-foreground">{c.contactPerson || c.email || "—"}</p>
+                    <div className="flex items-center gap-3">
+                      <UserAvatar name={c.name} />
+                      <div className="min-w-0">
+                        <p className="truncate font-medium">{c.name}</p>
+                        <p className="truncate text-caption text-muted-foreground">{[c.contactPerson || c.email, channelLabel[c.channel]].filter(Boolean).join(" · ")}</p>
+                      </div>
+                    </div>
                   </Td>
                   <Td className="whitespace-nowrap">{c.phone}</Td>
                   {showBranches() && <Td muted>{branchName(c.branchId)}</Td>}
@@ -260,7 +269,7 @@ export function CustomersPage() {
                     <Td>{unmanaged ? <StatusBadge tone="warning">Needs reassignment</StatusBadge> : repName(c.assignedRepId)}</Td>
                   )}
                   <Td numeric>{formatNumber(s.orders)}</Td>
-                  <Td numeric className={`font-semibold ${balancePosition(s.balance) === "debt" ? "text-destructive" : ""}`}>{formatNaira(s.balance)}</Td>
+                  <Td numeric className={`font-semibold ${{ debt: "text-destructive", credit: "text-success", settled: "" }[balancePosition(s.balance)]}`}>{formatNaira(s.balance)}</Td>
                   <Td>{c.status === "inactive" ? <StatusBadge tone="neutral">Inactive</StatusBadge> : <BalanceBadge balance={s.balance} />}</Td>
                   <TdActions>
                     <RowActions label={`Actions for ${c.name}`} actions={[{ label: "View details", icon: Eye, onSelect: () => open(c.id) }]} />

@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
+import { IconMorph } from "@/components/icon-morph";
 
 import { SearchBox } from "@/components/shared";
 import { Button } from "@/components/ui/button";
@@ -42,7 +43,7 @@ export function FilterBar({
               aria-controls={panelId}
               onClick={() => setOpen((o) => !o)}
             >
-              <SlidersHorizontal />
+              <IconMorph on={open} off={SlidersHorizontal} to={X} />
               Filters
               {active && <span className="size-1.5 rounded-full bg-primary" aria-label="(active)" />}
             </Button>
@@ -55,7 +56,7 @@ export function FilterBar({
         </div>
       )}
       {onClear && active && (
-        <Button variant="ghost" size="sm" onClick={onClear} className="self-start lg:self-auto">
+        <Button variant="ghost" size="sm" onClick={onClear} className="self-start animate-in fade-in slide-in-from-left-1 duration-200 motion-reduce:animate-none lg:self-auto">
           <X />Clear filters
         </Button>
       )}

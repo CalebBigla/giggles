@@ -342,7 +342,20 @@ export function MemberStatusDialog({ member, onClose, actorId }: { member: User 
               const r = await runWrite(validateMemberStatus(scope, member), () =>
                 setStatus.mutateAsync({ p_user_id: member.id, p_status: deactivating ? "inactive" : "active" }));
               setBusy(false);
-              if (r.ok) toast.success(`${member.name} ${deleting ? "deleted" : deactivating ? "deactivated" : "activated"}`);
+              // Undo switches the account back on: the Owner only, and only when no customers
+              // were moved (moving them back is a separate decision).
+              const canUndo = deactivating && Object.keys(moves).length === 0 && !validateMemberStatus(scope, { ...member, status: "inactive" });
+              const undo = canUndo
+                ? {
+                    label: "Undo",
+                    onClick: async () => {
+                      const back = await runWrite(null, () => setStatus.mutateAsync({ p_user_id: member.id, p_status: "active" }));
+                      if (back.ok) toast.success(`${member.name} restored`);
+                      else toast.error(back.errors.form ?? "Could not restore the account");
+                    },
+                  }
+                : undefined;
+              if (r.ok) toast.success(`${member.name} ${deleting ? "deleted" : deactivating ? "deactivated" : "activated"}`, undo ? { action: undo, duration: 6000 } : undefined);
               else toast.error(r.errors.form ?? "Could not update member");
               onClose();
             }}

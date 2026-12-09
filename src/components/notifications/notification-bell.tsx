@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { useCountUp } from "@/hooks/use-motion";
 import { Link } from "@tanstack/react-router";
 import { Bell, CheckCheck } from "lucide-react";
 
@@ -22,6 +24,10 @@ function target(n: AppNotification) {
   return { to: "/payment" as const };
 }
 
+// Unread count seen last, kept across pages (the header remounts on each page) so the
+// bell rings only when something new arrives, not on every navigation.
+let lastUnread: number | null = null;
+
 export function NotificationBell() {
   const { user } = useAuth();
   const userId = user?.id ?? "";
@@ -32,6 +38,13 @@ export function NotificationBell() {
   const sorted = [...mine].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const unread = sorted.filter((n) => !n.readAt).length;
   const referenceDate = new Date().toISOString().slice(0, 10);
+  const [ring, setRing] = useState(0);
+  // The badge counts up to the unread number (from the last page's count, so only changes count).
+  const badge = Math.max(1, Math.round(useCountUp(unread, 600, lastUnread ?? 0)));
+  useEffect(() => {
+    if (lastUnread !== null && unread > lastUnread) setRing((r) => r + 1);
+    lastUnread = unread;
+  }, [unread]);
 
   return (
     <Popover>
@@ -42,10 +55,10 @@ export function NotificationBell() {
           aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
           className="relative"
         >
-          <Bell className="size-4" />
+          <Bell key={ring} className={`size-4 ${ring ? "ring-once" : ""}`} />
           {unread > 0 && (
-            <span className="absolute right-1 top-1 grid min-w-4 place-items-center rounded-full bg-destructive px-1 text-caption font-bold leading-4 text-destructive-foreground">
-              {unread > 9 ? "9+" : unread}
+            <span className="animate-in zoom-in-50 fade-in duration-300 motion-reduce:animate-none absolute right-1 top-1 grid min-w-4 place-items-center rounded-full bg-destructive px-1 text-caption font-bold leading-4 text-destructive-foreground">
+              {badge > 9 ? "9+" : badge}
             </span>
           )}
         </Button>

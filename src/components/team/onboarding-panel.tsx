@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { Ban, Copy, Link2, RefreshCw } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Ban, Check, Copy, Link2, RefreshCw } from "lucide-react";
+import { IconMorph } from "@/components/icon-morph";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -26,8 +27,23 @@ import { onboardingService } from "@/services/onboarding-service";
 import { OnboardingReview } from "@/components/team/onboarding-review";
 
 export async function copyText(text: string, label = "Link copied") {
-  try { await navigator.clipboard.writeText(text); toast.success(label); }
-  catch { toast.error("Couldn't copy — select and copy the link manually."); }
+  try { await navigator.clipboard.writeText(text); toast.success(label); return true; }
+  catch { toast.error("Couldn't copy — select and copy the link manually."); return false; }
+}
+
+/** Copy button whose icon morphs into a tick for a moment after copying. */
+export function CopyButton({ text, label, children }: { text: string; label?: string; children: ReactNode }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const t = window.setTimeout(() => setCopied(false), 1600);
+    return () => window.clearTimeout(t);
+  }, [copied]);
+  return (
+    <Button size="sm" variant="secondary" onClick={async () => setCopied(await copyText(text, label))}>
+      <IconMorph on={copied} off={Copy} to={Check} />{children}
+    </Button>
+  );
 }
 
 const onbTone: Record<OnboardingStatus, string> = {
@@ -155,7 +171,7 @@ export function OnboardingPanel({ member, scope }: { member: User; scope: Access
         {owner && o.guarantorToken && o.guarantorStatus !== "completed" && (
           <div className="flex gap-2">
             <Input readOnly value={guarantorUrl(o.guarantorToken)} className="h-9 font-mono text-xs" />
-            <Button size="sm" variant="secondary" onClick={() => copyText(guarantorUrl(o.guarantorToken!), "Guarantor link copied")}><Copy className="size-4" />Guarantor link</Button>
+            <CopyButton text={guarantorUrl(o.guarantorToken!)} label="Guarantor link copied">Guarantor link</CopyButton>
           </div>
         )}
 

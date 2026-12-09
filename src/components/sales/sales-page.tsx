@@ -1,21 +1,26 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useRowMotion } from "@/hooks/use-motion";
+import { IconMorph } from "@/components/icon-morph";
 import { needsBranchPicker, showBranches } from "@/lib/features";
 import { getRouteApi } from "@tanstack/react-router";
 import {
+  Banknote,
   BarChart3,
-  CircleDollarSign,
   Eye,
   FileText,
   Plus,
   Receipt,
   SlidersHorizontal,
+  X,
   Target,
+  UserRound,
 } from "lucide-react";
 
 import { AppShell, RestrictedNotice } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ALL, EmptyState, FilterSelect, MetricCard, Panel } from "@/components/shared";
+import { ALL, EmptyState, FilterSelect, HeroMetricCard, MetricCard, Panel } from "@/components/shared";
+import { Pagination } from "@/components/kit/data-table";
 import { CustomerFilter, PeriodFilter, describeRange, type FilterPeriod } from "@/components/period-filter";
 import { RecordSaleDialog } from "@/components/sales/record-sale-dialog";
 import { PlaceOrderDialog } from "@/components/orders/place-order-dialog";
@@ -53,7 +58,7 @@ const statusClass = {
   voided: "status-danger",
 } as const;
 /** An order's lines wait for the storekeeper (pending) or were cancelled with it (voided). */
-const statusLabel = { completed: "completed", pending: "awaiting fulfilment", voided: "cancelled" } as const;
+const statusLabel = { completed: "Completed", pending: "Awaiting fulfilment", voided: "Cancelled" } as const;
 const PAGE = 25;
 
 export function SalesPage() {
@@ -79,10 +84,12 @@ export function SalesPage() {
       : `${picked[0].walkInName || "Walk-in"} (walk-in)`
     : "";
   const [showFilters, setShowFilters] = useState(false);
-  const [limit, setLimit] = useState(PAGE);
+  const [page, setPage] = useState(1);
+  const tableRef = useRef<HTMLTableElement>(null);
+  useRowMotion(tableRef);
 
   const update = (patch: Partial<typeof search>) => {
-    setLimit(PAGE);
+    setPage(1);
     void navigate({ to: ".", search: (prev) => ({ ...prev, ...patch }), replace: true });
   };
   const today = db.tenant.referenceDate;
@@ -163,7 +170,14 @@ export function SalesPage() {
   const ownerMySales =
     scope.user.role === "owner" ? getSalesRevenue(db, { range, repId: userId }) : 0;
   const showTargets = scope.user.role !== "manager";
-  const maxBar = Math.max(...data.series.map((s) => s.revenue), 1);
+  // Chart scale: round gridline steps so the axis reads cleanly.
+  const peakRevenue = Math.max(...data.series.map((s) => s.revenue), 0);
+  const maxBar = niceCeil(Math.max(peakRevenue, 1) / 3) * 3; // three equal, round steps
+  const peak = peakRevenue > 0 ? data.series.find((s) => s.revenue === peakRevenue) : undefined;
+  const labelEvery = Math.max(1, Math.ceil(data.series.length / 12));
+  const pageCount = Math.max(1, Math.ceil(data.rows.length / PAGE));
+  const currentPage = Math.min(page, pageCount);
+  const pageRows = data.rows.slice((currentPage - 1) * PAGE, currentPage * PAGE);
   const name = (id: string) => db.users.find((x) => x.id === id)?.name ?? "—";
   const branchName = (id: string) =>
     db.branches.find((b) => b.id === id)?.name.replace(" Branch", "") ?? "—";
@@ -231,11 +245,21 @@ export function SalesPage() {
 
   return (
     <AppShell
-      title={scope.repId ? "My Sales" : "Sales"}
-      subtitle={
-        scope.repId
-          ? "Your personal sales record."
-          : "Track sales activity, revenue and sales performance across your business."
+      title={scope.repId ? "My sales" : "Sales"}
+      subtitle={scope.repId ? `Only sales you recorded · ${rangeLabel}` : rangeLabel}
+      showSubtitle
+      headerExtra={
+        <PeriodFilter
+          today={today}
+          value={{ period, from: search.from, to: search.to }}
+          onChange={(next) =>
+            update({
+              period: next.period === "month" ? undefined : next.period,
+              from: next.period === "custom" ? next.from : undefined,
+              to: next.period === "custom" ? next.to : undefined,
+            })
+          }
+        />
       }
       actions={
         scope.canRecordSales ? (
@@ -253,48 +277,23 @@ export function SalesPage() {
     >
       {error && <div role="alert" className="mb-4 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">Could not load persisted sales data: {error instanceof Error ? error.message : "Database request failed"}</div>}
       {isLoading && <p className="mb-4 text-sm text-muted-foreground">Loading persisted sales…</p>}
-      <div className="mb-5 flex flex-col justify-between gap-3 lg:flex-row lg:items-end">
-        <div>
-          <h1 className="text-xl font-bold">{scope.repId ? "My Sales" : "Sales"}</h1>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {scope.repId
-              ? "Only sales you recorded"
-              : "Track sales activity, revenue and sales performance across your business"}{" "}
-            · {rangeLabel}
-          </p>
-        </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <PeriodFilter
-            today={today}
-            value={{ period, from: search.from, to: search.to }}
-            onChange={(next) =>
-              update({
-                period: next.period === "month" ? undefined : next.period,
-                from: next.period === "custom" ? next.from : undefined,
-                to: next.period === "custom" ? next.to : undefined,
-              })
-            }
-          />
-        </div>
-      </div>
 
       <section
         className={`grid grid-cols-2 gap-3 sm:gap-4 ${showTargets ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}
       >
-        <MetricCard
-          icon={CircleDollarSign}
-          tone="success"
+        <HeroMetricCard
+          icon={Banknote}
           label="Total revenue"
           value={formatNaira(data.revenue)}
           detail="Completed sales in period"
         />
         {scope.user.role === "owner" ? (
           <MetricCard
-            icon={CircleDollarSign}
+            icon={UserRound}
             tone="brand"
-            label="My Sales"
+            label="My sales"
             value={formatNaira(ownerMySales)}
-            detail="Revenue from sales you personally recorded"
+            detail="Sales you personally recorded"
           />
         ) : (
           <MetricCard
@@ -310,7 +309,7 @@ export function SalesPage() {
           tone="violet"
           label="Average sale"
           value={formatNaira(Math.round(data.avg))}
-          detail="Revenue ÷ completed sales"
+          detail={`Revenue ÷ ${data.count} completed sale${data.count === 1 ? "" : "s"}`}
         />
         {showTargets && (
           <MetricCard
@@ -318,6 +317,7 @@ export function SalesPage() {
             tone="warning"
             label="Target achievement"
             value={formatPercent(data.achievement, 1)}
+            progress={data.achievement}
             detail={`${formatCompactNaira(Math.max(data.target - data.revenue, 0))} remaining of ${formatCompactNaira(data.target)}`}
           />
         )}
@@ -344,38 +344,49 @@ export function SalesPage() {
       )}
 
       <Panel
-        className="mt-4"
+        className="mt-5"
         title="Revenue over time"
         subtitle={
           data.series.length > 1 && data.series[0]?.to !== data.series[0]?.from
             ? "Weekly completed revenue"
             : "Daily completed revenue"
         }
+        action={peak ? <span className="status status-brand self-start sm:self-auto">Peak: {formatShortDate(peak.from)}</span> : undefined}
       >
-        <div className="p-5">
-          <div className="flex h-40 items-end gap-1 border-b border-border sm:gap-2">
-            {data.series.map((s) => (
-              <div
-                key={s.from}
-                className="group flex h-full flex-1 items-end"
-                title={`${formatShortDate(s.from)}: ${formatNaira(s.revenue)}`}
-              >
-                <div
-                  className="w-full rounded-t-sm bg-chart transition-colors group-hover:bg-primary"
-                  style={{ height: `${(s.revenue / maxBar) * 100}%` }}
-                />
+        <div className="px-4 pb-4 pt-5 sm:px-6">
+          <div className="flex gap-3">
+            {/* Y axis: four round values; gridlines sit behind the bars. */}
+            <div className="flex h-56 w-12 shrink-0 flex-col justify-between text-right text-caption tabular-nums text-muted-foreground" aria-hidden="true">
+              {[3, 2, 1, 0].map((i) => <span key={i} className="-translate-y-1/2 first:translate-y-0 last:-translate-y-full">{formatCompactNaira((maxBar * i) / 3)}</span>)}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="relative h-56">
+                <div className="pointer-events-none absolute inset-0 flex flex-col justify-between" aria-hidden="true">
+                  {[0, 1, 2, 3].map((i) => <div key={i} className={`border-t ${i === 3 ? "border-border" : "border-dashed border-border/80"}`} />)}
+                </div>
+                <div className="relative flex h-full items-end gap-1 sm:gap-2" role="img" aria-label={`Revenue by ${data.series.length > 1 && data.series[0]?.to !== data.series[0]?.from ? "week" : "day"}${peak ? `, highest on ${formatShortDate(peak.from)} at ${formatNaira(peak.revenue)}` : ""}`}>
+                  {data.series.map((s, i) => (
+                    <div key={s.from} className="group flex h-full flex-1 items-end justify-center" title={`${formatShortDate(s.from)}: ${formatNaira(s.revenue)}`}>
+                      <div
+                        className={`bar-rise w-full max-w-14 rounded-t-md transition-[background-color,height] duration-500 ${s === peak ? "bg-primary" : "bg-primary/25 group-hover:bg-primary/50"}`}
+                        style={{ height: s.revenue > 0 ? `max(${(s.revenue / maxBar) * 100}%, 4px)` : "0", animationDelay: `${Math.min(i, 20) * 30}ms` }}
+                      />
+                    </div>
+                  ))}
+                </div>
               </div>
-            ))}
-          </div>
-          <div className="mt-2 flex justify-between text-caption text-muted-foreground">
-            <span>{formatShortDate(range.from)}</span>
-            <span>{formatShortDate(range.to)}</span>
+              <div className="mt-2 flex gap-1 text-caption text-muted-foreground sm:gap-2" aria-hidden="true">
+                {data.series.map((s, i) => (
+                  <span key={s.from} className="flex-1 truncate text-center">{i % labelEvery === 0 ? formatShortDate(s.from) : ""}</span>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </Panel>
 
       <Panel
-        className="mt-4 overflow-hidden"
+        className="mt-5 overflow-hidden"
         title="Sales records"
         subtitle={`${data.rows.length} records`}
         action={
@@ -387,7 +398,7 @@ export function SalesPage() {
               className="lg:hidden"
               onClick={() => setShowFilters((s) => !s)}
             >
-              <SlidersHorizontal className="size-3" />
+              <IconMorph on={showFilters} off={SlidersHorizontal} to={X} className="size-3.5" />
               Filters
             </Button>
           </>
@@ -411,33 +422,26 @@ export function SalesPage() {
           </div>
         )}
         <div className="hidden overflow-x-auto md:block">
-          <table className="w-full min-w-[900px] text-left">
+          <table ref={tableRef} className="w-full min-w-[900px] text-left">
             <thead>
-              <tr className="text-caption uppercase text-muted-foreground">
-                {canInvoice && <th className="w-10 px-4 py-3"><span className="sr-only">Pick for invoice</span></th>}
-                {[
-                  "Sale ID",
-                  "Date",
-                  scope.user.role === "owner" ? "Seller" : "Sales rep",
-                  ...(showBranches() ? ["Branch"] : []),
-                  "Product",
-                  "Type",
-                  "Qty",
-                  "Revenue",
-                  "Status",
-                  "",
-                ].map((h) => (
-                  <th key={h} className="px-4 py-3">
-                    {h}
-                  </th>
-                ))}
+              <tr className="bg-muted/60 text-caption text-muted-foreground">
+                {canInvoice && <th className="w-10 px-4 py-2.5"><span className="sr-only">Pick for invoice</span></th>}
+                <th className="px-4 py-2.5 font-medium">Sale</th>
+                <th className="px-4 py-2.5 font-medium">{scope.user.role === "owner" ? "Seller" : "Sales rep"}</th>
+                {showBranches() && <th className="px-4 py-2.5 font-medium">Branch</th>}
+                <th className="px-4 py-2.5 font-medium">Product</th>
+                <th className="px-4 py-2.5 font-medium">Type</th>
+                <th className="px-4 py-2.5 text-right font-medium">Qty</th>
+                <th className="px-4 py-2.5 text-right font-medium">Revenue</th>
+                <th className="px-4 py-2.5 font-medium">Status</th>
+                <th className="px-4 py-2.5"><span className="sr-only">View</span></th>
               </tr>
             </thead>
             <tbody>
-              {data.rows.slice(0, limit).map((s) => (
+              {pageRows.map((s) => (
                 <tr
                   key={s.id}
-                  className="cursor-pointer border-t border-border text-xs hover:bg-muted/50"
+                  className="cursor-pointer border-t border-border text-label hover:bg-muted/50"
                   onClick={() => setSelected(s)}
                 >
                   {canInvoice && (
@@ -453,16 +457,18 @@ export function SalesPage() {
                       />
                     </td>
                   )}
-                  <td className="px-4 py-3 font-mono text-caption font-bold">#{s.code}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{formatDate(s.saleDate)}</td>
-                  <td className="px-4 py-3 font-semibold">{name(s.salesRepId)}</td>
+                  <td className="px-4 py-3">
+                    <p className="font-mono text-caption font-semibold">#{s.code}</p>
+                    <p className="text-caption text-muted-foreground">{formatDate(s.saleDate)}</p>
+                  </td>
+                  <td className="px-4 py-3 font-medium">{name(s.salesRepId)}</td>
                   {showBranches() && <td className="px-4 py-3">{branchName(s.branchId)}</td>}
-                  <td className="px-4 py-3 text-muted-foreground">{product(s.productId)?.name}</td>
+                  <td className="px-4 py-3">{product(s.productId)?.name}</td>
                   <td className="px-4 py-3">
                     <SaleTypeBadge db={db} sale={s} />
                   </td>
-                  <td className="px-4 py-3">{s.quantity}</td>
-                  <td className="px-4 py-3 font-bold">
+                  <td className="px-4 py-3 text-right tabular-nums">{s.quantity}</td>
+                  <td className="px-4 py-3 text-right font-semibold tabular-nums">
                     {formatNaira(saleTotal(s))}
                     {s.discountAmount > 0 && (
                       <span className="block text-caption font-normal text-muted-foreground">
@@ -484,7 +490,7 @@ export function SalesPage() {
           </table>
         </div>
         <div className="divide-y divide-border md:hidden">
-          {data.rows.slice(0, limit).map((s) => (
+          {pageRows.map((s) => (
             <div key={s.id} className="flex items-stretch">
             {canInvoice && (
               <label className="grid place-items-center pl-4">
@@ -527,13 +533,7 @@ export function SalesPage() {
             detail="Try a wider date range or different filters."
           />
         )}
-        {data.rows.length > limit && (
-          <div className="border-t border-border p-3 text-center">
-            <Button variant="ghost" size="sm" onClick={() => setLimit((l) => l + PAGE)}>
-              Show more ({data.rows.length - limit} remaining)
-            </Button>
-          </div>
-        )}
+        <Pagination page={currentPage} pageCount={pageCount} pageSize={PAGE} total={data.rows.length} onPage={setPage} />
       </Panel>
 
       <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
@@ -637,4 +637,11 @@ function SaleTypeBadge({ db, sale }: { db: Db; sale: Sale }) {
       )}
     </span>
   );
+}
+
+/** Round a value up to 1, 2, 2.5 or 5 × a power of ten (a chart's gridline step). */
+function niceCeil(value: number) {
+  const power = 10 ** Math.floor(Math.log10(value));
+  const step = [1, 2, 2.5, 5, 10].find((m) => m * power >= value) ?? 10;
+  return step * power;
 }

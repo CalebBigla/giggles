@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CountUp } from "@/components/count-up";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Inbox, Search, X, type LucideIcon } from "lucide-react";
 import type { StockRequest, StockRequestStatus } from "@/data/mock-db";
@@ -10,18 +11,37 @@ import { bandLabel } from "@/lib/calculations";
 
 export const ALL = "all";
 
-export function MetricCard({ icon: Icon, tone, label, value, detail, badge }: { icon: LucideIcon; tone: "success" | "brand" | "violet" | "warning"; label: string; value: string; detail?: string | undefined; badge?: string | undefined }) {
+export function MetricCard({ icon: Icon, tone, label, value, detail, badge, valueClassName = "", progress }: { icon: LucideIcon; tone: "success" | "brand" | "violet" | "warning" | "danger"; label: string; value: ReactNode; detail?: string | undefined; badge?: string | undefined; valueClassName?: string; /** 0–100: draws a progress bar under the value. */ progress?: number | undefined }) {
   return (
     <article className="h-full min-w-0 rounded-xl border border-border bg-card p-4 shadow-panel transition-shadow sm:p-5 [a:hover>&]:shadow-raised">
       <div className="flex items-center justify-between gap-3">
         <p className="min-w-0 truncate text-label font-medium text-muted-foreground">{label}</p>
         <span className={`metric-icon metric-icon-${tone} shrink-0`}><Icon className="size-4" /></span>
       </div>
-      <p className="mt-3 truncate text-xl font-semibold tracking-tight tabular-nums sm:text-metric">{value}</p>
+      <p className={`mt-3 truncate text-xl font-semibold tracking-tight tabular-nums sm:text-metric ${valueClassName}`}>{typeof value === "string" ? <CountUp text={value} /> : value}</p>
+      {progress !== undefined && (
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(100, Math.max(0, progress)))}>
+          <div className="fill-slide h-full rounded-full bg-accent-bright transition-[width] duration-500 ease-out motion-reduce:transition-none" style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} />
+        </div>
+      )}
       <div className="mt-1.5 flex min-h-5 items-center gap-2">
         {badge && <span className={`status status-${tone}`}>{badge}</span>}
         {detail && <p className="min-w-0 truncate text-caption text-muted-foreground">{detail}</p>}
       </div>
+    </article>
+  );
+}
+
+/** The page's headline figure: the same card filled with the brand colour (one per page). */
+export function HeroMetricCard({ icon: Icon, label, value, detail, className = "" }: { icon: LucideIcon; label: string; value: string; detail?: string | undefined; className?: string }) {
+  return (
+    <article className={`h-full min-w-0 rounded-xl border border-primary bg-primary p-4 text-primary-foreground shadow-panel sm:p-5 ${className}`}>
+      <div className="flex items-center justify-between gap-3">
+        <p className="min-w-0 truncate text-label font-medium text-primary-foreground/85">{label}</p>
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-foreground/15"><Icon className="size-4" /></span>
+      </div>
+      <p className="mt-3 truncate text-xl font-bold tracking-tight tabular-nums sm:text-[1.75rem] sm:leading-9"><CountUp text={value} /></p>
+      {detail && <p className="mt-1.5 min-h-5 truncate text-caption text-primary-foreground/80">{detail}</p>}
     </article>
   );
 }
@@ -144,7 +164,7 @@ export function StatTile({ label, value, detail, tone = "brand" }: { label: stri
   return (
     <article className="min-w-0 rounded-xl border border-border bg-card px-4 py-3.5 shadow-panel">
       <div className="flex items-center gap-2"><span className={`size-2 shrink-0 rounded-full ${tone === "success" ? "bg-success" : tone === "warning" ? "bg-warning" : tone === "danger" ? "bg-destructive" : tone === "violet" ? "bg-violet" : "bg-primary"}`} /><p className="truncate text-caption text-muted-foreground">{label}</p></div>
-      <p className="mt-1.5 truncate text-lg font-semibold tracking-tight tabular-nums">{value}</p>
+      <p className="mt-1.5 truncate text-lg font-semibold tracking-tight tabular-nums"><CountUp text={value} /></p>
       {detail && <p className="mt-0.5 truncate text-caption text-muted-foreground">{detail}</p>}
     </article>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Contact,
@@ -14,7 +14,8 @@ import {
   ChevronDown,
   ChevronRight,
   LogOut,
-  MoreHorizontal,
+  Menu,
+  X,
   Package,
   PanelLeftClose,
   PanelLeftOpen,
@@ -31,7 +32,10 @@ import {
   Sun,
   type LucideIcon,
 } from "lucide-react";
-import { useTheme, type ThemeChoice } from "@/lib/theme";
+import { setThemeAnimated, useTheme, type ThemeChoice } from "@/lib/theme";
+import { useSlidingIndicator } from "@/hooks/use-motion";
+import { ConfirmDialog } from "@/components/kit/confirm-dialog";
+import { IconMorph } from "@/components/icon-morph";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -266,9 +270,13 @@ function SessionScreen({ title, detail, action }: { title: string; detail: strin
   );
 }
 
+/** Sidebar position of the last page shown, for the direction the next page slides in from. */
+let lastNavIndex: number | null = null;
+
 export function AppShell({
   title,
   subtitle,
+  showSubtitle = false,
   headerExtra,
   actions,
   filterBar,
@@ -276,6 +284,8 @@ export function AppShell({
 }: {
   title: string;
   subtitle?: string | undefined;
+  /** Show the subtitle under the title in the header (pages redesigned in Phase 2). */
+  showSubtitle?: boolean;
   headerExtra?: ReactNode;
   actions?: ReactNode;
   /** The global filter bar (Overview and Reports), shown under the title. */
@@ -317,6 +327,21 @@ export function AppShell({
   const branch = branches.find((b) => b.id === scope.user.branchId);
   const { data: photos = {} } = useMemberPhotos(!!authUser);
 
+  // Sidebar highlight slides to the current page (hooks stay above the early return).
+  const navRef = useRef<HTMLElement>(null);
+  const navPill = useSlidingIndicator(navRef, '[aria-current="page"]', [pathname, sidebarCollapsed], "sidebar");
+  const tabBarRef = useRef<HTMLElement>(null);
+  const tabLine = useSlidingIndicator(tabBarRef, '[aria-current="page"]', [pathname], "bottom-tabs");
+  // Slide direction: the page comes in from below when you move down the sidebar, from above when you move up.
+  const navIndex = visibleSections(scope)
+    .flatMap((section) => section.items)
+    .findIndex((i) => i.to && (i.to === "/" ? pathname === "/" : pathname.startsWith(i.to)));
+  const [enterFrom] = useState(() =>
+    lastNavIndex === null || navIndex < 0 || navIndex === lastNavIndex ? "" : navIndex > lastNavIndex ? "page-from-below" : "page-from-above",
+  );
+  useEffect(() => {
+    if (navIndex >= 0) lastNavIndex = navIndex;
+  }, [navIndex]);
   if (!session.ready) return session.gate;
 
   const sections = visibleSections(scope);
@@ -353,7 +378,9 @@ export function AppShell({
           </Button>
         </div>
         <TooltipProvider delayDuration={200}>
-          <nav className="flex-1 overflow-y-auto px-2.5 pb-3">
+          <nav ref={navRef} className="relative flex-1 overflow-y-auto px-2.5 pb-3">
+            {/* The current page's highlight slides from the last page's item. */}
+            <span aria-hidden="true" className="nav-indicator rounded-lg bg-primary shadow-sm" ref={navPill} />
             {sections.map((section) => (
               <div key={section.title} className="mt-4 first:mt-1">
                 <p className={`px-2.5 pb-1 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/55 [font-variant-caps:all-small-caps] ${collapsedLg ? "sr-only" : "sr-only lg:not-sr-only lg:block"}`}>
@@ -399,6 +426,7 @@ export function AppShell({
                 {sectionTitle && <><ChevronRight aria-hidden className="mx-1 inline size-3" /><span>{sectionTitle}</span></>}
               </nav>
               <h1 className="truncate text-lg font-semibold leading-tight tracking-tight text-foreground md:text-xl">{title}</h1>
+              {showSubtitle && subtitle && <p className="truncate text-caption text-muted-foreground md:text-label">{subtitle}</p>}
             </div>
             {(headerExtra || actions) && <div className="hidden items-center gap-2 lg:flex">{headerExtra}{actions}</div>}
             <div className="flex items-center gap-0.5 border-l border-border pl-2">
@@ -425,7 +453,7 @@ export function AppShell({
           ) : (
             <>
               {(headerExtra || actions) && <div className="mb-5 flex flex-wrap items-center gap-2 lg:hidden">{headerExtra}{actions}</div>}
-              <div className="page-enter">{children}</div>
+              <div className={`page-enter ${enterFrom}`}>{children}</div>
             </>
           )}
         </main>
@@ -434,17 +462,20 @@ export function AppShell({
       {/* Phones: bottom bar for one-thumb use. */}
       {tabs.length > 0 && (
         <nav
+          ref={tabBarRef}
           aria-label="Quick navigation"
-          className="fixed inset-x-0 bottom-0 z-30 grid border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+          className={`fixed inset-x-0 bottom-0 grid border-t ${moreOpen ? "z-[60]" : "z-30"} border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden`}
           style={{ gridTemplateColumns: `repeat(${tabs.length + (moreSections.length ? 1 : 0)}, minmax(0, 1fr))` }}
         >
+          {/* The line over the current tab slides between tabs. */}
+          <span ref={tabLine} aria-hidden="true" className="nav-indicator before:absolute before:inset-x-6 before:top-0 before:h-0.5 before:rounded-b-full before:bg-primary" />
           {tabs.map(({ label, icon: Icon, to }) => (
             <Link
               key={to}
               to={to}
               activeOptions={{ exact: to === "/" }}
               className="relative flex min-h-14 flex-col items-center justify-center gap-1 text-caption font-medium text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-              activeProps={{ className: "!text-primary before:absolute before:inset-x-6 before:top-0 before:h-0.5 before:rounded-b-full before:bg-primary", "aria-current": "page" }}
+              activeProps={{ className: "!text-primary", "aria-current": "page" }}
             >
               <Icon className="size-5" />
               {label}
@@ -453,18 +484,27 @@ export function AppShell({
           {moreSections.length > 0 && (
             <button
               type="button"
-              onClick={() => setMoreOpen(true)}
+              data-more-toggle
+              onClick={() => setMoreOpen((open) => !open)}
               aria-haspopup="dialog"
+              aria-expanded={moreOpen}
               className="flex min-h-14 flex-col items-center justify-center gap-1 text-caption font-medium text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             >
-              <MoreHorizontal className="size-5" />
-              More
+              <IconMorph on={moreOpen} off={Menu} to={X} className="size-5" />
+              {moreOpen ? "Close" : "More"}
             </button>
           )}
         </nav>
       )}
       <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
-        <SheetContent side="bottom" className="max-h-[80vh] overflow-y-auto rounded-t-2xl px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-5">
+        <SheetContent
+          side="bottom"
+          // Opens above the bottom bar, whose More button turns into Close.
+          className="bottom-[calc(3.5rem+env(safe-area-inset-bottom))] max-h-[75vh] overflow-y-auto rounded-t-2xl px-4 pb-4 pt-5"
+          onPointerDownOutside={(e) => {
+            if ((e.target as HTMLElement | null)?.closest("[data-more-toggle]")) e.preventDefault();
+          }}
+        >
           <SheetHeader className="px-1">
             <SheetTitle>More</SheetTitle>
           </SheetHeader>
@@ -498,7 +538,7 @@ export function AppShell({
   );
 }
 
-/** "giggles" wordmark: the olive "g" mark, with the name beside it on wide screens. */
+/** "giggles" wordmark: the turquoise "g" mark, with the name beside it on wide screens. */
 function Wordmark({ compact = false }: { compact?: boolean }) {
   return (
     <span className="flex items-center gap-2" aria-label={BRAND_NAME}>
@@ -529,8 +569,8 @@ function SidebarLink({ item, collapsed }: { item: NavItem; collapsed: boolean })
     <Link
       to={to}
       activeOptions={{ exact: to === "/" }}
-      className={`flex h-9 items-center gap-2.5 rounded-lg text-label font-medium text-sidebar-foreground/75 transition-colors duration-150 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring ${collapsed ? "justify-center px-0" : "justify-center px-0 lg:justify-start lg:px-2.5"}`}
-      activeProps={{ className: "!bg-primary !text-primary-foreground", "aria-current": "page" }}
+      className={`nav-nudge relative flex h-9 items-center gap-2.5 rounded-lg text-label font-medium text-sidebar-foreground/75 transition-colors duration-150 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring ${collapsed ? "justify-center px-0" : "justify-center px-0 lg:justify-start lg:px-2.5"}`}
+      activeProps={{ className: "!bg-transparent !text-primary-foreground", "aria-current": "page" }}
     >
       <Icon className="size-4 shrink-0" />
       <span className={collapsed ? "sr-only" : "sr-only lg:not-sr-only lg:truncate"}>{label}</span>
@@ -552,7 +592,10 @@ function AccountMenu({ name, email, detail, photo, onSignOut }: {
   photo: string | null | undefined;
   onSignOut: () => void;
 }) {
+  const [confirmOut, setConfirmOut] = useState(false);
+  const navigate = useNavigate();
   return (
+    <>
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
@@ -579,17 +622,36 @@ function AccountMenu({ name, email, detail, photo, onSignOut }: {
           <Link to="/settings"><Settings className="size-4" />Settings</Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild className="text-destructive focus:bg-danger-soft focus:text-destructive">
-          <Link to="/login" onClick={onSignOut}><LogOut className="size-4" />Sign out</Link>
+        <DropdownMenuItem className="text-destructive focus:bg-danger-soft focus:text-destructive" onSelect={() => window.setTimeout(() => setConfirmOut(true), 0)}>
+          <LogOut className="size-4" />Sign out
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    <ConfirmDialog
+      open={confirmOut}
+      onOpenChange={setConfirmOut}
+      title="Sign out?"
+      description={`You'll need your email and password to get back into ${BRAND_NAME} on this device.`}
+      confirmLabel="Sign out"
+      tone="primary"
+      onConfirm={() => {
+        onSignOut();
+        void navigate({ to: "/login" });
+      }}
+    />
+    </>
   );
 }
 
 /** Light / dark / system switch in the top bar (remembered on this device). */
 export function ThemeToggle() {
-  const { choice, isDark, setTheme } = useTheme();
+  const { choice, isDark } = useTheme();
+  const trigger = useRef<HTMLButtonElement>(null);
+  // The new theme opens as a circle from the toggle button.
+  const choose = (value: ThemeChoice) => {
+    const r = trigger.current?.getBoundingClientRect();
+    setThemeAnimated(value, r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : undefined);
+  };
   const options: { value: ThemeChoice; label: string; icon: LucideIcon }[] = [
     { value: "light", label: "Light", icon: Sun },
     { value: "dark", label: "Dark", icon: Moon },
@@ -598,13 +660,13 @@ export function ThemeToggle() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Change theme" title="Theme">
-          {isDark ? <Moon /> : <Sun />}
+        <Button ref={trigger} variant="ghost" size="icon" aria-label="Change theme" title="Theme" className="overflow-hidden">
+          <IconMorph on={isDark} off={Sun} to={Moon} />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-36">
         {options.map(({ value, label, icon: Icon }) => (
-          <DropdownMenuItem key={value} onClick={() => setTheme(value)}>
+          <DropdownMenuItem key={value} onClick={() => choose(value)}>
             <Icon className="size-4" />
             {label}
             {choice === value && <Check className="ml-auto size-4 text-primary" />}

@@ -34,8 +34,8 @@ export function SalesTrend({ from, to, prevFrom, cur, prev, height = "h-64" }: {
         <ChartTooltip content={<ChartTooltipContent indicator="line" formatter={(v, n) => (
           <div className="flex min-w-36 justify-between gap-4"><span className="text-muted-foreground">{config[n as keyof typeof config]?.label}</span><strong className="tabular-nums">{formatCompactNaira(Number(v))}</strong></div>
         )} />} />
-        <Line dataKey="previous" type="monotone" stroke="var(--color-muted-foreground)" strokeDasharray="4 4" strokeWidth={1.5} dot={false} />
-        <Area dataKey="value" type="monotone" stroke="var(--color-primary)" strokeWidth={2.25} fill="url(#trend-fill)" dot={false} />
+        <Line isAnimationActive={false} dataKey="previous" type="monotone" stroke="var(--color-muted-foreground)" strokeDasharray="4 4" strokeWidth={1.5} dot={false} />
+        <Area isAnimationActive={false} dataKey="value" type="monotone" stroke="var(--color-primary)" strokeWidth={2.25} fill="url(#trend-fill)" dot={false} />
       </AreaChart>
     </ChartContainer>
   );
