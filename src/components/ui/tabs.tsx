@@ -13,6 +13,21 @@ const TabsList = React.forwardRef<
 >(({ className, children, ...props }, ref) => {
   const inner = React.useRef<HTMLDivElement | null>(null);
   const thumb = useSlidingIndicator(inner, '[role="tab"][data-state="active"]', []);
+  // Panels slide in from the side of the chosen tab: right of the last one → from the right.
+  React.useEffect(() => {
+    const list = inner.current;
+    if (!list) return;
+    const activeIndex = () => [...list.querySelectorAll('[role="tab"]')].findIndex((t) => t.getAttribute("aria-selected") === "true");
+    let last = activeIndex();
+    const observer = new MutationObserver(() => {
+      const now = activeIndex();
+      if (now === last || now < 0) return;
+      list.parentElement?.setAttribute("data-tab-dir", now > last ? "next" : "prev");
+      last = now;
+    });
+    observer.observe(list, { subtree: true, attributes: true, attributeFilter: ["aria-selected"] });
+    return () => observer.disconnect();
+  }, []);
   return (
     <TabsPrimitive.List
       ref={(node) => {
@@ -26,7 +41,7 @@ const TabsList = React.forwardRef<
       )}
       {...props}
     >
-      <span aria-hidden="true" className="nav-indicator rounded-md bg-background shadow" style={thumb} />
+      <span aria-hidden="true" className="nav-indicator rounded-md bg-background shadow" ref={thumb} />
       {children}
     </TabsPrimitive.List>
   );

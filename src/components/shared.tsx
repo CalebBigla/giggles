@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CountUp } from "@/components/count-up";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Inbox, Search, X, type LucideIcon } from "lucide-react";
 import type { StockRequest, StockRequestStatus } from "@/data/mock-db";
@@ -17,7 +18,7 @@ export function MetricCard({ icon: Icon, tone, label, value, detail, badge, valu
         <p className="min-w-0 truncate text-label font-medium text-muted-foreground">{label}</p>
         <span className={`metric-icon metric-icon-${tone} shrink-0`}><Icon className="size-4" /></span>
       </div>
-      <p className={`mt-3 truncate text-xl font-semibold tracking-tight tabular-nums sm:text-metric ${valueClassName}`}>{value}</p>
+      <p className={`mt-3 truncate text-xl font-semibold tracking-tight tabular-nums sm:text-metric ${valueClassName}`}>{typeof value === "string" ? <CountUp text={value} /> : value}</p>
       {progress !== undefined && (
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(100, Math.max(0, progress)))}>
           <div className="fill-slide h-full rounded-full bg-accent-bright transition-[width] duration-500 ease-out motion-reduce:transition-none" style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} />
@@ -39,7 +40,7 @@ export function HeroMetricCard({ icon: Icon, label, value, detail, className = "
         <p className="min-w-0 truncate text-label font-medium text-primary-foreground/85">{label}</p>
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-foreground/15"><Icon className="size-4" /></span>
       </div>
-      <p className="mt-3 truncate text-xl font-bold tracking-tight tabular-nums sm:text-[1.75rem] sm:leading-9">{value}</p>
+      <p className="mt-3 truncate text-xl font-bold tracking-tight tabular-nums sm:text-[1.75rem] sm:leading-9"><CountUp text={value} /></p>
       {detail && <p className="mt-1.5 min-h-5 truncate text-caption text-primary-foreground/80">{detail}</p>}
     </article>
   );
@@ -163,7 +164,7 @@ export function StatTile({ label, value, detail, tone = "brand" }: { label: stri
   return (
     <article className="min-w-0 rounded-xl border border-border bg-card px-4 py-3.5 shadow-panel">
       <div className="flex items-center gap-2"><span className={`size-2 shrink-0 rounded-full ${tone === "success" ? "bg-success" : tone === "warning" ? "bg-warning" : tone === "danger" ? "bg-destructive" : tone === "violet" ? "bg-violet" : "bg-primary"}`} /><p className="truncate text-caption text-muted-foreground">{label}</p></div>
-      <p className="mt-1.5 truncate text-lg font-semibold tracking-tight tabular-nums">{value}</p>
+      <p className="mt-1.5 truncate text-lg font-semibold tracking-tight tabular-nums"><CountUp text={value} /></p>
       {detail && <p className="mt-0.5 truncate text-caption text-muted-foreground">{detail}</p>}
     </article>
   );

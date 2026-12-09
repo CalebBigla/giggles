@@ -14,7 +14,8 @@ import {
   ChevronDown,
   ChevronRight,
   LogOut,
-  MoreHorizontal,
+  Menu,
+  X,
   Package,
   PanelLeftClose,
   PanelLeftOpen,
@@ -34,6 +35,7 @@ import {
 import { setThemeAnimated, useTheme, type ThemeChoice } from "@/lib/theme";
 import { useSlidingIndicator } from "@/hooks/use-motion";
 import { ConfirmDialog } from "@/components/kit/confirm-dialog";
+import { IconMorph } from "@/components/icon-morph";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -268,6 +270,9 @@ function SessionScreen({ title, detail, action }: { title: string; detail: strin
   );
 }
 
+/** Sidebar position of the last page shown, for the direction the next page slides in from. */
+let lastNavIndex: number | null = null;
+
 export function AppShell({
   title,
   subtitle,
@@ -325,6 +330,18 @@ export function AppShell({
   // Sidebar highlight slides to the current page (hooks stay above the early return).
   const navRef = useRef<HTMLElement>(null);
   const navPill = useSlidingIndicator(navRef, '[aria-current="page"]', [pathname, sidebarCollapsed], "sidebar");
+  const tabBarRef = useRef<HTMLElement>(null);
+  const tabLine = useSlidingIndicator(tabBarRef, '[aria-current="page"]', [pathname], "bottom-tabs");
+  // Slide direction: the page comes in from below when you move down the sidebar, from above when you move up.
+  const navIndex = visibleSections(scope)
+    .flatMap((section) => section.items)
+    .findIndex((i) => i.to && (i.to === "/" ? pathname === "/" : pathname.startsWith(i.to)));
+  const [enterFrom] = useState(() =>
+    lastNavIndex === null || navIndex < 0 || navIndex === lastNavIndex ? "" : navIndex > lastNavIndex ? "page-from-below" : "page-from-above",
+  );
+  useEffect(() => {
+    if (navIndex >= 0) lastNavIndex = navIndex;
+  }, [navIndex]);
   if (!session.ready) return session.gate;
 
   const sections = visibleSections(scope);
@@ -363,7 +380,7 @@ export function AppShell({
         <TooltipProvider delayDuration={200}>
           <nav ref={navRef} className="relative flex-1 overflow-y-auto px-2.5 pb-3">
             {/* The current page's highlight slides from the last page's item. */}
-            <span aria-hidden="true" className="nav-indicator rounded-lg bg-primary shadow-sm" style={navPill} />
+            <span aria-hidden="true" className="nav-indicator rounded-lg bg-primary shadow-sm" ref={navPill} />
             {sections.map((section) => (
               <div key={section.title} className="mt-4 first:mt-1">
                 <p className={`px-2.5 pb-1 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/55 [font-variant-caps:all-small-caps] ${collapsedLg ? "sr-only" : "sr-only lg:not-sr-only lg:block"}`}>
@@ -436,7 +453,7 @@ export function AppShell({
           ) : (
             <>
               {(headerExtra || actions) && <div className="mb-5 flex flex-wrap items-center gap-2 lg:hidden">{headerExtra}{actions}</div>}
-              <div className="page-enter">{children}</div>
+              <div className={`page-enter ${enterFrom}`}>{children}</div>
             </>
           )}
         </main>
@@ -445,17 +462,20 @@ export function AppShell({
       {/* Phones: bottom bar for one-thumb use. */}
       {tabs.length > 0 && (
         <nav
+          ref={tabBarRef}
           aria-label="Quick navigation"
-          className="fixed inset-x-0 bottom-0 z-30 grid border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+          className={`fixed inset-x-0 bottom-0 grid border-t ${moreOpen ? "z-[60]" : "z-30"} border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden`}
           style={{ gridTemplateColumns: `repeat(${tabs.length + (moreSections.length ? 1 : 0)}, minmax(0, 1fr))` }}
         >
+          {/* The line over the current tab slides between tabs. */}
+          <span ref={tabLine} aria-hidden="true" className="nav-indicator before:absolute before:inset-x-6 before:top-0 before:h-0.5 before:rounded-b-full before:bg-primary" />
           {tabs.map(({ label, icon: Icon, to }) => (
             <Link
               key={to}
               to={to}
               activeOptions={{ exact: to === "/" }}
               className="relative flex min-h-14 flex-col items-center justify-center gap-1 text-caption font-medium text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-              activeProps={{ className: "!text-primary before:absolute before:inset-x-6 before:top-0 before:h-0.5 before:rounded-b-full before:bg-primary", "aria-current": "page" }}
+              activeProps={{ className: "!text-primary", "aria-current": "page" }}
             >
               <Icon className="size-5" />
               {label}
@@ -464,18 +484,27 @@ export function AppShell({
           {moreSections.length > 0 && (
             <button
               type="button"
-              onClick={() => setMoreOpen(true)}
+              data-more-toggle
+              onClick={() => setMoreOpen((open) => !open)}
               aria-haspopup="dialog"
+              aria-expanded={moreOpen}
               className="flex min-h-14 flex-col items-center justify-center gap-1 text-caption font-medium text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             >
-              <MoreHorizontal className="size-5" />
-              More
+              <IconMorph on={moreOpen} off={Menu} to={X} className="size-5" />
+              {moreOpen ? "Close" : "More"}
             </button>
           )}
         </nav>
       )}
       <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
-        <SheetContent side="bottom" className="max-h-[80vh] overflow-y-auto rounded-t-2xl px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-5">
+        <SheetContent
+          side="bottom"
+          // Opens above the bottom bar, whose More button turns into Close.
+          className="bottom-[calc(3.5rem+env(safe-area-inset-bottom))] max-h-[75vh] overflow-y-auto rounded-t-2xl px-4 pb-4 pt-5"
+          onPointerDownOutside={(e) => {
+            if ((e.target as HTMLElement | null)?.closest("[data-more-toggle]")) e.preventDefault();
+          }}
+        >
           <SheetHeader className="px-1">
             <SheetTitle>More</SheetTitle>
           </SheetHeader>
@@ -632,9 +661,7 @@ export function ThemeToggle() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button ref={trigger} variant="ghost" size="icon" aria-label="Change theme" title="Theme" className="overflow-hidden">
-          <span key={isDark ? "dark" : "light"} className="grid place-items-center animate-in spin-in-90 zoom-in-50 fade-in duration-500 motion-reduce:animate-none">
-            {isDark ? <Moon /> : <Sun />}
-          </span>
+          <IconMorph on={isDark} off={Sun} to={Moon} />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-36">

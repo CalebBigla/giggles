@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { TrendingDown, TrendingUp } from "lucide-react";
-import { useCountUp } from "@/hooks/use-motion";
+import { CountUp } from "@/components/count-up";
 import { AppShell } from "@/components/app-shell";
 import { GlobalFilterBar } from "@/components/dashboards/global-filter-bar";
 import { SalesTrend } from "@/components/dashboards/sales-trend";
@@ -169,8 +169,6 @@ export function ManagerCommand() {
 
   const total = sales.data?.total ?? 0;
   const delta = change(total, prevSales.data?.total ?? 0);
-  // The headline figure counts up when it loads or the filter changes.
-  const shownTotal = useCountUp(total);
   const channelOf = new Map((customers.data ?? []).map((c) => [c.id, c.channel]));
   const keep = (c: { channel: string }) => !filters.channel || c.channel === filters.channel;
   const balances = customerBalances(allSales.data ?? [], payments.data ?? []);
@@ -245,7 +243,7 @@ export function ManagerCommand() {
                 loading={sales.isLoading}
                 className="mt-3 text-[2.25rem] font-extrabold leading-none sm:text-[2.75rem]"
               >
-                {formatNaira(Math.round(shownTotal))}
+                <CountUp text={formatNaira(total)} />
               </Figure>
             </div>
             <div>
@@ -275,7 +273,7 @@ export function ManagerCommand() {
               loading={moneyLoading}
               className={`mt-3 text-[1.6rem] font-bold leading-tight ${owed > 0 ? "" : "text-muted-foreground"}`}
             >
-              {formatNaira(owed)}
+              <CountUp text={formatNaira(owed)} />
             </Figure>
             <p className="mt-1 text-caption text-muted-foreground">
               {owed > 0 ? "Across all customers" : "Nothing owed"}
@@ -300,7 +298,7 @@ export function ManagerCommand() {
           >
             <p className="text-label font-medium text-muted-foreground">Cash with reps</p>
             <Figure loading={moneyLoading} className="mt-3 text-[1.6rem] font-bold leading-tight">
-              {formatNaira(cashWithReps)}
+              <CountUp text={formatNaira(cashWithReps)} />
             </Figure>
             <p
               className={`mt-1 flex items-center gap-1.5 text-caption ${toConfirm.length ? "text-warning" : "text-muted-foreground"}`}

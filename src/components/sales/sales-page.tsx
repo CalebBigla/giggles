@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useRowMotion } from "@/hooks/use-motion";
+import { IconMorph } from "@/components/icon-morph";
 import { needsBranchPicker, showBranches } from "@/lib/features";
 import { getRouteApi } from "@tanstack/react-router";
 import {
@@ -10,6 +11,7 @@ import {
   Plus,
   Receipt,
   SlidersHorizontal,
+  X,
   Target,
   UserRound,
 } from "lucide-react";
@@ -396,7 +398,7 @@ export function SalesPage() {
               className="lg:hidden"
               onClick={() => setShowFilters((s) => !s)}
             >
-              <SlidersHorizontal className="size-3" />
+              <IconMorph on={showFilters} off={SlidersHorizontal} to={X} className="size-3.5" />
               Filters
             </Button>
           </>

@@ -2,14 +2,7 @@
  * Small motion helpers (Phase 2 micro-animations). No library: the Web Animations
  * API and CSS only. Everything is skipped when the person asks for reduced motion.
  */
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type RefObject,
-} from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 // useLayoutEffect warns during server rendering; motion only matters in the browser.
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -20,74 +13,79 @@ export const prefersReducedMotion = () =>
 const EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 
 type Box = { top: number; left: number; width: number; height: number };
-/** Last indicator position per group, so a remounted group (new page) glides from where it was. */
-const lastBox = new Map<string, Box>();
+/**
+ * Where each indicator group last was, and where its last move started. A group that
+ * remounts (the sidebar on a new page) glides from there instead of appearing in place.
+ */
+const memory = new Map<string, { box: Box; from: Box | null; at: number }>();
+const same = (a: Box, b: Box) =>
+  Math.abs(a.top - b.top) < 0.5 && Math.abs(a.left - b.left) < 0.5 && Math.abs(a.width - b.width) < 0.5 && Math.abs(a.height - b.height) < 0.5;
+const frame = (x: Box) => ({ transform: `translate(${x.left}px, ${x.top}px)`, width: `${x.width}px`, height: `${x.height}px` });
 
 /**
  * A highlight that slides to the selected item of a group (sidebar, segmented
- * filters). Put the returned style on an absolutely positioned element inside
- * `container`; `selector` finds the selected item (e.g. `[aria-current="page"]`).
+ * filters, tabs). Attach the returned ref to an element with the `nav-indicator`
+ * class inside `container`; `selector` finds the selected item (e.g. `[aria-current="page"]`).
+ * Moves use explicit from → to keyframes, so the slide always starts from the
+ * previous item, never from the corner.
  */
-export function useSlidingIndicator(
+export function useSlidingIndicator<T extends HTMLElement = HTMLSpanElement>(
   container: RefObject<HTMLElement | null>,
   selector: string,
   deps: unknown[],
   memoryKey?: string,
 ) {
-  const [style, setStyle] = useState<CSSProperties>({ opacity: 0 });
+  const indicator = useRef<T>(null);
+  const shown = useRef<Box | null>(null);
   useIsoLayoutEffect(() => {
     const root = container.current;
-    if (!root) return;
-    const measure = () => {
+    const pill = indicator.current;
+    if (!root || !pill) return;
+    const measure = (animate: boolean) => {
       const el = root.querySelector<HTMLElement>(selector);
       if (!el || el.offsetParent === null) {
-        setStyle({ opacity: 0 });
+        pill.style.opacity = "0";
+        shown.current = null;
         return;
       }
       const a = el.getBoundingClientRect();
-      const b = root.getBoundingClientRect();
-      const box = {
-        top: a.top - b.top + root.scrollTop,
-        left: a.left - b.left + root.scrollLeft,
-        width: a.width,
-        height: a.height,
-      };
-      const from = memoryKey ? lastBox.get(memoryKey) : undefined;
-      const place = (x: Box, animate: boolean): CSSProperties => ({
-        opacity: 1,
-        transform: `translate(${x.left}px, ${x.top}px)`,
-        width: x.width,
-        height: x.height,
-        transition:
-          animate && !prefersReducedMotion()
-            ? `transform 320ms ${EASE}, width 320ms ${EASE}, height 320ms ${EASE}`
-            : "none",
-      });
-      if (from && (from.top !== box.top || from.left !== box.left) && !prefersReducedMotion()) {
-        // Start where the last page left it, then glide on the next frame.
-        setStyle(place(from, false));
-        requestAnimationFrame(() => requestAnimationFrame(() => setStyle(place(box, true))));
-      } else {
-        setStyle((s) => place(box, s.opacity === 1));
+      const r = root.getBoundingClientRect();
+      const box = { top: a.top - r.top + root.scrollTop, left: a.left - r.left + root.scrollLeft, width: a.width, height: a.height };
+      // Start point: where it is on screen now (mid-slide), where it was, or where the last page left it.
+      let from: Box | null = shown.current;
+      if (from && pill.getAnimations().some((x) => x.playState === "running")) {
+        const p = pill.getBoundingClientRect();
+        from = { top: p.top - r.top + root.scrollTop, left: p.left - r.left + root.scrollLeft, width: p.width, height: p.height };
       }
-      if (memoryKey) lastBox.set(memoryKey, box);
+      if (!from && memoryKey) {
+        const m = memory.get(memoryKey);
+        // A move that started a moment ago on the page being left: replay it from its start.
+        if (m) from = m.from && performance.now() - m.at < 600 ? m.from : m.box;
+      }
+      Object.assign(pill.style, frame(box), { opacity: "1" });
+      const moved = !!from && !same(from, box);
+      if (animate && moved && from && !prefersReducedMotion()) {
+        pill.getAnimations().forEach((x) => x.cancel());
+        pill.animate([frame(from), frame(box)], { duration: 360, easing: EASE });
+      }
+      if (memoryKey && (moved || !memory.has(memoryKey)))
+        memory.set(memoryKey, { box, from: moved ? from : null, at: performance.now() });
+      else if (memoryKey) memory.set(memoryKey, { ...memory.get(memoryKey)!, box });
+      shown.current = box;
     };
-    measure();
-    const ro = new ResizeObserver(() => measure());
+    measure(true);
+    // Size changes (sidebar collapsed, window resized) snap; selection changes slide.
+    const ro = new ResizeObserver(() => measure(false));
     ro.observe(root);
     // The selection can change without a re-render of this component (Radix tabs).
-    const mo = new MutationObserver(() => measure());
-    mo.observe(root, {
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["aria-current", "aria-pressed", "data-state"],
-    });
+    const mo = new MutationObserver(() => measure(true));
+    mo.observe(root, { subtree: true, attributes: true, attributeFilter: ["aria-current", "aria-pressed", "aria-selected"] });
     return () => {
       ro.disconnect();
       mo.disconnect();
     };
   }, deps);
-  return style;
+  return indicator;
 }
 
 /**
@@ -183,9 +181,10 @@ export function useRowMotion(ref: RefObject<HTMLElement | null>) {
 }
 
 /** Counts a number up from zero when it first appears (and eases to new values). */
-export function useCountUp(target: number, duration = 700) {
-  const [value, setValue] = useState(target);
-  const from = useRef(0);
+export function useCountUp(target: number, duration = 900, initial = 0) {
+  // Starts at `initial` (zero by default, also on the server), so the first paint never flashes the final figure.
+  const [value, setValue] = useState(initial);
+  const from = useRef(initial);
   useEffect(() => {
     if (prefersReducedMotion() || !Number.isFinite(target)) {
       setValue(target);

@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { IconMorph } from "@/components/icon-morph";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import {
   AlertCircle,
@@ -150,7 +151,7 @@ function Field({ id, label, type = "text", value, onChange, auto, reveal = false
             aria-pressed={visible}
             className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            {visible ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
+            <IconMorph on={visible} off={Eye} to={EyeOff} />
           </button>
         )}
       </div>

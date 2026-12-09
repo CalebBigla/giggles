@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { IconMorph } from "@/components/icon-morph";
 import {
   AlertCircle,
   AlertTriangle,
@@ -186,11 +187,7 @@ function PasswordInput({
           aria-pressed={shown}
           className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {shown ? (
-            <EyeOff className="size-4" aria-hidden="true" />
-          ) : (
-            <Eye className="size-4" aria-hidden="true" />
-          )}
+          <IconMorph on={shown} off={Eye} to={EyeOff} />
         </button>
       </div>
     </div>

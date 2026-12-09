@@ -329,7 +329,12 @@
   /* Content fades in on navigation (opacity only, 140ms). */
   .page-enter, .stagger > * { animation: page-enter 140ms ease-out both; }
   @keyframes page-enter { from { opacity: 0; } to { opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { .page-enter, .stagger > * { animation: none; } }
+  /* Direction: a module further down the sidebar comes up from below, one higher comes down from above. */
+  .page-enter.page-from-below { animation: page-from-below 320ms var(--ease-out-soft) both; }
+  .page-enter.page-from-above { animation: page-from-above 320ms var(--ease-out-soft) both; }
+  @keyframes page-from-below { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+  @keyframes page-from-above { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .page-enter, .page-enter.page-from-below, .page-enter.page-from-above, .stagger > * { animation: none; } }
   /* Cards lift slightly under the pointer. */
   .motion-lift { transition: translate 200ms ease-out, box-shadow 200ms ease-out; }
   .motion-lift:hover { translate: 0 -2px; box-shadow: var(--shadow-raised); }
@@ -359,8 +364,14 @@
   .chart-rise .recharts-area, .chart-rise .recharts-line { transform-box: fill-box; transform-origin: center bottom; animation: chart-rise 800ms var(--ease-out-soft) both; animation-delay: 100ms; }
   @keyframes chart-rise { from { opacity: 0; transform: scaleY(0); } 30% { opacity: 1; } to { opacity: 1; transform: scaleY(1); } }
 
+  /* Tab panels and table pages come in from the side you moved to. */
+  [data-tab-dir="next"] [role="tabpanel"][data-state="active"], [data-page-dir="next"] tbody > tr { animation: from-right 300ms var(--ease-out-soft) both; }
+  [data-tab-dir="prev"] [role="tabpanel"][data-state="active"], [data-page-dir="prev"] tbody > tr { animation: from-left 300ms var(--ease-out-soft) both; }
+  @keyframes from-right { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+  @keyframes from-left { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+
   /* Sidebar and segmented filters: the highlight slides; icons nudge on hover. */
-  .nav-indicator { position: absolute; top: 0; left: 0; pointer-events: none; will-change: transform; }
+  .nav-indicator { position: absolute; top: 0; left: 0; opacity: 0; pointer-events: none; will-change: transform; }
   .nav-nudge svg { transition: transform 200ms var(--ease-out-soft); }
   .nav-nudge:hover svg { transform: translateX(2px); }
 
@@ -372,7 +383,7 @@
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
   @media (prefers-reduced-motion: reduce) {
-    tbody > tr, .rise-in > *, .fill-slide, .bar-rise, .chart-rise .recharts-area, .chart-rise .recharts-line, .ring-once { animation: none !important; }
+    tbody > tr, [role="tabpanel"], .rise-in > *, .fill-slide, .bar-rise, .chart-rise .recharts-area, .chart-rise .recharts-line, .ring-once { animation: none !important; }
     .nav-indicator { transition: none !important; }
     .nav-nudge:hover svg { transform: none; }
   }

@@ -56,7 +56,7 @@ export function PeriodFilter({
     <div className={`flex flex-col gap-2 sm:flex-row sm:items-center ${className}`}>
       {/* Segmented control: the chosen period sits raised on a muted track; the raised thumb slides. */}
       <div ref={track} role="group" aria-label="Period" className="relative grid h-9 grid-cols-4 rounded-md bg-muted p-0.5">
-        <span aria-hidden="true" className="nav-indicator rounded-[5px] bg-card shadow-sm" style={thumb} />
+        <span aria-hidden="true" className="nav-indicator rounded-[5px] bg-card shadow-sm" ref={thumb} />
         {choices.map((c) => (
           <Button
             key={c.key}
