@@ -15,10 +15,14 @@ import { useEffect, useState, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
-import { THEME_BOOT_SCRIPT } from "@/lib/theme";
+import { BROWSER_BAR, THEME_BOOT_SCRIPT } from "@/lib/theme";
 import { AuthProvider } from "@/contexts/auth-context";
 import { BRAND_NAME } from "@/lib/brand";
-import { RECOVERY_ALLOWED_PATHS, RESET_PASSWORD_PATH, isRecoveryPending } from "@/lib/password-recovery";
+import {
+  RECOVERY_ALLOWED_PATHS,
+  RESET_PASSWORD_PATH,
+  isRecoveryPending,
+} from "@/lib/password-recovery";
 
 /**
  * While a password-reset link is open and no new password is saved, the only page
@@ -101,11 +105,19 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
+      // Browser bar on phones; the theme script switches it to the dark background.
+      { name: "theme-color", content: BROWSER_BAR.light },
       { title: BRAND_NAME },
-      { name: "description", content: "Sales and inventory operations for distribution businesses." },
+      {
+        name: "description",
+        content: "Sales and inventory operations for distribution businesses.",
+      },
       { name: "author", content: BRAND_NAME },
       { property: "og:title", content: BRAND_NAME },
-      { property: "og:description", content: "Sales and inventory operations for distribution businesses." },
+      {
+        property: "og:description",
+        content: "Sales and inventory operations for distribution businesses.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -133,7 +145,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
  * measured from Lagos). Inserted this way it loads in parallel; text shows in the
  * system fallback until Inter arrives (font-display: swap), then switches.
  */
-const FONT_STYLESHEET = "https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap";
+const FONT_STYLESHEET =
+  "https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap";
 const FONT_LOAD_SCRIPT = `(function(){var l=document.createElement("link");l.rel="stylesheet";l.href="${FONT_STYLESHEET}";document.head.appendChild(l);})();`;
 
 function RootShell({ children }: { children: ReactNode }) {
@@ -141,10 +154,13 @@ function RootShell({ children }: { children: ReactNode }) {
     // The theme script may add the `dark` class before React hydrates.
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <HeadContent />
+        {/* After the meta tags (it sets theme-color), still before the first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: FONT_LOAD_SCRIPT }} />
-        <noscript><link rel="stylesheet" href={FONT_STYLESHEET} /></noscript>
+        <noscript>
+          <link rel="stylesheet" href={FONT_STYLESHEET} />
+        </noscript>
       </head>
       <body>
         {children}

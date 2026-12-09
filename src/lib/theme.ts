@@ -23,12 +23,21 @@ function read(): ThemeChoice {
 
 const systemDark = () => window.matchMedia("(prefers-color-scheme: dark)").matches;
 
+/**
+ * Phone browser bar colour (<meta name="theme-color">): the page background of each
+ * mode, --background in styles.css. A meta tag needs a literal colour, not a token.
+ */
+export const BROWSER_BAR = { light: "#FFFFFF", dark: "#141414" } as const;
+
 /** Put the resolved theme on <html>. */
 function apply(choice: ThemeChoice) {
   const dark = choice === "dark" || (choice === "system" && systemDark());
   const root = document.documentElement;
   root.classList.toggle("dark", dark);
   root.style.colorScheme = dark ? "dark" : "light";
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", dark ? BROWSER_BAR.dark : BROWSER_BAR.light);
 }
 
 export function setTheme(choice: ThemeChoice) {
@@ -48,16 +57,22 @@ const subscribe = (l: () => void) => {
 };
 
 // Snapshot = choice + what is showing, so following the OS also re-renders.
-const snapshot = () => `${read()}:${document.documentElement.classList.contains("dark") ? "dark" : "light"}`;
+const snapshot = () =>
+  `${read()}:${document.documentElement.classList.contains("dark") ? "dark" : "light"}`;
 
 /** The current choice, and whether dark is showing. Re-renders on change. */
 export function useTheme() {
-  const [choice, shown] = useSyncExternalStore(subscribe, snapshot, () => "system:light").split(":") as [ThemeChoice, string];
+  const [choice, shown] = useSyncExternalStore(subscribe, snapshot, () => "system:light").split(
+    ":",
+  ) as [ThemeChoice, string];
   useEffect(() => {
     if (choice !== "system") return;
     // Follow the OS while on "system".
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const onChange = () => { apply("system"); listeners.forEach((l) => l()); };
+    const onChange = () => {
+      apply("system");
+      listeners.forEach((l) => l());
+    };
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
   }, [choice]);
@@ -65,4 +80,4 @@ export function useTheme() {
 }
 
 /** Inline in <head>: moves settings saved under old key names, then applies the saved theme before the page paints. */
-export const THEME_BOOT_SCRIPT = `(function(){${MIGRATE_STORAGE_SNIPPET}try{var v=localStorage.getItem("${KEY}");var d=v==="dark"||(v!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;if(d)r.classList.add("dark");r.style.colorScheme=d?"dark":"light";}catch(e){}})();`;
+export const THEME_BOOT_SCRIPT = `(function(){${MIGRATE_STORAGE_SNIPPET}try{var v=localStorage.getItem("${KEY}");var d=v==="dark"||(v!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;if(d)r.classList.add("dark");r.style.colorScheme=d?"dark":"light";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",d?"${BROWSER_BAR.dark}":"${BROWSER_BAR.light}");}catch(e){}})();`;

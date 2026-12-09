@@ -40,10 +40,11 @@
 - [x] Invitees stay signed in on the set-password page while their account waits
 - [x] Tests: 29 pglite checks in `phase1.test.cjs`, `tests/phase1-staff.test.ts`
 
-### Phase 2 — Theme: olive/white light and charcoal dark
-> Superseded: the updated brief (8 Dec 2026) makes Giggles turquoise. Phase 2 will be redone.
-- [x] Part C1 palette in `src/styles.css`; every token in both `:root` and `.dark`
-- [x] No hard-coded colours left in components (exceptions: server error page and printed statement, which open outside the app)
-- [x] Charts, shadows, badges and the rep/storekeeper dashboards on tokens; olive favicon
-- [x] Contrast test: 24 text/background pairs at WCAG AA in both modes
-- [x] Screens checked by Caleb in light and dark (2026-12-08)
+### Phase 2 — Theme: turquoise/white light and charcoal dark (redone 9 Dec 2026)
+> The first pass (olive, 8 Dec) was replaced after the updated brief made Giggles turquoise.
+- [x] Part C1 turquoise palette in `src/styles.css`, every token in both `:root` and `.dark`; new `--accent-bright` (#2EC4B6 / #3DD6C6) for progress fills, always with dark text
+- [x] No hard-coded colours in components (exceptions: server error page and printed statement, which open outside the app); drawer overlay on `--overlay`
+- [x] Brand mark, favicon, app icon and onboarding PDF in turquoise; red ring dropped from the mark
+- [x] Phone browser bar follows the theme (`theme-color` set before paint and on every switch)
+- [x] Sales command dashboard (Owner and Manager) re-laid out to the approved design: team sales hero with target progress, owed and cash cards, trend with "Waiting on you" and channel split, rep table. Same figures, same calculations. "Review pay-ins" button shown to the Owner only
+- [x] Contrast test: text/background pairs at WCAG AA in both modes, plus a check that no olive is left

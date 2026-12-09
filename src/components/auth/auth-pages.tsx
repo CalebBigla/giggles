@@ -37,10 +37,8 @@ const highlights: { icon: LucideIcon; title: string; detail: string }[] = [
 ];
 
 /**
- * Brand colours for the sign-in pages: orange, black and green. Set as variables
- * on the page root, so buttons, focus rings and info messages turn orange here
- * without changing the rest of the app. Orange buttons carry black text: white on
- * this orange would be too low in contrast to read comfortably.
+ * Page-level colour overrides for the sign-in pages. Empty: they use the app's
+ * turquoise theme tokens like every other page (kept so a page can still override).
  */
 const brandVars = {} as CSSProperties;
 const linkClass = "font-medium text-primary underline-offset-4 hover:underline";
@@ -60,7 +58,7 @@ function AuthFrame({ title, subtitle, children, footer }: { title: string; subti
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 -right-24 size-[26rem] rounded-full bg-secondary opacity-20 blur-3xl" />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_at_center,black_35%,transparent_80%)]"
+          className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(var(--sidebar-foreground)_1px,transparent_1px),linear-gradient(90deg,var(--sidebar-foreground)_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_at_center,black_35%,transparent_80%)]"
         />
 
         <div className="relative flex items-center gap-3">
@@ -75,19 +73,19 @@ function AuthFrame({ title, subtitle, children, footer }: { title: string; subti
           <ul className="mt-10 space-y-6">
             {highlights.map(({ icon: Icon, title: t, detail }) => (
               <li key={t} className="flex gap-4">
-                <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-white/[0.06] ring-1 ring-white/10">
+                <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-sidebar-foreground/[0.06] ring-1 ring-sidebar-foreground/10">
                   <Icon className="size-5 text-sidebar-primary" aria-hidden="true" />
                 </span>
                 <span>
                   <span className="block text-sm font-semibold">{t}</span>
-                  <span className="mt-0.5 block text-sm text-white/65">{detail}</span>
+                  <span className="mt-0.5 block text-sm text-sidebar-foreground/70">{detail}</span>
                 </span>
               </li>
             ))}
           </ul>
         </div>
 
-        <p className="relative text-xs text-white/55">© {year} {BRAND_NAME}</p>
+        <p className="relative text-xs text-sidebar-foreground/60">© {year} {BRAND_NAME}</p>
       </aside>
 
       <main className="flex min-w-0 flex-1 flex-col">

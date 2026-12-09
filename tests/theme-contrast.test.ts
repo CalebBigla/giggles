@@ -71,6 +71,8 @@ const PAIRS: [string, string, number][] = [
   ["sidebar-foreground", "sidebar", 4.5],
   ["sidebar-accent-foreground", "sidebar-accent", 4.5],
   ["sidebar-primary-foreground", "sidebar-primary", 4.5],
+  // The bright turquoise accent always carries dark text (brief, Part C1).
+  ["accent-bright-foreground", "accent-bright", 4.5],
 ];
 
 describe("every token exists in both modes", () => {
@@ -93,9 +95,16 @@ for (const [mode, tokens] of [
 }
 
 describe("the brief's colours are used", () => {
-  test("light primary is olive #4E5D2A and dark primary is #A7B86E", () => {
-    expect(LIGHT["primary"]).toContain("oklch(0.453 0.077 123)");
-    expect(DARK["primary"]).toContain("oklch(0.752 0.1 119.4)");
+  test("light primary is deep turquoise #08706C and dark primary is #3DD6C6", () => {
+    expect(LIGHT["primary"]).toContain("oklch(0.493 0.083 190.4)");
+    expect(DARK["primary"]).toContain("oklch(0.794 0.126 184.7)");
+  });
+  test("the bright turquoise accent is #2EC4B6 (light) and #3DD6C6 (dark)", () => {
+    expect(LIGHT["accent-bright"]).toContain("oklch(0.742 0.121 185.4)");
+    expect(DARK["accent-bright"]).toContain("oklch(0.794 0.126 184.7)");
+  });
+  test("no olive is left in the palette", () => {
+    expect(css).not.toMatch(/olive|#4E5D2A|#A7B86E/i);
   });
   test("dark page is charcoal #141414", () => {
     expect(DARK["background"]).toContain("oklch(0.191 0 0)");
