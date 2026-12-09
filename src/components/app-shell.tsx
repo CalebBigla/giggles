@@ -269,6 +269,7 @@ function SessionScreen({ title, detail, action }: { title: string; detail: strin
 export function AppShell({
   title,
   subtitle,
+  showSubtitle = false,
   headerExtra,
   actions,
   filterBar,
@@ -276,6 +277,8 @@ export function AppShell({
 }: {
   title: string;
   subtitle?: string | undefined;
+  /** Show the subtitle under the title in the header (pages redesigned in Phase 2). */
+  showSubtitle?: boolean;
   headerExtra?: ReactNode;
   actions?: ReactNode;
   /** The global filter bar (Overview and Reports), shown under the title. */
@@ -399,6 +402,7 @@ export function AppShell({
                 {sectionTitle && <><ChevronRight aria-hidden className="mx-1 inline size-3" /><span>{sectionTitle}</span></>}
               </nav>
               <h1 className="truncate text-lg font-semibold leading-tight tracking-tight text-foreground md:text-xl">{title}</h1>
+              {showSubtitle && subtitle && <p className="truncate text-caption text-muted-foreground md:text-label">{subtitle}</p>}
             </div>
             {(headerExtra || actions) && <div className="hidden items-center gap-2 lg:flex">{headerExtra}{actions}</div>}
             <div className="flex items-center gap-0.5 border-l border-border pl-2">

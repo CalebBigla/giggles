@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react";
 import { needsBranchPicker, showBranches } from "@/lib/features";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, Eye, Gift, History, Layers, MoreHorizontal, Package, PackageX, Plus, SlidersHorizontal, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, Eye, Gift, History, Layers, MoreHorizontal, Package, Plus, SlidersHorizontal, Wallet } from "lucide-react";
 
 import { NearestExpiryBadge } from "@/components/expiry/expiry-widgets";
 import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { ALL, DataGate, EmptyState, FilterSelect, MetricCard, Panel, SearchBox, StockStatusBadge } from "@/components/shared";
+import { ALL, DataGate, EmptyState, FilterSelect, HeroMetricCard, MetricCard, Panel, SearchBox, StockStatusBadge } from "@/components/shared";
+import { Pagination } from "@/components/kit/data-table";
 import { AddStockDialog } from "@/components/inventory/add-stock-dialog";
 import { AdjustStockDialog } from "@/components/inventory/adjust-stock-dialog";
 import { ConvertToPromoDialog } from "@/components/inventory/convert-to-promo-dialog";
@@ -60,8 +61,8 @@ export function InventoryPage({ initialBranch, initialStatus }: { initialBranch?
 
   const toggleSort = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: key === "product" || key === "status" ? 1 : -1 }));
   const SortHead = ({ k, label, right }: { k: SortKey; label: string; right?: boolean }) => (
-    <th className={`px-4 py-3 ${right ? "text-right" : ""}`}>
-      <button onClick={() => toggleSort(k)} className="inline-flex items-center gap-1 uppercase hover:text-foreground">{label}
+    <th className={`px-4 py-2.5 font-medium ${right ? "text-right" : ""}`}>
+      <button onClick={() => toggleSort(k)} className="inline-flex items-center gap-1 hover:text-foreground">{label}
         {sort.key === k ? (sort.dir === 1 ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />) : <ArrowUpDown className="size-3 opacity-40" />}</button>
     </th>
   );
@@ -84,24 +85,30 @@ export function InventoryPage({ initialBranch, initialStatus }: { initialBranch?
     : <EmptyState title="No inventory records found." detail="Try a different search or clear the filters." />;
 
   return (
-    <AppShell title="Inventory" subtitle={simple ? "Products available to you" : (showBranches() ? "Monitor stock levels, availability, and inventory movement across your branches." : "Monitor stock levels, availability, and inventory movement.")}
+    <AppShell title={simple ? "Available products" : "Inventory"} showSubtitle
+      subtitle={`${simple ? "Products available to you and how much stock is on hand" : showBranches() ? "Monitor stock levels, availability and movement across your branches" : "Monitor stock levels, availability and movement"}${!showBranches() ? "" : activeBranch !== ALL ? ` · ${db.branches.find((b) => b.id === activeBranch)?.name}` : scope.branchIds ? ` · ${branches[0]?.name ?? ""}` : " · All branches"}`}
       actions={<div className="flex gap-2">
-        {!simple && <Button variant="secondary" onClick={() => setMovesOpen(true)}><History className="size-4" /><span className="hidden sm:inline">View Movements</span></Button>}
+        {!simple && <Button variant="secondary" onClick={() => setMovesOpen(true)}><History className="size-4" /><span className="hidden sm:inline">View movements</span></Button>}
         {scope.canConvertToPromo && <Button variant="secondary" onClick={() => setPromoOpen(true)}><Gift className="size-4" /><span className="hidden sm:inline">Promo</span></Button>}
-        {scope.canManageStock && <Button onClick={() => openAdd()}><Plus className="size-4" /><span className="hidden sm:inline">Add Stock</span></Button>}
+        {scope.canManageStock && <Button onClick={() => openAdd()}><Plus className="size-4" /><span className="hidden sm:inline">Add stock</span></Button>}
       </div>}>
-      <div className="mb-5"><h1 className="text-xl font-bold">{simple ? "Available Products" : "Inventory"}</h1><p className="mt-1 text-xs text-muted-foreground">{simple ? "Products available to you and how much stock is on hand" : (showBranches() ? "Monitor stock levels, availability, and inventory movement across your branches" : "Monitor stock levels, availability, and inventory movement")}{!showBranches() ? "" : activeBranch !== ALL ? ` · ${db.branches.find((b) => b.id === activeBranch)?.name}` : scope.branchIds ? ` · ${branches[0]?.name ?? ""}` : " · All branches"}</p></div>
-
       <DataGate isLoading={isLoading} error={error}>
-      <section className={`grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 ${simple ? "xl:grid-cols-4" : "xl:grid-cols-5"}`}>
-        <MetricCard icon={Package} tone="brand" label="Total products" value={formatNumber(summary.products)} detail="Represented in inventory" />
+      <section className={`grid grid-cols-2 gap-3 sm:gap-4 ${simple ? "lg:grid-cols-3" : "lg:grid-cols-5"}`}>
+        {!simple && <HeroMetricCard icon={Wallet} className="col-span-2" label="Inventory value" value={formatCompactNaira(summary.value)} detail="Available units × selling price" />}
+        <MetricCard icon={Package} tone="brand" label="Total products" value={formatNumber(summary.products)} detail="In inventory" />
         <MetricCard icon={Layers} tone="violet" label="Total units" value={formatNumber(summary.units)} detail="On hand in this selection" />
-        <MetricCard icon={AlertTriangle} tone="warning" label="Low stock" value={formatNumber(summary.low)} detail="At or below threshold" badge={summary.low ? "Review" : undefined} />
-        <MetricCard icon={PackageX} tone="warning" label="Out of stock" value={formatNumber(summary.out)} detail="Zero available units" />
-        {!simple && <MetricCard icon={Wallet} tone="success" label="Inventory value" value={formatCompactNaira(summary.value)} detail="Available × selling price" />}
+        <div className="col-span-2 lg:col-span-1">
+          <MetricCard icon={AlertTriangle} tone="warning" label="Stock alerts"
+            value={summary.out > 0
+              ? <>{formatNumber(summary.out)} <span className="text-label font-medium text-destructive">out of stock</span></>
+              : summary.low > 0
+                ? <>{formatNumber(summary.low)} <span className="text-label font-medium text-warning">low stock</span></>
+                : <>0 <span className="text-label font-medium text-muted-foreground">all stocked</span></>}
+            detail={`${formatNumber(summary.low)} low · ${formatNumber(summary.out)} with zero units`} />
+        </div>
       </section>
 
-      <Panel className="mt-4 overflow-hidden" title="Stock levels" subtitle={`${visible.length} of ${rows.length} records`}
+      <Panel className="mt-5 overflow-hidden" title="Stock levels" subtitle={`${visible.length} of ${rows.length} records`}
         action={<div className="flex flex-col gap-2 lg:flex-row">
           <SearchBox value={query} onChange={reset(setQuery)} placeholder="Search product or SKU" className="lg:w-56" />
           <div className={`grid gap-2 ${multiBranch ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2"}`}>
@@ -113,25 +120,25 @@ export function InventoryPage({ initialBranch, initialStatus }: { initialBranch?
             options={[["status:1", "Needs attention first"], ["product:1", "Product A–Z"], ["available:-1", "Most available"], ["available:1", "Least available"], ["updated:-1", "Recently updated"]].map(([value = "", label = ""]) => ({ value, label }))} /></div>
         </div>}>
         {simple && <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-left">
-          <thead><tr className="text-caption uppercase text-muted-foreground"><SortHead k="product" label="Product" /><th className="px-4 py-3">SKU</th><th className="hidden px-4 py-3 sm:table-cell">Category</th><th className="px-4 py-3 text-right">Selling price</th><SortHead k="available" label="Available" right /><SortHead k="status" label="Status" /></tr></thead>
-          <tbody>{shown.map((r) => <tr key={r.record.id} className="border-t border-border text-xs"><td className="px-4 py-3.5 font-bold">{r.product.name}{r.product.productType === "promo" && <span className="status status-violet ml-2 whitespace-nowrap">Promo</span>}</td><td className="px-4 py-3.5 font-mono text-caption text-muted-foreground">{r.product.sku}</td><td className="hidden px-4 py-3.5 sm:table-cell">{r.product.category}</td><td className="px-4 py-3.5 text-right">{formatNaira(r.product.unitPrice)}</td><td className="px-4 py-3.5 text-right font-bold">{formatNumber(r.available)} <span className="font-normal text-muted-foreground">{r.product.unit}</span></td><td className="px-4 py-3.5"><StockStatusBadge status={r.status} /></td></tr>)}</tbody>
+          <thead><tr className="bg-muted/60 text-caption text-muted-foreground"><SortHead k="product" label="Product" /><th className="px-4 py-2.5 font-medium">SKU</th><th className="hidden px-4 py-2.5 font-medium sm:table-cell">Category</th><th className="px-4 py-2.5 text-right font-medium">Selling price</th><SortHead k="available" label="Available" right /><SortHead k="status" label="Status" /></tr></thead>
+          <tbody>{shown.map((r) => <tr key={r.record.id} className="border-t border-border text-label"><td className="px-4 py-3.5 font-medium">{r.product.name}{r.product.productType === "promo" && <span className="status status-violet ml-2 whitespace-nowrap">Promo</span>}</td><td className="px-4 py-3.5 font-mono text-caption text-muted-foreground">{r.product.sku}</td><td className="hidden px-4 py-3.5 sm:table-cell">{r.product.category}</td><td className="px-4 py-3.5 text-right">{formatNaira(r.product.unitPrice)}</td><td className={`px-4 py-3.5 text-right font-semibold tabular-nums ${r.available === 0 ? "text-destructive" : ""}`}>{formatNumber(r.available)} <span className="font-normal text-muted-foreground">{r.product.unit}</span></td><td className="px-4 py-3.5"><StockStatusBadge status={r.status} /></td></tr>)}</tbody>
         </table></div>}
         {!simple && <>
         <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[840px] text-left">
-            <thead><tr className="text-caption uppercase text-muted-foreground">
-              <SortHead k="product" label="Product" /><th className="hidden px-4 py-3 xl:table-cell">SKU</th>{showBranches() && <th className="px-4 py-3">Branch</th>}
-              <th className="px-4 py-3 text-right">On hand</th><SortHead k="available" label="Available" right /><th className="px-4 py-3 text-right">Threshold</th><th className="px-4 py-3">Nearest expiry</th>
-              <SortHead k="status" label="Status" /><SortHead k="updated" label="Last updated" /><th className="px-4 py-3 text-right">Actions</th>
+            <thead><tr className="bg-muted/60 text-caption text-muted-foreground">
+              <SortHead k="product" label="Product" /><th className="hidden px-4 py-2.5 font-medium xl:table-cell">SKU</th>{showBranches() && <th className="px-4 py-2.5 font-medium">Branch</th>}
+              <th className="px-4 py-2.5 text-right font-medium">On hand</th><SortHead k="available" label="Available" right /><th className="px-4 py-2.5 text-right font-medium">Threshold</th><th className="px-4 py-2.5 font-medium">Nearest expiry</th>
+              <SortHead k="status" label="Status" /><SortHead k="updated" label="Updated" /><th className="px-4 py-2.5"><span className="sr-only">Actions</span></th>
             </tr></thead>
             <tbody>{shown.map((r) => (
-              <tr key={r.record.id} onClick={() => open(r.record)} className="cursor-pointer border-t border-border text-xs transition-colors hover:bg-muted/60">
-                <td className="px-4 py-3.5"><p className="font-bold">{r.product.name}{r.product.productType === "promo" && <span className="status status-violet ml-2 whitespace-nowrap">Promo</span>}</p><p className="text-caption text-muted-foreground"><span className="font-mono xl:hidden">{r.product.sku} · </span>{r.product.category} · {formatNaira(r.product.unitPrice)}</p></td>
+              <tr key={r.record.id} onClick={() => open(r.record)} className="cursor-pointer border-t border-border text-label transition-colors hover:bg-muted/60">
+                <td className="px-4 py-3.5"><p className="font-medium">{r.product.name}{r.product.productType === "promo" && <span className="status status-violet ml-2 whitespace-nowrap">Promo</span>}</p><p className="text-caption text-muted-foreground"><span className="font-mono xl:hidden">{r.product.sku} · </span>{r.product.category} · {formatNaira(r.product.unitPrice)}</p></td>
                 <td className="hidden px-4 py-3.5 font-mono text-caption text-muted-foreground xl:table-cell">{r.product.sku}</td>
                 {showBranches() && <td className="px-4 py-3.5">{r.branch.name}</td>}
-                <td className="px-4 py-3.5 text-right font-semibold">{formatNumber(r.record.quantityOnHand)}</td>
-                <td className="px-4 py-3.5 text-right font-bold">{formatNumber(r.available)}</td>
-                <td className="px-4 py-3.5 text-right text-muted-foreground">{r.record.lowStockThreshold}</td>
+                <td className={`px-4 py-3.5 text-right font-semibold tabular-nums ${r.record.quantityOnHand === 0 ? "text-destructive" : ""}`}>{formatNumber(r.record.quantityOnHand)}</td>
+                <td className={`px-4 py-3.5 text-right font-semibold tabular-nums ${r.available === 0 ? "text-destructive" : ""}`}>{formatNumber(r.available)}</td>
+                <td className="px-4 py-3.5 text-right tabular-nums text-muted-foreground">{r.record.lowStockThreshold}</td>
                 <td className="px-4 py-3.5"><NearestExpiryBadge db={db} productId={r.product.id} branchIds={scope.branchIds} branchId={r.branch.id} /></td>
                 <td className="px-4 py-3.5"><StockStatusBadge status={r.status} /></td>
                 <td className="px-4 py-3.5 text-muted-foreground">{formatDayTime(r.record.lastUpdated, db.tenant.referenceDate)}</td>
@@ -152,10 +159,7 @@ export function InventoryPage({ initialBranch, initialStatus }: { initialBranch?
           </div>))}</div>
         </>}
         {visible.length === 0 && empty}
-        {pages > 1 && <div className="flex items-center justify-between border-t border-border px-5 py-3 text-xs">
-          <span className="text-muted-foreground">Page {Math.min(page, pages)} of {pages}</span>
-          <div className="flex gap-2"><Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button><Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>Next</Button></div>
-        </div>}
+        <Pagination page={Math.min(page, pages)} pageCount={pages} pageSize={PAGE} total={visible.length} onPage={setPage} />
       </Panel>
       </DataGate>
 

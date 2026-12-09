@@ -313,6 +313,7 @@
   .metric-icon-brand { @apply bg-brand-soft text-primary; }
   .metric-icon-violet { @apply bg-violet-soft text-violet; }
   .metric-icon-warning { @apply bg-warning-soft text-warning; }
+  .metric-icon-danger { @apply bg-danger-soft text-destructive; }
   /* Status pill: sentence case, readable size, a leading dot in the status colour. */
   .status {
     @apply inline-flex items-center gap-1.5 rounded-full border border-transparent px-2 py-0.5 text-caption font-medium normal-case;

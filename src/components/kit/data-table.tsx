@@ -130,15 +130,14 @@ export function Pagination({ page, pageCount, pageSize, total, onPage }: {
   const from = (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, total);
   return (
-    <nav aria-label="Pagination" className="flex items-center justify-between gap-3 border-t border-border px-4 py-2.5 text-caption text-muted-foreground">
-      <span className="tabular-nums">{formatNumber(from)}–{formatNumber(to)} of {formatNumber(total)}</span>
-      <div className="flex items-center gap-1">
-        <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Previous page">
-          <ChevronLeft /><span className="hidden sm:inline">Previous</span>
+    <nav aria-label="Pagination" className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 text-label text-muted-foreground sm:px-5">
+      <span className="tabular-nums">Showing {formatNumber(from)}–{formatNumber(to)} of {formatNumber(total)}</span>
+      <div className="flex items-center gap-2">
+        <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label={`Previous page (page ${page} of ${pageCount})`}>
+          <ChevronLeft className="sm:hidden" /><span className="hidden sm:inline">Previous</span>
         </Button>
-        <span className="px-1 tabular-nums">{page} / {pageCount}</span>
-        <Button variant="ghost" size="sm" disabled={page >= pageCount} onClick={() => onPage(page + 1)} aria-label="Next page">
-          <span className="hidden sm:inline">Next</span><ChevronRight />
+        <Button variant="secondary" size="sm" disabled={page >= pageCount} onClick={() => onPage(page + 1)} aria-label={`Next page (page ${page} of ${pageCount})`}>
+          <span className="hidden sm:inline">Next</span><ChevronRight className="sm:hidden" />
         </Button>
       </div>
     </nav>

@@ -48,3 +48,4 @@
 - [x] Phone browser bar follows the theme (`theme-color` set before paint and on every switch)
 - [x] Sales command dashboard (Owner and Manager) re-laid out to the approved design: team sales hero with target progress, owed and cash cards, trend with "Waiting on you" and channel split, rep table. Same figures, same calculations. "Review pay-ins" button shown to the Owner only
 - [x] Contrast test: text/background pairs at WCAG AA in both modes, plus a check that no olive is left
+- [x] Customers, Sales and Inventory re-laid out to the approved UX Pilot designs: icon stat cards (one filled headline card on Sales and Inventory), filters inside the table card, sentence-case table headers, "Showing x–y of z" paging, Sales chart with gridlines and the peak day marked. Same figures, filters and actions
