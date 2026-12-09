@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Contact,
@@ -31,7 +31,9 @@ import {
   Sun,
   type LucideIcon,
 } from "lucide-react";
-import { useTheme, type ThemeChoice } from "@/lib/theme";
+import { setThemeAnimated, useTheme, type ThemeChoice } from "@/lib/theme";
+import { useSlidingIndicator } from "@/hooks/use-motion";
+import { ConfirmDialog } from "@/components/kit/confirm-dialog";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -320,6 +322,9 @@ export function AppShell({
   const branch = branches.find((b) => b.id === scope.user.branchId);
   const { data: photos = {} } = useMemberPhotos(!!authUser);
 
+  // Sidebar highlight slides to the current page (hooks stay above the early return).
+  const navRef = useRef<HTMLElement>(null);
+  const navPill = useSlidingIndicator(navRef, '[aria-current="page"]', [pathname, sidebarCollapsed], "sidebar");
   if (!session.ready) return session.gate;
 
   const sections = visibleSections(scope);
@@ -356,7 +361,9 @@ export function AppShell({
           </Button>
         </div>
         <TooltipProvider delayDuration={200}>
-          <nav className="flex-1 overflow-y-auto px-2.5 pb-3">
+          <nav ref={navRef} className="relative flex-1 overflow-y-auto px-2.5 pb-3">
+            {/* The current page's highlight slides from the last page's item. */}
+            <span aria-hidden="true" className="nav-indicator rounded-lg bg-primary shadow-sm" style={navPill} />
             {sections.map((section) => (
               <div key={section.title} className="mt-4 first:mt-1">
                 <p className={`px-2.5 pb-1 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/55 [font-variant-caps:all-small-caps] ${collapsedLg ? "sr-only" : "sr-only lg:not-sr-only lg:block"}`}>
@@ -533,8 +540,8 @@ function SidebarLink({ item, collapsed }: { item: NavItem; collapsed: boolean })
     <Link
       to={to}
       activeOptions={{ exact: to === "/" }}
-      className={`flex h-9 items-center gap-2.5 rounded-lg text-label font-medium text-sidebar-foreground/75 transition-colors duration-150 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring ${collapsed ? "justify-center px-0" : "justify-center px-0 lg:justify-start lg:px-2.5"}`}
-      activeProps={{ className: "!bg-primary !text-primary-foreground", "aria-current": "page" }}
+      className={`nav-nudge relative flex h-9 items-center gap-2.5 rounded-lg text-label font-medium text-sidebar-foreground/75 transition-colors duration-150 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring ${collapsed ? "justify-center px-0" : "justify-center px-0 lg:justify-start lg:px-2.5"}`}
+      activeProps={{ className: "!bg-transparent !text-primary-foreground", "aria-current": "page" }}
     >
       <Icon className="size-4 shrink-0" />
       <span className={collapsed ? "sr-only" : "sr-only lg:not-sr-only lg:truncate"}>{label}</span>
@@ -556,7 +563,10 @@ function AccountMenu({ name, email, detail, photo, onSignOut }: {
   photo: string | null | undefined;
   onSignOut: () => void;
 }) {
+  const [confirmOut, setConfirmOut] = useState(false);
+  const navigate = useNavigate();
   return (
+    <>
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
@@ -583,17 +593,36 @@ function AccountMenu({ name, email, detail, photo, onSignOut }: {
           <Link to="/settings"><Settings className="size-4" />Settings</Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild className="text-destructive focus:bg-danger-soft focus:text-destructive">
-          <Link to="/login" onClick={onSignOut}><LogOut className="size-4" />Sign out</Link>
+        <DropdownMenuItem className="text-destructive focus:bg-danger-soft focus:text-destructive" onSelect={() => window.setTimeout(() => setConfirmOut(true), 0)}>
+          <LogOut className="size-4" />Sign out
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    <ConfirmDialog
+      open={confirmOut}
+      onOpenChange={setConfirmOut}
+      title="Sign out?"
+      description={`You'll need your email and password to get back into ${BRAND_NAME} on this device.`}
+      confirmLabel="Sign out"
+      tone="primary"
+      onConfirm={() => {
+        onSignOut();
+        void navigate({ to: "/login" });
+      }}
+    />
+    </>
   );
 }
 
 /** Light / dark / system switch in the top bar (remembered on this device). */
 export function ThemeToggle() {
-  const { choice, isDark, setTheme } = useTheme();
+  const { choice, isDark } = useTheme();
+  const trigger = useRef<HTMLButtonElement>(null);
+  // The new theme opens as a circle from the toggle button.
+  const choose = (value: ThemeChoice) => {
+    const r = trigger.current?.getBoundingClientRect();
+    setThemeAnimated(value, r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : undefined);
+  };
   const options: { value: ThemeChoice; label: string; icon: LucideIcon }[] = [
     { value: "light", label: "Light", icon: Sun },
     { value: "dark", label: "Dark", icon: Moon },
@@ -602,13 +631,15 @@ export function ThemeToggle() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Change theme" title="Theme">
-          {isDark ? <Moon /> : <Sun />}
+        <Button ref={trigger} variant="ghost" size="icon" aria-label="Change theme" title="Theme" className="overflow-hidden">
+          <span key={isDark ? "dark" : "light"} className="grid place-items-center animate-in spin-in-90 zoom-in-50 fade-in duration-500 motion-reduce:animate-none">
+            {isDark ? <Moon /> : <Sun />}
+          </span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-36">
         {options.map(({ value, label, icon: Icon }) => (
-          <DropdownMenuItem key={value} onClick={() => setTheme(value)}>
+          <DropdownMenuItem key={value} onClick={() => choose(value)}>
             <Icon className="size-4" />
             {label}
             {choice === value && <Check className="ml-auto size-4 text-primary" />}

@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useRowMotion } from "@/hooks/use-motion";
 import { needsBranchPicker, showBranches } from "@/lib/features";
 import { getRouteApi } from "@tanstack/react-router";
 import {
@@ -82,6 +83,8 @@ export function SalesPage() {
     : "";
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(1);
+  const tableRef = useRef<HTMLTableElement>(null);
+  useRowMotion(tableRef);
 
   const update = (patch: Partial<typeof search>) => {
     setPage(1);
@@ -360,11 +363,11 @@ export function SalesPage() {
                   {[0, 1, 2, 3].map((i) => <div key={i} className={`border-t ${i === 3 ? "border-border" : "border-dashed border-border/80"}`} />)}
                 </div>
                 <div className="relative flex h-full items-end gap-1 sm:gap-2" role="img" aria-label={`Revenue by ${data.series.length > 1 && data.series[0]?.to !== data.series[0]?.from ? "week" : "day"}${peak ? `, highest on ${formatShortDate(peak.from)} at ${formatNaira(peak.revenue)}` : ""}`}>
-                  {data.series.map((s) => (
+                  {data.series.map((s, i) => (
                     <div key={s.from} className="group flex h-full flex-1 items-end justify-center" title={`${formatShortDate(s.from)}: ${formatNaira(s.revenue)}`}>
                       <div
-                        className={`w-full max-w-14 rounded-t-md transition-colors ${s === peak ? "bg-primary" : "bg-primary/25 group-hover:bg-primary/50"}`}
-                        style={{ height: s.revenue > 0 ? `max(${(s.revenue / maxBar) * 100}%, 4px)` : "0" }}
+                        className={`bar-rise w-full max-w-14 rounded-t-md transition-[background-color,height] duration-500 ${s === peak ? "bg-primary" : "bg-primary/25 group-hover:bg-primary/50"}`}
+                        style={{ height: s.revenue > 0 ? `max(${(s.revenue / maxBar) * 100}%, 4px)` : "0", animationDelay: `${Math.min(i, 20) * 30}ms` }}
                       />
                     </div>
                   ))}
@@ -417,7 +420,7 @@ export function SalesPage() {
           </div>
         )}
         <div className="hidden overflow-x-auto md:block">
-          <table className="w-full min-w-[900px] text-left">
+          <table ref={tableRef} className="w-full min-w-[900px] text-left">
             <thead>
               <tr className="bg-muted/60 text-caption text-muted-foreground">
                 {canInvoice && <th className="w-10 px-4 py-2.5"><span className="sr-only">Pick for invoice</span></th>}

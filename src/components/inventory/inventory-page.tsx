@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useRowMotion } from "@/hooks/use-motion";
 import { needsBranchPicker, showBranches } from "@/lib/features";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, Eye, Gift, History, Layers, MoreHorizontal, Package, Plus, SlidersHorizontal, Wallet } from "lucide-react";
@@ -41,6 +42,10 @@ export function InventoryPage({ initialBranch, initialStatus }: { initialBranch?
   const [adjusting, setAdjusting] = useState<InventoryRow | null>(null);
   const [movesOpen, setMovesOpen] = useState(false);
   const [promoOpen, setPromoOpen] = useState(false);
+  const tableRef = useRef<HTMLTableElement>(null);
+  const simpleTableRef = useRef<HTMLTableElement>(null);
+  useRowMotion(tableRef);
+  useRowMotion(simpleTableRef);
 
   const activeBranch = multiBranch ? branch : ALL;
   const filterScope = { branchIds: scope.branchIds, branchId: activeBranch === ALL ? undefined : activeBranch, category: category === ALL ? undefined : category };
@@ -119,13 +124,13 @@ export function InventoryPage({ initialBranch, initialStatus }: { initialBranch?
           <div className="md:hidden"><FilterSelect label="Sort by" className="w-full" value={`${sort.key}:${sort.dir}`} onChange={(v) => { const [key, dir] = v.split(":"); setSort({ key: key as SortKey, dir: Number(dir) as 1 | -1 }); }}
             options={[["status:1", "Needs attention first"], ["product:1", "Product A–Z"], ["available:-1", "Most available"], ["available:1", "Least available"], ["updated:-1", "Recently updated"]].map(([value = "", label = ""]) => ({ value, label }))} /></div>
         </div>}>
-        {simple && <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-left">
+        {simple && <div className="overflow-x-auto"><table ref={simpleTableRef} className="w-full min-w-[560px] text-left">
           <thead><tr className="bg-muted/60 text-caption text-muted-foreground"><SortHead k="product" label="Product" /><th className="px-4 py-2.5 font-medium">SKU</th><th className="hidden px-4 py-2.5 font-medium sm:table-cell">Category</th><th className="px-4 py-2.5 text-right font-medium">Selling price</th><SortHead k="available" label="Available" right /><SortHead k="status" label="Status" /></tr></thead>
           <tbody>{shown.map((r) => <tr key={r.record.id} className="border-t border-border text-label"><td className="px-4 py-3.5 font-medium">{r.product.name}{r.product.productType === "promo" && <span className="status status-violet ml-2 whitespace-nowrap">Promo</span>}</td><td className="px-4 py-3.5 font-mono text-caption text-muted-foreground">{r.product.sku}</td><td className="hidden px-4 py-3.5 sm:table-cell">{r.product.category}</td><td className="px-4 py-3.5 text-right">{formatNaira(r.product.unitPrice)}</td><td className={`px-4 py-3.5 text-right font-semibold tabular-nums ${r.available === 0 ? "text-destructive" : ""}`}>{formatNumber(r.available)} <span className="font-normal text-muted-foreground">{r.product.unit}</span></td><td className="px-4 py-3.5"><StockStatusBadge status={r.status} /></td></tr>)}</tbody>
         </table></div>}
         {!simple && <>
         <div className="hidden overflow-x-auto md:block">
-          <table className="w-full min-w-[840px] text-left">
+          <table ref={tableRef} className="w-full min-w-[840px] text-left">
             <thead><tr className="bg-muted/60 text-caption text-muted-foreground">
               <SortHead k="product" label="Product" /><th className="hidden px-4 py-2.5 font-medium xl:table-cell">SKU</th>{showBranches() && <th className="px-4 py-2.5 font-medium">Branch</th>}
               <th className="px-4 py-2.5 text-right font-medium">On hand</th><SortHead k="available" label="Available" right /><th className="px-4 py-2.5 text-right font-medium">Threshold</th><th className="px-4 py-2.5 font-medium">Nearest expiry</th>

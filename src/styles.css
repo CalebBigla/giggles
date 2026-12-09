@@ -19,6 +19,7 @@
  */
 
 @theme inline {
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1); /* the one motion curve (micro-animations) */
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -333,6 +334,48 @@
   .motion-lift { transition: translate 200ms ease-out, box-shadow 200ms ease-out; }
   .motion-lift:hover { translate: 0 -2px; box-shadow: var(--shadow-raised); }
   @media (prefers-reduced-motion: reduce) { .motion-lift, .motion-lift:hover { transition: none; translate: none; } }
+
+  /* ---- Micro-animations (Phase 2). One easing, short durations; all off for reduced motion. ---- */
+  /* Table rows fade up as they appear (page load, filter, next page); moves are animated in use-motion.ts. */
+  tbody > tr:not([data-row-ghost]) { animation: row-in 260ms var(--ease-out-soft) both; }
+  tbody > tr:nth-child(2) { animation-delay: 15ms; } tbody > tr:nth-child(3) { animation-delay: 30ms; }
+  tbody > tr:nth-child(4) { animation-delay: 45ms; } tbody > tr:nth-child(5) { animation-delay: 60ms; }
+  tbody > tr:nth-child(6) { animation-delay: 75ms; } tbody > tr:nth-child(n + 7) { animation-delay: 90ms; }
+  @keyframes row-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  /* Dashboard sections and cards rise in, one after another. */
+  .rise-in > * { animation: rise-in 420ms var(--ease-out-soft) both; }
+  .rise-in > :nth-child(2) { animation-delay: 60ms; } .rise-in > :nth-child(3) { animation-delay: 120ms; }
+  .rise-in > :nth-child(4) { animation-delay: 180ms; } .rise-in > :nth-child(n + 5) { animation-delay: 240ms; }
+  @keyframes rise-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* Horizontal bars (progress, shares) slide out from the left. */
+  .fill-slide { transform-origin: left center; animation: fill-slide 700ms var(--ease-out-soft) both; animation-delay: 120ms; }
+  @keyframes fill-slide { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  /* Column bars grow from the bottom. */
+  .bar-rise { transform-origin: center bottom; animation: bar-rise 620ms var(--ease-out-soft) both; }
+  @keyframes bar-rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  /* Area and line charts rise from their baseline. */
+  .chart-rise .recharts-area, .chart-rise .recharts-line { transform-box: fill-box; transform-origin: center bottom; animation: chart-rise 800ms var(--ease-out-soft) both; animation-delay: 100ms; }
+  @keyframes chart-rise { from { opacity: 0; transform: scaleY(0); } 30% { opacity: 1; } to { opacity: 1; transform: scaleY(1); } }
+
+  /* Sidebar and segmented filters: the highlight slides; icons nudge on hover. */
+  .nav-indicator { position: absolute; top: 0; left: 0; pointer-events: none; will-change: transform; }
+  .nav-nudge svg { transition: transform 200ms var(--ease-out-soft); }
+  .nav-nudge:hover svg { transform: translateX(2px); }
+
+  /* Bell gives a short ring when something new arrives. */
+  .ring-once { animation: ring-once 700ms ease-in-out; transform-origin: 50% 2px; }
+  @keyframes ring-once { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(14deg); } 40% { transform: rotate(-10deg); } 60% { transform: rotate(6deg); } 80% { transform: rotate(-3deg); } }
+
+  /* Light/dark switch: the new theme opens as a circle from the toggle (theme.ts). */
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+  @media (prefers-reduced-motion: reduce) {
+    tbody > tr, .rise-in > *, .fill-slide, .bar-rise, .chart-rise .recharts-area, .chart-rise .recharts-line, .ring-once { animation: none !important; }
+    .nav-indicator { transition: none !important; }
+    .nav-nudge:hover svg { transform: none; }
+  }
   .alert { @apply rounded-md border p-3; }
   .alert-danger { @apply border-destructive/15 bg-destructive/5 text-destructive; }
   .alert-warning { @apply border-warning/20 bg-warning-soft text-warning; }

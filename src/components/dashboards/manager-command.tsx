@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { TrendingDown, TrendingUp } from "lucide-react";
+import { useCountUp } from "@/hooks/use-motion";
 import { AppShell } from "@/components/app-shell";
 import { GlobalFilterBar } from "@/components/dashboards/global-filter-bar";
 import { SalesTrend } from "@/components/dashboards/sales-trend";
@@ -103,7 +104,7 @@ const Bar = ({ share, className, label }: { share: number; className: string; la
     aria-valuenow={Math.round(Math.min(100, share))}
   >
     <div
-      className={`h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none ${className}`}
+      className={`fill-slide h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none ${className}`}
       style={{ width: `${Math.max(0, Math.min(100, share))}%` }}
     />
   </div>
@@ -168,6 +169,8 @@ export function ManagerCommand() {
 
   const total = sales.data?.total ?? 0;
   const delta = change(total, prevSales.data?.total ?? 0);
+  // The headline figure counts up when it loads or the filter changes.
+  const shownTotal = useCountUp(total);
   const channelOf = new Map((customers.data ?? []).map((c) => [c.id, c.channel]));
   const keep = (c: { channel: string }) => !filters.channel || c.channel === filters.channel;
   const balances = customerBalances(allSales.data ?? [], payments.data ?? []);
@@ -215,9 +218,9 @@ export function ManagerCommand() {
 
   return (
     <AppShell title="Sales command" filterBar={<GlobalFilterBar />}>
-      <div className="space-y-5">
+      <div className="rise-in space-y-5">
         {/* ---- Headline: team sales, then the two money cards ---- */}
-        <div className="grid gap-4 lg:grid-cols-12">
+        <div className="rise-in grid gap-4 lg:grid-cols-12">
           <section
             aria-label="Team sales"
             className="flex flex-col justify-between gap-6 rounded-[14px] border border-primary/25 bg-gradient-to-br from-primary-soft via-primary-soft/60 to-card p-5 shadow-panel sm:p-6 lg:col-span-6"
@@ -242,7 +245,7 @@ export function ManagerCommand() {
                 loading={sales.isLoading}
                 className="mt-3 text-[2.25rem] font-extrabold leading-none sm:text-[2.75rem]"
               >
-                {formatNaira(total)}
+                {formatNaira(Math.round(shownTotal))}
               </Figure>
             </div>
             <div>

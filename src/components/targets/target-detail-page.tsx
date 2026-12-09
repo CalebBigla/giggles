@@ -59,8 +59,8 @@ export function TargetDetailPage({ targetId }: { targetId: string }) {
                 <XAxis dataKey="label" tickLine={false} axisLine={false} interval={4} fontSize={11} />
                 <YAxis tickLine={false} axisLine={false} width={62} fontSize={11} tickFormatter={(v: number) => formatCompactNaira(Number(v))} />
                 <ChartTooltip content={<ChartTooltipContent formatter={(v, name) => <span className="flex w-full justify-between gap-4"><span className="text-muted-foreground">{config[name as keyof typeof config]?.label}</span><span className="font-semibold">{formatNaira(Number(v))}</span></span>} />} />
-                <Area dataKey="cumulative" type="monotone" stroke="var(--color-cumulative)" fill="var(--color-cumulative)" fillOpacity={0.12} strokeWidth={2} connectNulls={false} />
-                <Line dataKey="target" type="linear" stroke="var(--color-target)" strokeDasharray="5 4" dot={false} strokeWidth={1.5} />
+                <Area isAnimationActive={false} dataKey="cumulative" type="monotone" stroke="var(--color-cumulative)" fill="var(--color-cumulative)" fillOpacity={0.12} strokeWidth={2} connectNulls={false} />
+                <Line isAnimationActive={false} dataKey="target" type="linear" stroke="var(--color-target)" strokeDasharray="5 4" dot={false} strokeWidth={1.5} />
               </ComposedChart>
             </ChartContainer>
           </div>

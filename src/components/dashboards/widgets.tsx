@@ -44,7 +44,7 @@ export function BarRow({ label, value, share, sub, accent = false }: { label: Re
         <span className="shrink-0 font-semibold tabular-nums">{value}</span>
       </div>
       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
-        <div className={`h-full rounded-full ${accent ? "bg-primary" : "bg-foreground/70"}`} style={{ width: `${Math.max(0, Math.min(100, share))}%` }} />
+        <div className={`fill-slide h-full rounded-full ${accent ? "bg-primary" : "bg-foreground/70"}`} style={{ width: `${Math.max(0, Math.min(100, share))}%` }} />
       </div>
       {sub && <p className="mt-0.5 text-caption tabular-nums text-muted-foreground">{sub}</p>}
     </div>

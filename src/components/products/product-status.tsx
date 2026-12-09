@@ -53,7 +53,18 @@ export function ProductStatusDialog({ product, onClose, actorId }: { product: Pr
               setStatus.mutateAsync({ p_product_id: product.id, p_status: status }));
             setBusy(false);
             if (!r.ok) { toast.error(r.errors.form ?? "Could not update product"); return; }
-            toast.success(`${product.name} ${deleting ? "deleted" : deactivating ? "deactivated" : "activated"}`);
+            // Deleting is soft (the product is switched off), so it can be switched straight back on.
+            const undo = deactivating && !validateProductStatus(scope, "active")
+              ? {
+                  label: "Undo",
+                  onClick: async () => {
+                    const back = await runWrite(null, () => setStatus.mutateAsync({ p_product_id: product.id, p_status: "active" }));
+                    if (back.ok) toast.success(`${product.name} restored`);
+                    else toast.error(back.errors.form ?? "Could not restore the product");
+                  },
+                }
+              : undefined;
+            toast.success(`${product.name} ${deleting ? "deleted" : deactivating ? "deactivated" : "activated"}`, undo ? { action: undo, duration: 6000 } : undefined);
             onClose();
           }}>{busy ? "Saving…" : needsApproval ? "Send request" : deleting ? "Delete product" : deactivating ? "Deactivate product" : "Activate product"}</AlertDialogAction>
         </AlertDialogFooter>

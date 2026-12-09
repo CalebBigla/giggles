@@ -1,9 +1,10 @@
-import type { KeyboardEvent, ReactNode } from "react";
+import { useRef, type KeyboardEvent, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { EmptyState } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { formatNumber } from "@/lib/format";
+import { useRowMotion } from "@/hooks/use-motion";
 
 /**
  * Table building blocks. Every table uses the same shell:
@@ -31,9 +32,12 @@ export function TableCard({ toolbar, footer, children, className = "", scroll = 
   );
 }
 
+/** Rows glide when filtered or sorted, fade up when new, and fade out when removed (use-motion.ts). */
 export function Table({ children, minWidth = 640, className = "" }: { children: ReactNode; minWidth?: number; className?: string }) {
+  const ref = useRef<HTMLTableElement>(null);
+  useRowMotion(ref);
   return (
-    <table className={`w-full border-separate border-spacing-0 text-left text-table ${className}`} style={{ minWidth }}>
+    <table ref={ref} className={`w-full border-separate border-spacing-0 text-left text-table ${className}`} style={{ minWidth }}>
       {children}
     </table>
   );

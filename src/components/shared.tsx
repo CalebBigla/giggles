@@ -20,7 +20,7 @@ export function MetricCard({ icon: Icon, tone, label, value, detail, badge, valu
       <p className={`mt-3 truncate text-xl font-semibold tracking-tight tabular-nums sm:text-metric ${valueClassName}`}>{value}</p>
       {progress !== undefined && (
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(100, Math.max(0, progress)))}>
-          <div className="h-full rounded-full bg-accent-bright transition-[width] duration-500 ease-out motion-reduce:transition-none" style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} />
+          <div className="fill-slide h-full rounded-full bg-accent-bright transition-[width] duration-500 ease-out motion-reduce:transition-none" style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} />
         </div>
       )}
       <div className="mt-1.5 flex min-h-5 items-center gap-2">

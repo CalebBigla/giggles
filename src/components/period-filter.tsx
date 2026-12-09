@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useSlidingIndicator } from "@/hooks/use-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FilterSelect, ALL } from "@/components/shared";
@@ -49,10 +50,13 @@ export function PeriodFilter({
   className?: string;
 }) {
   const range = periodRange(value, today);
+  const track = useRef<HTMLDivElement>(null);
+  const thumb = useSlidingIndicator(track, '[aria-pressed="true"]', [value.period], "period-filter");
   return (
     <div className={`flex flex-col gap-2 sm:flex-row sm:items-center ${className}`}>
-      {/* Segmented control: the chosen period sits raised on a muted track. */}
-      <div role="group" aria-label="Period" className="grid h-9 grid-cols-4 rounded-md bg-muted p-0.5">
+      {/* Segmented control: the chosen period sits raised on a muted track; the raised thumb slides. */}
+      <div ref={track} role="group" aria-label="Period" className="relative grid h-9 grid-cols-4 rounded-md bg-muted p-0.5">
+        <span aria-hidden="true" className="nav-indicator rounded-[5px] bg-card shadow-sm" style={thumb} />
         {choices.map((c) => (
           <Button
             key={c.key}
@@ -61,7 +65,7 @@ export function PeriodFilter({
             title={c.hint}
             aria-pressed={value.period === c.key}
             variant="ghost"
-            className={`h-8 rounded-[5px] px-3 ${value.period === c.key ? "bg-card text-foreground shadow-sm hover:bg-card" : ""}`}
+            className={`relative h-8 rounded-[5px] px-3 active:scale-100 ${value.period === c.key ? "text-foreground hover:bg-transparent" : ""}`}
             onClick={() =>
               onChange(c.key === "custom" ? { period: "custom", from: range.from, to: range.to } : { period: c.key })
             }

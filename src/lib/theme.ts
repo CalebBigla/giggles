@@ -81,3 +81,33 @@ export function useTheme() {
 
 /** Inline in <head>: moves settings saved under old key names, then applies the saved theme before the page paints. */
 export const THEME_BOOT_SCRIPT = `(function(){${MIGRATE_STORAGE_SNIPPET}try{var v=localStorage.getItem("${KEY}");var d=v==="dark"||(v!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;if(d)r.classList.add("dark");r.style.colorScheme=d?"dark":"light";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",d?"${BROWSER_BAR.dark}":"${BROWSER_BAR.light}");}catch(e){}})();`;
+
+type ViewTransitionDoc = Document & { startViewTransition?: (update: () => void) => { ready: Promise<void> } };
+
+/**
+ * Switch theme with the new one opening as a circle from `at` (the toggle), where
+ * the browser supports view transitions; otherwise (or with reduced motion) it
+ * switches at once, exactly like setTheme.
+ */
+export function setThemeAnimated(choice: ThemeChoice, at?: { x: number; y: number }) {
+  const doc = document as ViewTransitionDoc;
+  const willBeDark = choice === "dark" || (choice === "system" && systemDark());
+  const isDarkNow = document.documentElement.classList.contains("dark");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!doc.startViewTransition || reduced || willBeDark === isDarkNow) {
+    setTheme(choice);
+    return;
+  }
+  const x = at?.x ?? window.innerWidth - 48;
+  const y = at?.y ?? 32;
+  const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+  const transition = doc.startViewTransition(() => setTheme(choice));
+  void transition.ready
+    .then(() =>
+      document.documentElement.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        { duration: 520, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", pseudoElement: "::view-transition-new(root)" },
+      ),
+    )
+    .catch(() => undefined);
+}

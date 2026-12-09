@@ -55,7 +55,7 @@ export function FilterBar({
         </div>
       )}
       {onClear && active && (
-        <Button variant="ghost" size="sm" onClick={onClear} className="self-start lg:self-auto">
+        <Button variant="ghost" size="sm" onClick={onClear} className="self-start animate-in fade-in slide-in-from-left-1 duration-200 motion-reduce:animate-none lg:self-auto">
           <X />Clear filters
         </Button>
       )}
