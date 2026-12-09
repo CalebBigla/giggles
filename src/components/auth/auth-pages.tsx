@@ -26,6 +26,7 @@ import * as auth from "@/services/auth";
 import { clearRecoveryPending } from "@/lib/password-recovery";
 import { useAuth } from "@/contexts/auth-context";
 import { BRAND_NAME } from "@/lib/brand";
+import { BrandMark } from "@/components/brand-mark";
 
 // ─────────────────────────── Layout ───────────────────────────
 
@@ -44,13 +45,6 @@ const highlights: { icon: LucideIcon; title: string; detail: string }[] = [
 const brandVars = {} as CSSProperties;
 const linkClass = "font-medium text-primary underline-offset-4 hover:underline";
 
-function BrandMark({ className = "" }: { className?: string }) {
-  return (
-    <span className={`grid shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm ring-2 ring-destructive/70 ring-offset-2 ring-offset-sidebar ${className}`}>
-      <span className="font-[family-name:var(--font-display)] text-lg font-bold leading-none" aria-hidden="true">G</span>
-    </span>
-  );
-}
 
 /**
  * Sign-in, sign-up and password pages: a brand panel beside the form on large
