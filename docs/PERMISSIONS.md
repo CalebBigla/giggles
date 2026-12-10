@@ -46,6 +46,14 @@ Key: **V** view · **C** create · **E** edit · **X** void / cancel · **A** ap
 | Reports | V all | V all | V branch | — | — (own performance on dashboard) |
 | Audit log | V all | V own | V branch | V own | V own |
 | Settings | V E business | V business details | V business details | V own preferences | V own preferences |
+| **Unallocated transfers (3d)** | V; **C**, match, void (reason) | V; **C**, match, void (reason) | — | — | — |
+| **Bulk confirm (3d)** | **A** several at once, all or nothing | **A** several at once, all or nothing | — | — | — |
+| **Tax settings and the yearly tax pack (3d)** | V E | V E | — | — | — |
+| **Expense tax (VAT, WHT, allowed) (3d)** | V E | V E | — | — | — |
+| **Product cost prices** | V | V (cost of sales, from 3d) | — | — | — |
+| **Staff pay (3e)** | V E all | V E all | — (own only, under My payslips) | own only | own only |
+| **Payroll runs (3e)** | V C; **A (approve)**; mark paid; void any (paid: Owner only) | V C, submit, mark paid after approval, void unpaid | — | — | — |
+| **Payslips (3e)** | V all | V all | V own, once paid | V own, once paid | V own, once paid |
 | Exchanges, branches, promo, supervisor | switched off | — | switched off | switched off | switched off |
 
 ## The Accountant
@@ -58,6 +66,16 @@ Key: **V** view · **C** create · **E** edit · **X** void / cancel · **A** ap
   `decline_walk_in_sale` for walk-in takings; and `record_received_payment` for money
   that reached the company account (Phase 3c). No direct inserts, updates or deletes;
   no stock, customer, sale or staff changes.
+- **Phase 3d/3e (migration 0067)** adds the books: tax settings (`save_tax_settings`),
+  yearly tax figures (`save_tax_year_inputs`), expense tax (`classify_expense_tax`),
+  unallocated transfers (`record_`, `match_`, `void_unallocated_transfer`), bulk confirm
+  (`confirm_money_batch`, which calls the single confirm functions so their checks
+  apply), staff pay (`save_employee_pay`) and payroll (`prepare_`, `submit_`,
+  `mark_payroll_paid`, `void_payroll_run`). Only the **Owner approves payroll**
+  (`approve_payroll_run`) and only the Owner voids a paid run. Salaries are not written
+  to the audit log. Managers never see pay. Each employee reads their own pay record and
+  their own payslips once the run is paid. The Accountant may read product cost prices
+  (`get_product_costs`) for cost of sales; managers, storekeepers and reps still cannot.
 - **Made only by the Owner:** `create_team_invite`, `approve_onboarding` and
   `update_team_member` refuse the role from anyone else.
 - Has a home branch (the database needs one for every staff member) but reads the

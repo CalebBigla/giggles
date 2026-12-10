@@ -3,6 +3,9 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Contact,
   ArrowLeftRight,
+  FileText,
+  HandCoins,
+  Scale,
   BadgeCheck,
   BarChart3,
   Boxes,
@@ -112,7 +115,8 @@ const mobileTabs: Record<string, { label: string; icon: LucideIcon; to: NavTo }[
 type NavTo =
   | "/" | "/visits" | "/branches" | "/sales" | "/payment" | "/expenses" | "/remittance" | "/owner/remittance"
   | "/inventory" | "/orders" | "/products" | "/targets" | "/stock-movements" | "/audit-log" | "/team"
-  | "/reports" | "/settings" | "/approvals" | "/customers" | "/manager-remittances" | "/exchanges";
+  | "/reports" | "/settings" | "/approvals" | "/customers" | "/manager-remittances" | "/exchanges"
+  | "/tax" | "/payroll" | "/payslips";
 type NavItem = {
   label: string;
   icon: LucideIcon;
@@ -144,6 +148,8 @@ const ownerSections: NavSection[] = [
     { label: "Manager remittances", icon: Landmark, to: "/manager-remittances", feature: "managerRemittances" },
     { label: "Payouts", icon: Landmark, to: "/owner/remittance" },
     { label: "Expenses", icon: Receipt, to: "/expenses" },
+    { label: "Payroll", icon: HandCoins, to: "/payroll" },
+    { label: "Tax & filing", icon: Scale, to: "/tax" },
   ] },
   { title: "Admin", items: [
     { label: "Team", icon: Users, to: "/team" },
@@ -172,6 +178,7 @@ const managerSections: NavSection[] = [
     { label: "Team", icon: Users, to: "/team" },
     { label: "Branches", icon: Store, to: "/branches", needsBranches: true, feature: "multiBranch" },
     { label: "Audit log", icon: ClipboardCheck, to: "/audit-log" },
+    { label: "My payslips", icon: FileText, to: "/payslips" },
     { label: "Settings", icon: Settings, to: "/settings" },
   ] },
 ];
@@ -184,7 +191,7 @@ const repSections: NavSection[] = [
   ] },
   { title: "Customers", items: [{ label: "Customers", icon: Contact, to: "/customers" }, { label: "Visits", icon: MapPin, to: "/visits" }] },
   { title: "Money", items: [{ label: "Payments", icon: Wallet, to: "/payment" }] },
-  { title: "Admin", items: [{ label: "My activity", icon: ClipboardCheck, to: "/audit-log" }, { label: "Settings", icon: Settings, to: "/settings" }] },
+  { title: "Admin", items: [{ label: "My activity", icon: ClipboardCheck, to: "/audit-log" }, { label: "My payslips", icon: FileText, to: "/payslips" }, { label: "Settings", icon: Settings, to: "/settings" }] },
 ];
 const storekeeperSections: NavSection[] = [
   { title: "Overview", items: [{ label: "Warehouse", icon: LayoutDashboard, to: "/" }] },
@@ -199,7 +206,7 @@ const storekeeperSections: NavSection[] = [
     { label: "Stock movements", icon: ArrowLeftRight, to: "/stock-movements" },
     { label: "My approvals", icon: BadgeCheck, to: "/approvals" },
   ] },
-  { title: "Admin", items: [{ label: "Audit log", icon: ClipboardCheck, to: "/audit-log" }, { label: "Settings", icon: Settings, to: "/settings" }] },
+  { title: "Admin", items: [{ label: "Audit log", icon: ClipboardCheck, to: "/audit-log" }, { label: "My payslips", icon: FileText, to: "/payslips" }, { label: "Settings", icon: Settings, to: "/settings" }] },
 ];
 /** The Accountant reads the whole business and confirms money; home is the Money desk. */
 const accountantSections: NavSection[] = [
@@ -207,8 +214,12 @@ const accountantSections: NavSection[] = [
   { title: "Sales", items: [{ label: "Sales", icon: ShoppingCart, to: "/sales" }, { label: "Orders", icon: ClipboardList, to: "/orders" }] },
   { title: "Customers", items: [{ label: "Customers", icon: Contact, to: "/customers" }] },
   { title: "Stock", items: [{ label: "Inventory", icon: Boxes, to: "/inventory" }, { label: "Stock movements", icon: ArrowLeftRight, to: "/stock-movements" }] },
-  { title: "Money", items: [{ label: "Payments", icon: Wallet, to: "/payment" }] },
-  { title: "Admin", items: [{ label: "My activity", icon: ClipboardCheck, to: "/audit-log" }, { label: "Settings", icon: Settings, to: "/settings" }] },
+  { title: "Money", items: [
+    { label: "Payments", icon: Wallet, to: "/payment" },
+    { label: "Payroll", icon: HandCoins, to: "/payroll" },
+    { label: "Tax & filing", icon: Scale, to: "/tax" },
+  ] },
+  { title: "Admin", items: [{ label: "My activity", icon: ClipboardCheck, to: "/audit-log" }, { label: "My payslips", icon: FileText, to: "/payslips" }, { label: "Settings", icon: Settings, to: "/settings" }] },
 ];
 /** Supervisors work from their Reports page (home) and their own settings. */
 const supervisorSections: NavSection[] = [

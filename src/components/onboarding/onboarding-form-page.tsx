@@ -901,6 +901,15 @@ export function OnboardingFormPage({ token }: { token: string }) {
                       placeholder: "10 digits",
                     })}
                   </div>
+                  <p className="text-caption text-muted-foreground">
+                    For tax, pension and NHF. Leave blank what you don't have yet; the accountant can add it later.
+                  </p>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {F({ k: "tin", label: "Tax ID (TIN)", required: false })}
+                    {F({ k: "pensionPfa", label: "Pension administrator (PFA)", placeholder: "e.g. Stanbic IBTC Pension", required: false })}
+                    {F({ k: "rsaPin", label: "RSA PIN", placeholder: "PEN…", required: false })}
+                    {F({ k: "nhfNumber", label: "NHF number", required: false })}
+                  </div>
                 </Section>
                 <Section
                   title="Guarantor"

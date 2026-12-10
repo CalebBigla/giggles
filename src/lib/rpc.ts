@@ -600,6 +600,60 @@ export type PlannedRpcs = {
   };
   get_sales_report: ReportFilterArgs;
   get_product_report: ReportFilterArgs;
+
+  // ---- Phase 3d/3e (migration 0067): tax, payroll, unallocated transfers, bulk confirm ----
+  /** Accountant or Owner: change tax and statutory rates (camelCase keys; omitted keys stay). */
+  save_tax_settings: { p_settings: Record<string, unknown> };
+  /** Accountant or Owner: figures for the yearly tax computation the books do not hold. */
+  save_tax_year_inputs: {
+    p_year: number;
+    p_fixed_assets: number;
+    p_capital_allowances: number;
+    p_other_income: number;
+    p_addbacks: number;
+    p_other_deductions: number;
+    p_wht_credits: number;
+    p_note: string | null;
+  };
+  /** Accountant or Owner: input VAT, WHT and deductibility of one expense. */
+  classify_expense_tax: {
+    p_expense_id: string;
+    p_vat_amount: number;
+    p_wht_rate: number;
+    p_payee_name: string | null;
+    p_payee_tin: string | null;
+    p_deductible: boolean;
+  };
+  /** Accountant or Owner: a staff member's pay; blanks fill from their onboarding form. */
+  save_employee_pay: { p_user_id: string; p_profile: Record<string, unknown> };
+  /** Accountant or Owner: prepare (or work out again) the draft payroll for a month. */
+  prepare_payroll_run: { p_period: string; p_idempotency_key: string };
+  /** Accountant or Owner: send the draft to the Owner for approval. */
+  submit_payroll_run: { p_run_id: string };
+  /** Owner only. */
+  approve_payroll_run: { p_run_id: string };
+  /** Accountant or Owner, after approval: staff were paid; each gets their payslip. */
+  mark_payroll_paid: { p_run_id: string; p_payment_date: string; p_reference: string | null };
+  /** Accountant or Owner (a paid run: Owner only), with a reason. */
+  void_payroll_run: { p_run_id: string; p_reason: string };
+  /** Accountant or Owner: money in the company account with no clear customer. */
+  record_unallocated_transfer: {
+    p_amount: number;
+    p_received_date: string;
+    p_payer_name: string | null;
+    p_reference: string;
+    p_note: string | null;
+    p_idempotency_key: string;
+  };
+  /** Accountant or Owner: match it to a customer (a confirmed transfer on their account). */
+  match_unallocated_transfer: { p_transfer_id: string; p_customer_id: string };
+  void_unallocated_transfer: { p_transfer_id: string; p_reason: string };
+  /** Accountant or Owner: confirm several items in one step, all or nothing. Returns { count, total }. */
+  confirm_money_batch: {
+    p_payment_ids: string[] | null;
+    p_walk_in_order_ids: string[] | null;
+    p_idempotency_key: string;
+  };
 };
 
 export type CustomerChannel = "modern_trade" | "general_trade";

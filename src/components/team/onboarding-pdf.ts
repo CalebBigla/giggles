@@ -22,7 +22,7 @@ export function onboardingSections(o: Onboarding): { title: string; rows: Rows; 
   if (!(isMarried(d) && d.spouseIsEmergency === "Yes")) sections.push({ title: "Emergency contact", rows: [["Name", fullName(d, "ec")], ["Relationship", d.ecRelationship], ["Phone", d.ecPhone], ["Alternate phone", d.ecAltPhone], ["Occupation", d.ecOccupation], ["Address", d.ecAddress]] });
   if (needsSecondContact(d)) sections.push({ title: "Second emergency contact", rows: [["Name", fullName(d, "ec2")], ["Relationship", d.ec2Relationship], ["Phone", d.ec2Phone], ["Alternate phone", d.ec2AltPhone], ["Occupation", d.ec2Occupation], ["Address", d.ec2Address]] });
   sections.push(
-    { title: "Statutory", rows: [["NIN", d.nin], ["Bank", d.bankName], ["Account number", d.accountNumber]] },
+    { title: "Statutory", rows: [["NIN", d.nin], ["Bank", d.bankName], ["Account number", d.accountNumber], ["Tax ID (TIN)", d.tin ?? ""], ["Pension administrator", d.pensionPfa ?? ""], ["RSA PIN", d.rsaPin ?? ""], ["NHF number", d.nhfNumber ?? ""]] },
     { title: "Guarantor", rows: [["Name", [d.guarantorFirstName, d.guarantorSurname].filter(Boolean).join(" ")], ["Email", d.guarantorEmail], ["Phone", d.guarantorPhone], ["Address", d.guarantorAddress], ["Status", guarantorStatusLabel[o.guarantorStatus]]] },
   );
   if (g) sections.push({

@@ -1,10 +1,13 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
+  AlertTriangle,
   ArrowUpRight,
   Banknote,
+  CalendarCheck,
   CircleCheck,
   Download,
+  Landmark,
   Loader2,
   PackageCheck,
   Percent,
@@ -13,6 +16,14 @@ import { toast } from "sonner";
 
 import { AppShell } from "@/components/app-shell";
 import { CountUp } from "@/components/count-up";
+import {
+  BulkConfirmDialog,
+  ExceptionsCard,
+  PendingByRep,
+  UnallocatedCard,
+  type BulkItem,
+} from "@/components/dashboards/accountant-desk-panels";
+import { FilingCard } from "@/components/dashboards/filing-card";
 import { MoneyInChart, MoneyInLegend, RepSalesChart } from "@/components/dashboards/money-in-chart";
 import { WalkInDecision } from "@/components/payments/walk-ins-panel";
 import { PaymentDrawer, type QuickAction } from "@/components/payments/payment-page";
@@ -20,8 +31,10 @@ import { PeriodFilter, usePeriodFilter } from "@/components/period-filter";
 import { DataGate, MetricCard, UserAvatar } from "@/components/shared";
 import { StatusBadge } from "@/components/kit/status-badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import type { Db } from "@/data/mock-db";
 import { useLiveWorkspace } from "@/hooks/use-live-workspace";
+import { useUnallocatedTransfers } from "@/hooks/use-tax";
 import {
   formatCompactNaira,
   formatDate,
@@ -42,6 +55,7 @@ import {
   type WalkIn,
 } from "@/lib/money-desk";
 import { buildMoneyWorkbook, downloadWorkbook } from "@/lib/money-export";
+import { getConfirmedOn, getExceptions } from "@/lib/money-exceptions";
 import { getPaymentEntriesForScope } from "@/lib/payment-calculations";
 import { getAccessScope, useCurrentUserId } from "@/lib/session";
 
@@ -135,6 +149,10 @@ export function AccountantDashboard() {
   const [action, setAction] = useState<QuickAction>(null);
   const [exporting, setExporting] = useState(false);
   const [walkIn, setWalkIn] = useState<WalkIn | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [owesBy, setOwesBy] = useState<"customer" | "rep">("customer");
+  const unallocated = useUnallocatedTransfers();
 
   const data = useMemo(() => {
     const summary = getMoneySummary(db, scope, range);
@@ -188,6 +206,25 @@ export function AccountantDashboard() {
   }, [db, scope, range.from, range.to, today]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { summary, days, debtors, ageing, reps, repSales, queue } = data;
+  // Brief 4.6: confirmed today and this month (by the day it was confirmed), exceptions.
+  const confirmedToday = useMemo(() => getConfirmedOn(db, today, today), [db, today]);
+  const confirmedMonth = useMemo(() => getConfirmedOn(db, `${today.slice(0, 7)}-01`, today), [db, today]);
+  const openUnallocated = (unallocated.data ?? []).filter((t) => t.status === "open");
+  const exceptions = useMemo(
+    () => getExceptions(db, scope, today, openUnallocated),
+    [db, scope, today, unallocated.data], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const bulkable = queue.filter((q) => q.kind === "walk_in" || q.by !== "Hand-in");
+  const bulkItems: BulkItem[] = bulkable
+    .filter((q) => picked.has(q.id))
+    .map((q) => ({ kind: q.kind, id: q.id, from: q.from, method: q.method, amount: q.amount }));
+  const togglePick = (id: string) =>
+    setPicked((p) => {
+      const next = new Set(p);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const repsWithSales = repSales.filter((r) => r.confirmed > 0 || r.pending > 0);
   const repConfirmedTotal = repSales.reduce((s, r) => s + r.confirmed, 0);
   const overdue = ageing
@@ -382,6 +419,38 @@ export function AccountantDashboard() {
             </section>
           </div>
 
+          {/* ---- Confirmed today and this month, unallocated, exceptions (brief 4.6) ---- */}
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            <MetricCard
+              icon={CircleCheck}
+              tone="success"
+              label="Confirmed today"
+              value={formatNaira(confirmedToday.total)}
+              detail={`${formatNumber(confirmedToday.count)} item${confirmedToday.count === 1 ? "" : "s"} · ${formatDate(today)}`}
+            />
+            <MetricCard
+              icon={CalendarCheck}
+              tone="brand"
+              label="Confirmed this month"
+              value={formatNaira(confirmedMonth.total)}
+              detail={`${formatNumber(confirmedMonth.count)} item${confirmedMonth.count === 1 ? "" : "s"} since the 1st`}
+            />
+            <MetricCard
+              icon={Landmark}
+              tone="violet"
+              label="Unallocated transfers"
+              value={formatNaira(openUnallocated.reduce((t, x) => t + x.amount, 0))}
+              detail={openUnallocated.length ? `${openUnallocated.length} to match to a customer` : "Nothing to match"}
+            />
+            <MetricCard
+              icon={AlertTriangle}
+              tone={exceptions.length ? "danger" : "success"}
+              label="Exceptions"
+              value={formatNumber(exceptions.length)}
+              detail={exceptions.length ? exceptions[0]!.kind : "All in order"}
+            />
+          </div>
+
           {/* ---- The period at a glance ---- */}
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <MetricCard
@@ -469,6 +538,13 @@ export function AccountantDashboard() {
             </Card>
           </div>
 
+          {/* ---- Exceptions, transfers to match, tax and filing (brief 4.6, Phase 3d) ---- */}
+          <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+            <ExceptionsCard exceptions={exceptions} />
+            <UnallocatedCard db={db} scope={scope} />
+            <FilingCard db={db} className="lg:col-span-2 xl:col-span-1" />
+          </div>
+
           {/* ---- Confirmed sales by rep (Phase 3c) ---- */}
           <Card
             title="Confirmed sales by rep"
@@ -534,11 +610,18 @@ export function AccountantDashboard() {
               meta={queue.length ? "Oldest first" : undefined}
               className="xl:col-span-7"
               action={
-                <Corner
-                  to="/payment"
-                  search={{ tab: "customers", state: "pending" }}
-                  label="Open payments awaiting confirmation"
-                />
+                <div className="flex items-center gap-1.5">
+                  {bulkItems.length > 0 && (
+                    <Button size="sm" className="h-8" onClick={() => setBulkOpen(true)}>
+                      Confirm {bulkItems.length} selected
+                    </Button>
+                  )}
+                  <Corner
+                    to="/payment"
+                    search={{ tab: "customers", state: "pending" }}
+                    label="Open payments awaiting confirmation"
+                  />
+                </div>
               }
               bodyClassName="overflow-x-auto pb-2"
             >
@@ -546,7 +629,16 @@ export function AccountantDashboard() {
                 <table className="w-full min-w-[560px] text-label">
                   <thead>
                     <tr className="text-left text-caption text-muted-foreground">
-                      <th className="px-5 py-2 font-medium sm:px-6">From</th>
+                      <th className="w-10 py-2 pl-5 sm:pl-6">
+                        <Checkbox
+                          aria-label="Select all to confirm together"
+                          checked={bulkable.length > 0 && bulkable.slice(0, 6).every((q) => picked.has(q.id))}
+                          onCheckedChange={(v) =>
+                            setPicked(v ? new Set(bulkable.slice(0, 6).map((q) => q.id)) : new Set())
+                          }
+                        />
+                      </th>
+                      <th className="px-3 py-2 font-medium">From</th>
                       <th className="px-3 py-2 font-medium">Method</th>
                       <th className="px-3 py-2 text-right font-medium">Amount</th>
                       <th className="px-5 py-2 text-right font-medium sm:px-6">
@@ -557,7 +649,16 @@ export function AccountantDashboard() {
                   <tbody>
                     {queue.slice(0, 6).map((q) => (
                       <tr key={q.id} className="border-t border-border">
-                        <td className="px-5 py-3 sm:px-6">
+                        <td className="py-3 pl-5 sm:pl-6">
+                          {(q.kind === "walk_in" || q.by !== "Hand-in") && (
+                            <Checkbox
+                              aria-label={`Select ${q.from}`}
+                              checked={picked.has(q.id)}
+                              onCheckedChange={() => togglePick(q.id)}
+                            />
+                          )}
+                        </td>
+                        <td className="px-3 py-3">
                           <p className="max-w-56 truncate font-medium">{q.from}</p>
                           <p className="text-caption text-muted-foreground">
                             {formatDate(q.date)} · {q.by}
@@ -639,17 +740,37 @@ export function AccountantDashboard() {
             </Card>
 
             <Card
-              title="Who owes most"
+              title="Pending: supplied, not paid"
               meta={
                 debtors.length
-                  ? `${debtors.length} customer${debtors.length === 1 ? "" : "s"} owing`
+                  ? `${debtors.length} customer${debtors.length === 1 ? "" : "s"} owing · ${formatCompactNaira(summary.debt.total)}`
                   : undefined
               }
               className="xl:col-span-5"
-              action={<Corner to="/customers" label="Open customers" />}
+              action={
+                <div className="flex items-center gap-1">
+                  <div role="tablist" aria-label="Group by" className="flex rounded-md border border-border p-0.5 text-caption">
+                    {(["customer", "rep"] as const).map((k) => (
+                      <button
+                        key={k}
+                        type="button"
+                        role="tab"
+                        aria-selected={owesBy === k}
+                        onClick={() => setOwesBy(k)}
+                        className={`rounded px-2 py-1 font-medium ${owesBy === k ? "bg-muted text-foreground" : "text-muted-foreground"}`}
+                      >
+                        By {k}
+                      </button>
+                    ))}
+                  </div>
+                  <Corner to="/customers" label="Open customers" />
+                </div>
+              }
               bodyClassName="px-3 pb-3 sm:px-4"
             >
-              {debtors.length ? (
+              {owesBy === "rep" ? (
+                <PendingByRep debtors={debtors} />
+              ) : debtors.length ? (
                 <ul className="divide-y divide-border">
                   {debtors.slice(0, 6).map((d) => (
                     <li key={d.customerId}>
@@ -690,6 +811,12 @@ export function AccountantDashboard() {
         </div>
       </DataGate>
 
+      <BulkConfirmDialog
+        items={bulkItems}
+        open={bulkOpen}
+        onOpenChange={setBulkOpen}
+        onDone={() => setPicked(new Set())}
+      />
       <WalkInDecision
         db={db}
         decision={walkIn ? { sale: walkIn, action: "confirm" } : null}

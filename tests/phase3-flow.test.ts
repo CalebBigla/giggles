@@ -97,3 +97,67 @@ describe("cash: with the rep → remitted → confirmed", () => {
     expect(errors?.method).toContain("company account");
   });
 });
+
+// Phase 3d: the Money desk's exceptions and "confirmed today" (brief 4.6).
+const { getConfirmedOn, getExceptions } = await import("../src/lib/money-exceptions");
+describe("Money desk exceptions", () => {
+  const scope = accScope;
+  test("cash held by a rep for more than a day is flagged", () => {
+    const old = {
+      ...db,
+      customerPayments: [
+        ...db.customerPayments,
+        cpay("P9", {
+          amount: 4000,
+          status: "collected",
+          createdAt: "2026-12-07T09:00:00Z",
+          submittedAt: "2026-12-07T09:00:00Z",
+        }),
+      ],
+    } as Db;
+    const ex = getExceptions(old, scope, TODAY, []);
+    const held = ex.find((e) => e.kind === "Cash with rep over 1 day");
+    expect(held?.amount).toBe(4000);
+  });
+  test("today's cash is not an exception yet", () => {
+    expect(
+      getExceptions(db, scope, TODAY, []).some((e) => e.kind === "Cash with rep over 1 day"),
+    ).toBe(false);
+  });
+  test("a customer who paid more than supplied is flagged", () => {
+    const over = {
+      ...db,
+      customerPayments: [
+        ...db.customerPayments,
+        cpay("P8", { amount: 50000, confirmedAt: `${TODAY}T18:00:00Z` }),
+      ],
+    } as Db;
+    expect(
+      getExceptions(over, scope, TODAY, []).some((e) => e.kind === "Paid more than supplied"),
+    ).toBe(true);
+  });
+  test("an unallocated transfer older than a day is flagged", () => {
+    const t = {
+      id: "U1",
+      amount: 900,
+      receivedDate: "2026-12-01",
+      payerName: "X",
+      reference: "R",
+      note: null,
+      status: "open" as const,
+      customerId: null,
+      paymentId: null,
+      recordedBy: null,
+      recordedAt: "",
+      resolvedAt: null,
+      voidReason: null,
+    };
+    expect(
+      getExceptions(db, scope, TODAY, [t]).some((e) => e.kind === "Unallocated over 1 day"),
+    ).toBe(true);
+  });
+  test("confirmed today counts by the day it was confirmed", () => {
+    expect(getConfirmedOn(db, TODAY, TODAY)).toEqual({ total: 10000, count: 1 });
+    expect(getConfirmedOn(db, "2026-11-01", "2026-11-30").total).toBe(0);
+  });
+});
