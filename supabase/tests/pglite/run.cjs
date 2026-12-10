@@ -121,6 +121,9 @@ async function main() {
     const phase1 = require(path.join(__dirname, "phase1.test.cjs"));
     await phase1(db, tests.result);
     failed += phase1.result.failed;
+    const phase3 = require(path.join(__dirname, "phase3.test.cjs"));
+    await phase3(db, tests.result);
+    failed += phase3.result.failed;
     if (process.argv.includes("--rls")) await require(path.join(__dirname, "rls-survey.cjs"))(db, tests.result);
   }
   await db.close();

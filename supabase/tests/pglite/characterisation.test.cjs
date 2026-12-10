@@ -188,9 +188,10 @@ module.exports = async function characterisation(db, { ID }) {
     "rep pays in ₦20,000 cash to the manager",
     await as(REP, `SELECT * FROM public.submit_payment($1::date,20000,0,null,null,null)`, [today]),
   );
+  // Phase 3: money is confirmed by the Accountant or the Owner, never the manager.
   ok(
-    "manager confirms the cash pay-in",
-    await as(ID.mgrA1, `SELECT * FROM public.confirm_payment($1)`, [payIn.id]),
+    "owner confirms the cash pay-in",
+    await as(ID.owner, `SELECT * FROM public.confirm_payment($1)`, [payIn.id]),
   );
 
   // ---- sales ----

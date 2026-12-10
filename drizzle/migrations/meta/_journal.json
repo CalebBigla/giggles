@@ -442,6 +442,13 @@
       "when": 1796481630585,
       "tag": "0062_invite_opens_onboarding",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1796898843240,
+      "tag": "0063_accountant_role_money_chain",
+      "breakpoints": true
     }
   ]
 }

@@ -243,7 +243,8 @@ module.exports = async function run(db) {
     `SELECT public.record_customer_payment($1,100,'cash',null,CURRENT_DATE,null,null,null)`, [cust.id]), { hint: "customerId" });
   // Customer payments are credited at once (20261115100000): no manager or Owner steps.
   check("record_customer_payment: credited at once", cp?.status === "confirmed" && !!cp?.confirmed_at && cp?.confirmed_by === ID.repA1, JSON.stringify(cp));
-  err("acknowledge_customer_payment: nothing to acknowledge", await as(ID.mgrA1, `SELECT public.acknowledge_customer_payment($1,null,null)`, [cp.id]), { includes: "submitted" });
+  // Phase 3: there is no acknowledge step; the accountant confirms.
+  err("acknowledge_customer_payment: no acknowledge step any more", await as(ID.mgrA1, `SELECT public.acknowledge_customer_payment($1,null,null)`, [cp.id]), DENY);
   err("confirm_customer_payment: nothing to confirm", await as(ID.owner, `SELECT public.confirm_customer_payment($1)`, [cp.id]), { includes: "pending" });
   check("record_customer_payment: no approval notifications", (await one(`SELECT count(*)::int n FROM public.notifications WHERE entity_id=$1`, [cp.id])).n === 0);
 
@@ -274,21 +275,21 @@ module.exports = async function run(db) {
   check("rep_balance: down by the pay-in", (await balance()) === 50000, String(await balance()));
   err("submit_payment: no more than the balance left", await as(ID.repA1, `SELECT public.submit_payment(CURRENT_DATE,50001,0,null,null,null)`), { hint: "transferAmount" });
   check("rep_amount_due: this month's collections, no walk-ins", Number((await one(`SELECT app_private.rep_amount_due($1,$2,$3) n`, [tenantA, ID.repA1, period])).n) === 350000);
-  err("acknowledge_payment: wrong tenant", await as(ID.mgrB1, `SELECT public.acknowledge_payment($1,null,null)`, [pay.id]), { includes: "not found" });
-  ok("acknowledge_payment: branch manager", await as(ID.mgrA1, `SELECT public.acknowledge_payment($1,null,null)`, [pay.id]));
+  // Phase 3: no acknowledge step; only the Accountant or the Owner confirms money.
+  err("acknowledge_payment: no acknowledge step any more", await as(ID.mgrA1, `SELECT public.acknowledge_payment($1,null,null)`, [pay.id]), DENY);
   err("decline_payment: rep cannot", await as(ID.repA1, `SELECT public.decline_payment($1,'x')`, [pay.id]), DENY);
-  // Transfers are confirmed by the Owner, never the manager.
   err("confirm_payment: manager cannot confirm a transfer", await as(ID.mgrA1, `SELECT public.confirm_payment($1)`, [pay.id]), DENY);
-  // Cash: the branch manager confirms; the Owner does not.
+  err("confirm_payment: other business's manager refused", await as(ID.mgrB1, `SELECT public.confirm_payment($1)`, [pay.id]), DENY);
   const cash = ok("submit_payment: cash only (month-based call still works)", await as(ID.repA1, `SELECT * FROM public.submit_payment($1,20000,0,null,null,null)`, [period]));
   check("submit_payment: month-based call is dated today", cash?.period === period && !!cash?.payment_date, JSON.stringify(cash && { p: cash.period, d: cash.payment_date }));
-  err("acknowledge_payment: cash is not acknowledged", await as(ID.mgrA1, `SELECT public.acknowledge_payment($1,null,null)`, [cash.id]), { includes: "Cash payments" });
-  err("confirm_payment: owner cannot confirm cash", await as(ID.owner, `SELECT public.confirm_payment($1)`, [cash.id]), DENY);
-  err("decline_payment: owner cannot decline cash", await as(ID.owner, `SELECT public.decline_payment($1,'x')`, [cash.id]), DENY);
+  err("confirm_payment: manager cannot confirm cash", await as(ID.mgrA1, `SELECT public.confirm_payment($1)`, [cash.id]), DENY);
+  err("decline_payment: manager cannot decline cash", await as(ID.mgrA1, `SELECT public.decline_payment($1,'x')`, [cash.id]), DENY);
   err("confirm_payment: other branch manager cannot confirm cash", await as(ID.mgrA2, `SELECT public.confirm_payment($1)`, [cash.id]), DENY);
-  const cashOk = ok("confirm_payment: branch manager confirms cash", await as(ID.mgrA1, `SELECT * FROM public.confirm_payment($1)`, [cash.id]));
-  check("confirm_payment: cash confirmed by the manager", cashOk?.status === "confirmed" && cashOk?.confirmed_by === ID.mgrA1, JSON.stringify(cashOk));
-  // Void: Owner only, confirmed only.
+  err("confirm_payment: storekeeper cannot", await as(ID.skA1, `SELECT public.confirm_payment($1)`, [cash.id]), DENY);
+  err("confirm_payment: rep cannot confirm their own", await as(ID.repA1, `SELECT public.confirm_payment($1)`, [cash.id]), DENY);
+  const cashOk = ok("confirm_payment: owner confirms cash", await as(ID.owner, `SELECT * FROM public.confirm_payment($1)`, [cash.id]));
+  check("confirm_payment: cash confirmed by the owner", cashOk?.status === "confirmed" && cashOk?.confirmed_by === ID.owner, JSON.stringify(cashOk));
+  // Void: Accountant or Owner, confirmed only.
   err("void_payment: manager cannot", await as(ID.mgrA1, `SELECT public.void_payment($1,'x')`, [cash.id]), DENY);
   err("void_payment: only confirmed", await as(ID.owner, `SELECT public.void_payment($1,'x')`, [pay.id]), { includes: "confirmed" });
   err("void_payment: reason required", await as(ID.owner, `SELECT public.void_payment($1,' ')`, [cash.id]), { hint: "reason" });
@@ -296,6 +297,7 @@ module.exports = async function run(db) {
   check("void_payment: declined, confirmation kept", voided?.status === "declined" && !!voided?.confirmed_at
     && voided?.decline_reason === "Voided: Counted twice", JSON.stringify(voided));
   err("void_payment: repeat", await as(ID.owner, `SELECT public.void_payment($1,'x')`, [cash.id]), { includes: "confirmed" });
+  ok("confirm_payment: owner confirms the transfer pay-in", await as(ID.owner, `SELECT public.confirm_payment($1)`, [pay.id]));
 
   // ---------------- expenses ----------------
   const expKey = "55555555-5555-5555-5555-555555555555";

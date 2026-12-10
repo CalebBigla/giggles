@@ -95,7 +95,8 @@ module.exports = async function giggles(db, { ID, tenantA }) {
   const pay = ok("warehouse payment: storekeeper records", await as(ID.skA1,
     `SELECT * FROM public.record_warehouse_payment($1,20000,'cash',null,CURRENT_DATE,null,null)`, [wh.id]));
   check("warehouse payment: waits for confirmation", pay?.status === "submitted");
-  ok("warehouse payment: manager confirms cash", await as(ID.mgrA1, `SELECT * FROM public.confirm_customer_payment($1)`, [pay.id]));
+  err("warehouse payment: manager can no longer confirm cash", await as(ID.mgrA1, `SELECT * FROM public.confirm_customer_payment($1)`, [pay.id]), DENY);
+  ok("warehouse payment: owner confirms cash", await as(ID.owner, `SELECT * FROM public.confirm_customer_payment($1)`, [pay.id]));
 
   // Reports
   const rep = ok("sales report: owner", await as(ID.owner, `SELECT public.get_sales_report(CURRENT_DATE - 1, CURRENT_DATE, null, 'Medium', null) r`))?.r;
