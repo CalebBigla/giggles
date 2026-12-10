@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Wifi, WifiOff } from "lucide-react";
+import { StatusBadge } from "@/components/kit/status-badge";
 
 /** A dashboard card in the approved design: 14px corners, title row with an optional action. */
 export function DashCard({
@@ -53,5 +54,40 @@ export function CornerLink({
     >
       <ArrowUpRight className="size-4" />
     </Link>
+  );
+}
+
+/** Online / offline, for the sync badge. */
+function useOnline() {
+  const [online, setOnline] = useState(() =>
+    typeof navigator === "undefined" ? true : navigator.onLine,
+  );
+  useEffect(() => {
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", off);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", off);
+    };
+  }, []);
+  return online;
+}
+
+/** The header badge: "Online · synced" or "Offline". */
+export function SyncBadge() {
+  const online = useOnline();
+  return (
+    <StatusBadge tone={online ? "success" : "warning"}>
+      <span className="inline-flex items-center gap-1.5">
+        {online ? (
+          <Wifi className="size-3.5" aria-hidden />
+        ) : (
+          <WifiOff className="size-3.5" aria-hidden />
+        )}
+        {online ? "Online · synced" : "Offline"}
+      </span>
+    </StatusBadge>
   );
 }

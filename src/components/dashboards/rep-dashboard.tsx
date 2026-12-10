@@ -10,13 +10,11 @@ import {
   Plus,
   ShoppingCart,
   Users,
-  Wifi,
-  WifiOff,
 } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
 import { CountUp } from "@/components/count-up";
-import { CornerLink, DashCard } from "@/components/dashboards/dash-card";
+import { CornerLink, DashCard, SyncBadge } from "@/components/dashboards/dash-card";
 import { OperationalSkeleton } from "./operational-dashboard-ui";
 import { OrderStatusBadge } from "@/components/orders/orders-page";
 import { PlaceOrderDialog } from "@/components/orders/place-order-dialog";
@@ -74,24 +72,6 @@ const minutesBetween = (from: string, to: string) =>
   Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 60000));
 const formatMinutes = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`);
 
-/** Online / offline, for the sync badge. */
-function useOnline() {
-  const [online, setOnline] = useState(() =>
-    typeof navigator === "undefined" ? true : navigator.onLine,
-  );
-  useEffect(() => {
-    const on = () => setOnline(true);
-    const off = () => setOnline(false);
-    window.addEventListener("online", on);
-    window.addEventListener("offline", off);
-    return () => {
-      window.removeEventListener("online", on);
-      window.removeEventListener("offline", off);
-    };
-  }, []);
-  return online;
-}
-
 /** Re-render every 30 seconds so the open-visit timer moves. */
 function useNow() {
   const [now, setNow] = useState(() => new Date().toISOString());
@@ -112,7 +92,6 @@ function RepDashboardContent() {
   const month = monthOf(today);
   const visits = useVisitsForDay(today);
   const open = useOpenVisit();
-  const online = useOnline();
   const now = useNow();
 
   const d = useMemo(() => {
@@ -192,16 +171,7 @@ function RepDashboardContent() {
               {myVisits.length === 1 ? "" : "s"} today
             </p>
           </div>
-          <StatusBadge tone={online ? "success" : "warning"}>
-            <span className="inline-flex items-center gap-1.5">
-              {online ? (
-                <Wifi className="size-3.5" aria-hidden />
-              ) : (
-                <WifiOff className="size-3.5" aria-hidden />
-              )}
-              {online ? "Online · synced" : "Offline"}
-            </span>
-          </StatusBadge>
+          <SyncBadge />
         </header>
 
         {/* ---- 2. The main button, or the open visit ---- */}
