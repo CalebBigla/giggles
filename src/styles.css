@@ -54,6 +54,8 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-chart-cash: var(--chart-cash);
+  --color-chart-transfer: var(--chart-transfer);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -177,6 +179,10 @@
   --chart-3: var(--warning);
   --chart-4: var(--muted-foreground);
   --chart-5: var(--success);
+  /* Money in by method (Phase 3b). Validated as a pair with the dataviz palette checks
+     (lightness band, chroma, colour-blind and normal-vision separation) on this surface. */
+  --chart-cash: oklch(0.585 0.102 187.0); /* #008F86 */
+  --chart-transfer: oklch(0.58 0.143 55.6); /* #B85F00 */
   --sidebar: oklch(0.973 0.004 197.1); /* #F3F7F7 */
   --sidebar-foreground: oklch(0.232 0.017 189.6); /* #14201F */
   --sidebar-primary: var(--primary);
@@ -232,6 +238,8 @@
   --chart-3: var(--warning);
   --chart-4: var(--muted-foreground);
   --chart-5: var(--success);
+  --chart-cash: oklch(0.66 0.112 184.9); /* #1AA89B, validated on the dark surface */
+  --chart-transfer: oklch(0.674 0.129 65.1); /* #CC8433 */
   --sidebar: oklch(0.213 0 0); /* #191919, between page and card */
   --sidebar-foreground: oklch(0.96 0.004 106.5); /* #F2F2EF */
   --sidebar-primary: var(--primary);
@@ -361,7 +369,7 @@
   .bar-rise { transform-origin: center bottom; animation: bar-rise 620ms var(--ease-out-soft) both; }
   @keyframes bar-rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
   /* Area and line charts rise from their baseline. */
-  .chart-rise .recharts-area, .chart-rise .recharts-line { transform-box: fill-box; transform-origin: center bottom; animation: chart-rise 800ms var(--ease-out-soft) both; animation-delay: 100ms; }
+  .chart-rise .recharts-area, .chart-rise .recharts-line, .chart-rise .recharts-bar-rectangles { transform-box: fill-box; transform-origin: center bottom; animation: chart-rise 800ms var(--ease-out-soft) both; animation-delay: 100ms; }
   @keyframes chart-rise { from { opacity: 0; transform: scaleY(0); } 30% { opacity: 1; } to { opacity: 1; transform: scaleY(1); } }
 
   /* Tab panels and table pages come in from the side you moved to. */
@@ -383,7 +391,7 @@
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
   @media (prefers-reduced-motion: reduce) {
-    tbody > tr, [role="tabpanel"], .rise-in > *, .fill-slide, .bar-rise, .chart-rise .recharts-area, .chart-rise .recharts-line, .ring-once { animation: none !important; }
+    tbody > tr, [role="tabpanel"], .rise-in > *, .fill-slide, .bar-rise, .chart-rise .recharts-area, .chart-rise .recharts-line, .chart-rise .recharts-bar-rectangles, .ring-once { animation: none !important; }
     .nav-indicator { transition: none !important; }
     .nav-nudge:hover svg { transform: none; }
   }

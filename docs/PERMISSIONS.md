@@ -5,7 +5,7 @@ Who may do what, by role and module. The database decides (RLS policies and the
 role sees a button that would fail. Module switches (`src/lib/features.ts`) hide a
 module for everyone but never grant anything.
 
-Current as of **Phase 3a** (migration `0063_accountant_role_money_chain`). Brief: Part A2
+Current as of **Phase 3b** (migration `0063_accountant_role_money_chain`; 3b added screens only). Brief: Part A2
 of `docs/FINETUNE_BRIEF.md`.
 
 Key: **V** view · **C** create · **E** edit · **X** void / cancel · **A** approve / confirm · **S** submit / hand in · — none.
@@ -25,13 +25,14 @@ Key: **V** view · **C** create · **E** edit · **X** void / cancel · **A** ap
 
 | Module | Owner | Accountant | Manager | Storekeeper | Sales rep |
 |---|---|---|---|---|---|
-| Dashboard | V all (lands on the Manager dashboard while `ownerDashboard` is off) | V Payments (Accountant dashboard in 3b) | V branch | V branch | V own |
+| Dashboard | V all (lands on the Manager dashboard while `ownerDashboard` is off) | V Money desk: queue, debt by age, cash with reps, Excel export | V branch | V branch | V own |
 | Sales | V C E X all | V all | V C branch (walk-ins) | C counter (warehouse) sales, branch | V own; **cannot create, edit or void a sale** |
 | Orders | V all; E prices | V all, with list prices | V branch; E prices | V branch; fulfil | V C own; acknowledge delivery |
 | Customers and ledgers | V all; E credit limit | V all | V branch | V C E branch | V C E own |
 | Visits | V all | — | V branch | — | V C own |
 | Inventory, products, stock movements | V C E all | V all | V branch; A stock requests | V C (requests) branch | V availability only |
-| **Pay-ins (rep → Accountant)** | V all; **A X** | V all; **A X** | V branch (read only) | — | V **S** own |
+| **Customer payments (Payments tab)** | V all; **A X**; export | V all; **A X**; export | V branch; export | — | — |
+| **Pay-ins / hand-ins (rep → Accountant)** | V all; **A X** | V all; **A X** | V branch (read only) | — | V **S** own |
 | **Warehouse payments (storekeeper)** | V all; **A X** | V all; **A X** | V branch (read only) | V **S** branch | — |
 | Customer payments (rep) | V all; X | V all; X | V branch | V branch | V C own |
 | Manager remittances (switched off) | V A (clears any left open) | V (read only) | — while off | — | — |

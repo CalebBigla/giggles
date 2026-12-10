@@ -98,8 +98,8 @@ const mobileTabs: Record<string, { label: string; icon: LucideIcon; to: NavTo }[
     { label: "Customers", icon: Contact, to: "/customers" },
   ],
   accountant: [
-    { label: "Money", icon: LayoutDashboard, to: "/" },
-    { label: "Orders", icon: ClipboardList, to: "/orders" },
+    { label: "Money desk", icon: LayoutDashboard, to: "/" },
+    { label: "Payments", icon: Wallet, to: "/payment" },
     { label: "Customers", icon: Contact, to: "/customers" },
     { label: "Reports", icon: BarChart3, to: "/reports" },
   ],
@@ -201,15 +201,13 @@ const storekeeperSections: NavSection[] = [
   ] },
   { title: "Admin", items: [{ label: "Audit log", icon: ClipboardCheck, to: "/audit-log" }, { label: "Settings", icon: Settings, to: "/settings" }] },
 ];
-/**
- * The Accountant reads the whole business and confirms money. Home is the money desk
- * (Payments until Phase 3b adds the Accountant dashboard).
- */
+/** The Accountant reads the whole business and confirms money; home is the Money desk. */
 const accountantSections: NavSection[] = [
   { title: "Overview", items: [{ label: "Money desk", icon: LayoutDashboard, to: "/" }, { label: "Reports", icon: BarChart3, to: "/reports" }] },
   { title: "Sales", items: [{ label: "Sales", icon: ShoppingCart, to: "/sales" }, { label: "Orders", icon: ClipboardList, to: "/orders" }] },
   { title: "Customers", items: [{ label: "Customers", icon: Contact, to: "/customers" }] },
   { title: "Stock", items: [{ label: "Inventory", icon: Boxes, to: "/inventory" }, { label: "Stock movements", icon: ArrowLeftRight, to: "/stock-movements" }] },
+  { title: "Money", items: [{ label: "Payments", icon: Wallet, to: "/payment" }] },
   { title: "Admin", items: [{ label: "My activity", icon: ClipboardCheck, to: "/audit-log" }, { label: "Settings", icon: Settings, to: "/settings" }] },
 ];
 /** Supervisors work from their Reports page (home) and their own settings. */

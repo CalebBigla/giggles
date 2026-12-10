@@ -1,11 +1,18 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { isEnabled, showBranches } from "@/lib/features";
-import { Link } from "@tanstack/react-router";
-import { Check, Clock, X } from "lucide-react";
+import { Link, useSearch } from "@tanstack/react-router";
+import { Ban, Check, CircleCheck, Clock, Eye, HandCoins, Wallet, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { AppShell } from "@/components/app-shell";
-import { DataGate, EmptyState, FieldError, FilterSelect, Panel, StatTile } from "@/components/shared";
+import { DataGate, FieldError, FilterSelect, MetricCard, UserAvatar } from "@/components/shared";
+import { FilterBar } from "@/components/kit/filter-bar";
+import { Pagination, Table, TableCard, TableEmpty, Td, TdActions, Th, THead, Tr } from "@/components/kit/data-table";
+import { RowActions } from "@/components/kit/row-actions";
+import { CustomerPaymentsPanel } from "@/components/payments/customer-payments-panel";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { usePagination } from "@/hooks/use-pagination";
+import type { PaymentSearch } from "@/lib/payment-search";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -84,18 +91,23 @@ const monthLabel = (period: string) =>
       )
     : period;
 
+/**
+ * Payments (Phase 3b). Two tabs for everyone but reps:
+ *   - Customer payments: what customers paid, cash or transfer, who took it and when.
+ *   - Hand-ins: reps handing collected cash to the Accountant.
+ * Reps see their own hand-ins only. The Accountant and the Owner confirm, decline
+ * or void; managers read.
+ */
 export function PaymentPage() {
   const { db, isLoading, error } = useLiveWorkspace();
   const userId = useCurrentUserId();
   const scope = getAccessScope(db, userId);
   const role = scope.user.role;
-  const today = db.tenant.referenceDate;
-  // Day, week, month (default) or chosen dates.
-  const { state: periodState, setState: setPeriodState, range, label: rangeLabel } = usePeriodFilter(today);
-  const [method, setMethod] = useState("all");
-  const [branchId, setBranchId] = useState("all");
-  const [repId, setRepId] = useState("all");
-  const [status, setStatus] = useState("all");
+  const search = useSearch({ strict: false }) as PaymentSearch;
+  const [tab, setTab] = useState<string>(search.tab ?? "customers");
+  useEffect(() => {
+    if (search.tab) setTab(search.tab);
+  }, [search.tab]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [quickAction, setQuickAction] = useState<QuickAction>(null);
   const quick = (id: string, a: QuickAction) => {
@@ -103,247 +115,84 @@ export function PaymentPage() {
     setQuickAction(a);
   };
   const [submitOpen, setSubmitOpen] = useState(false);
-
-  const filters = {
-    range,
-    ...(branchId !== "all" ? { branchId } : {}),
-    ...(repId !== "all" ? { salesRepId: repId } : {}),
-  };
-  // Pay-ins: a rep handing in customer money. Customer payments belong to each
-  // customer's ledger (Customers); the one exception is for whoever confirms money
-  // (Accountant, Owner): warehouse payments the storekeeper took also wait for them,
-  // so they are listed here too. The tiles count pay-ins only.
-  const periodEntries = useMemo(
-    () => getPaymentEntriesForScope(db, scope, { ...filters, kind: "rep" }),
-    [db, scope, range.from, range.to, branchId, repId], // eslint-disable-line react-hooks/exhaustive-deps
-  );
-  const listed = useMemo(() => {
-    if (!scope.canConfirmPayments) return periodEntries;
-    const warehouse = getPaymentEntriesForScope(db, scope, { ...filters, kind: "customer" }).filter(
-      (e) => db.users.find((u) => u.id === e.repId)?.role === "storekeeper",
-    );
-    return [...periodEntries, ...warehouse].sort((a, b) => (b.trail[0]!.at ?? "").localeCompare(a.trail[0]!.at ?? ""));
-  }, [db, scope, periodEntries]); // eslint-disable-line react-hooks/exhaustive-deps
-  const rows = listed.filter(
-    (e) =>
-      (status === "all" || e.status === status) &&
-      (method === "all" || (method === "cash" ? e.cash > 0 : e.transfer > 0)),
-  );
-  // What the rows shown add up to, split by cash and transfer (declined left out).
-  const counted = rows.filter((e) => e.status !== "declined");
-  const shownTotals = [
-    method !== "transfer" && `Cash ${formatNaira(counted.reduce((sum, e) => sum + e.cash, 0))}`,
-    method !== "cash" && `Transfer ${formatNaira(counted.reduce((sum, e) => sum + e.transfer, 0))}`,
-  ].filter(Boolean).join(" · ");
-  const tableSubtitle = `${rangeLabel} · ${rows.length} payment${rows.length === 1 ? "" : "s"} · ${shownTotals}${
-    counted.length < rows.length ? " (declined not counted)" : ""
-  }`;
-  const summary = getPaymentOverviewSummary(db, scope, periodEntries, range, filters);
   const selected = selectedId
     ? (getPaymentEntriesForScope(db, scope).find((e) => e.id === selectedId) ?? null)
     : null;
+  const waitingHandIns = getPaymentEntriesForScope(db, scope, { kind: "rep" }).filter(
+    (e) => e.status === "submitted" || e.status === "acknowledged",
+  ).length;
+  const waitingPayments = getPaymentEntriesForScope(db, scope, { kind: "customer" }).filter(
+    (e) => e.status === "submitted" || e.status === "acknowledged",
+  ).length;
 
-  const branches = db.branches.filter(
-    (b) =>
-      b.tenantId === scope.user.tenantId &&
-      (scope.branchIds === null || scope.branchIds.includes(b.id)),
-  );
-  const reps = db.users.filter(
-    (u) =>
-      u.tenantId === scope.user.tenantId &&
-      u.role === "sales_rep" &&
-      !!u.branchId &&
-      (scope.branchIds === null || scope.branchIds.includes(u.branchId)) &&
-      (branchId === "all" || u.branchId === branchId),
-  );
-  const title = role === "manager" ? "Team Payments" : "Payments";
+  const title = role === "manager" ? "Team payments" : "Payments";
   const subtitle =
     role === "sales_rep"
       ? "Hand in the customer money you collected. The accountant confirms it."
-      : role === "manager"
-        ? (showBranches() ? "Money your branch's reps hand in. The accountant confirms it; nothing waits on you." : "Money your sales reps hand in. The accountant confirms it; nothing waits on you.")
-        : "Confirm or decline money handed in, cash or transfer. Void a confirmed payment if it was wrong. Only confirmed money counts as received.";
+      : scope.canConfirmPayments
+        ? "Every naira from customers and reps. Confirm or decline what waits; void a confirmed payment if it was wrong."
+        : "What customers paid and what your reps handed in. The accountant confirms it.";
+
+  const handIns = (
+    <HandInsPanel
+      db={db}
+      scope={scope}
+      initialStatus={search.tab === "hand-ins" && search.state === "pending" ? "pending" : "all"}
+      onOpen={setSelectedId}
+      onAction={quick}
+    />
+  );
 
   return (
-    <AppShell title={title} subtitle={subtitle}>
-      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <h1 className="text-xl font-bold">{title}</h1>
-          <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+    <AppShell
+      title={title}
+      subtitle={subtitle}
+      showSubtitle
+      actions={
+        <>
           {/* Manager remittances are switched off; the Owner can still clear any left open. */}
           {role === "owner" &&
             (isEnabled("managerRemittances") || db.remittances.some((r) => r.status === "submitted")) && (
-            <Button asChild variant="secondary" size="sm">
-              <Link to="/manager-remittances">Manager remittances</Link>
-            </Button>
-          )}
+              <Button asChild variant="secondary">
+                <Link to="/manager-remittances">Manager remittances</Link>
+              </Button>
+            )}
           {role === "sales_rep" && (
-            <Button
-              size="sm"
-              onClick={() => setSubmitOpen(true)}
-            >
+            <Button onClick={() => setSubmitOpen(true)}>
+              <HandCoins />
               Hand in money
             </Button>
           )}
-        </div>
-      </div>
-
+        </>
+      }
+    >
       <DataGate isLoading={isLoading} error={error}>
-      {/* Pay-ins only. "Not yet paid in" is the running balance: customer money
-          collected − everything paid in, whatever the dates. */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StatTile
-          tone="success"
-          label="Paid in · confirmed"
-          value={formatNaira(summary.confirmed)}
-          detail={`${summary.confirmedCount} pay-in${summary.confirmedCount === 1 ? "" : "s"} · ${rangeLabel}`}
-        />
-        <StatTile
-          tone="warning"
-          label="Paid in · awaiting"
-          value={formatNaira(summary.awaitingAcknowledgement + summary.awaitingConfirmation)}
-          detail={`${summary.awaitingAcknowledgementCount + summary.awaitingConfirmationCount} with the accountant${summary.declinedCount ? ` · ${summary.declinedCount} declined` : ""}`}
-        />
-        <StatTile
-          tone="violet"
-          label="Not yet paid in"
-          value={formatNaira(summary.outstanding)}
-          detail="Customer money collected − paid in, all dates"
-        />
-      </div>
-
-      <Panel
-        title="Payments"
-        subtitle={tableSubtitle}
-        className="mt-4"
-        action={
-          <div className="flex flex-wrap gap-2">
-            <PeriodFilter today={today} value={periodState} onChange={setPeriodState} />
-            {role !== "sales_rep" && branches.length > 1 && (
-              <FilterSelect
-                label="Branch"
-                value={branchId}
-                onChange={(v) => {
-                  setBranchId(v);
-                  setRepId("all");
-                }}
-                className="w-36"
-                options={[
-                  { value: "all", label: "All branches" },
-                  ...branches.map((b) => ({ value: b.id, label: b.name })),
-                ]}
-              />
-            )}
-            {role !== "sales_rep" && (
-              <FilterSelect
-                label="Sales representative"
-                value={repId}
-                onChange={setRepId}
-                className="w-40"
-                options={[
-                  { value: "all", label: "All reps" },
-                  ...reps.map((r) => ({ value: r.id, label: r.name })),
-                ]}
-              />
-            )}
-            <MethodFilter value={method} onChange={setMethod} />
-            <FilterSelect
-              label="Status"
-              value={status}
-              onChange={setStatus}
-              className="w-44"
-              options={[
-                { value: "all", label: "All statuses" },
-                ...(Object.keys(paymentStatusLabel) as PaymentStatus[]).map((s) => ({
-                  value: s,
-                  label: paymentStatusLabel[s],
-                })),
-              ]}
-            />
-          </div>
-        }
-      >
-        {rows.length ? (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[680px] text-left text-xs">
-              <thead className="border-b border-border bg-muted/40 text-caption uppercase text-muted-foreground">
-                <tr>
-                  {["Date", "Handed in by", "Amount", "Method", "Status", "Handled by", ...(role === "sales_rep" ? [] : ["Action"])].map(
-                    (h) => (
-                      <th key={h} className="px-4 py-3 font-semibold">
-                        {h}
-                      </th>
-                    ),
-                  )}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {rows.map((e) => (
-                  <tr
-                    key={e.id}
-                    className="cursor-pointer hover:bg-muted/40"
-                    onClick={() => setSelectedId(e.id)}
-                    tabIndex={0}
-                    onKeyDown={(k) => k.key === "Enter" && setSelectedId(e.id)}
-                  >
-                    <td className="px-4 py-3 text-muted-foreground">{formatDate(e.date)}</td>
-                    <td className="px-4 py-3">
-                      <p className="font-semibold">{userName(db, e.repId)}</p>
-                      <p className="text-caption text-muted-foreground">
-                        {e.kind === "customer"
-                          ? `Warehouse payment · ${db.customers.find((c) => c.id === e.customerId)?.name ?? "Customer"}`
-                          : `Pay-in · ${e.id}`}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3 font-bold tabular-nums">{formatNaira(e.amount)}</td>
-                    <td className="px-4 py-3">{paymentMethodLabel[e.method]}</td>
-                    <td className="px-4 py-3">
-                      <PaymentStatusBadge status={e.status} voided={e.voided} />
-                      {role === "sales_rep" && <MiniProgress entry={e} />}
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">{userName(db, e.handledBy)}</td>
-                    {role !== "sales_rep" && (
-                      <td className="px-4 py-3" onClick={(ev) => ev.stopPropagation()}>
-                        {(() => {
-                          const can = getPaymentActions(scope, e);
-                          if (!can.acknowledge && !can.confirm && !can.decline && !can.void)
-                            return <span className="text-muted-foreground">—</span>;
-                          return (
-                            <div className="flex gap-1.5">
-                              {(can.acknowledge || can.confirm) && (
-                                <Button size="sm" className="h-7 px-2 text-caption" onClick={() => quick(e.id, can.acknowledge ? "acknowledge" : "confirm")}>
-                                  {can.acknowledge ? "Acknowledge" : "Confirm"}
-                                </Button>
-                              )}
-                              {can.decline && (
-                                <Button size="sm" variant="secondary" className="h-7 px-2 text-caption text-destructive" onClick={() => quick(e.id, "decline")}>
-                                  Decline
-                                </Button>
-                              )}
-                              {can.void && (
-                                <Button size="sm" variant="secondary" className="h-7 px-2 text-caption text-destructive" onClick={() => quick(e.id, "void")}>
-                                  Void
-                                </Button>
-                              )}
-                            </div>
-                          );
-                        })()}
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        {role === "sales_rep" ? (
+          handIns
         ) : (
-          <EmptyState
-            title="No payments for this view."
-            detail="Try another period or clear the filters."
-          />
+          <Tabs value={tab} onValueChange={setTab}>
+            <TabsList className="mb-5">
+              <TabsTrigger value="customers">
+                Customer payments
+                {waitingPayments > 0 && <span className="ml-2 status status-warning tabular-nums">{waitingPayments}</span>}
+              </TabsTrigger>
+              <TabsTrigger value="hand-ins">
+                Hand-ins
+                {waitingHandIns > 0 && <span className="ml-2 status status-warning tabular-nums">{waitingHandIns}</span>}
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="customers">
+              <CustomerPaymentsPanel
+                db={db}
+                scope={scope}
+                initialState={search.tab !== "hand-ins" && search.state ? search.state : "all"}
+                onOpen={setSelectedId}
+                onAction={quick}
+              />
+            </TabsContent>
+            <TabsContent value="hand-ins">{handIns}</TabsContent>
+          </Tabs>
         )}
-      </Panel>
       </DataGate>
 
       <PaymentDrawer
@@ -357,14 +206,237 @@ export function PaymentPage() {
         }}
       />
       {role === "sales_rep" && (
-        <SubmitPaymentDialog
-          db={db}
-          userId={userId}
-          open={submitOpen}
-          onOpenChange={setSubmitOpen}
-        />
+        <SubmitPaymentDialog db={db} userId={userId} open={submitOpen} onOpenChange={setSubmitOpen} />
       )}
     </AppShell>
+  );
+}
+
+const HAND_IN_STATUS = [
+  { value: "pending", label: "Awaiting confirmation" },
+  { value: "confirmed", label: "Confirmed" },
+  { value: "declined", label: "Declined" },
+  { value: "voided", label: "Voided" },
+];
+const handInState = (e: PaymentEntry) =>
+  e.voided ? "voided" : e.status === "submitted" || e.status === "acknowledged" ? "pending" : e.status;
+
+/** Reps handing collected money to the Accountant: cards, filters and the list. */
+function HandInsPanel({
+  db,
+  scope,
+  initialStatus,
+  onOpen,
+  onAction,
+}: {
+  db: Db;
+  scope: AccessScope;
+  initialStatus: string;
+  onOpen: (id: string) => void;
+  onAction: (id: string, action: QuickAction) => void;
+}) {
+  const role = scope.user.role;
+  const today = db.tenant.referenceDate;
+  const { state: periodState, setState: setPeriodState, range, label: rangeLabel } = usePeriodFilter(today);
+  const [method, setMethod] = useState("all");
+  const [branchId, setBranchId] = useState("all");
+  const [repId, setRepId] = useState("all");
+  const [status, setStatus] = useState(initialStatus);
+
+  const filters = {
+    range,
+    ...(branchId !== "all" ? { branchId } : {}),
+    ...(repId !== "all" ? { salesRepId: repId } : {}),
+  };
+  const periodEntries = useMemo(
+    () => getPaymentEntriesForScope(db, scope, { ...filters, kind: "rep" }),
+    [db, scope, range.from, range.to, branchId, repId], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  // The queue is any date: "Awaiting confirmation" looks past the period.
+  const source = useMemo(
+    () =>
+      status === "pending"
+        ? getPaymentEntriesForScope(db, scope, {
+            ...(branchId !== "all" ? { branchId } : {}),
+            ...(repId !== "all" ? { salesRepId: repId } : {}),
+            kind: "rep",
+          })
+        : periodEntries,
+    [db, scope, status, periodEntries, branchId, repId],
+  );
+  const rows = source.filter(
+    (e) =>
+      (status === "all" || handInState(e) === status) &&
+      (method === "all" || (method === "cash" ? e.cash > 0 : e.transfer > 0)),
+  );
+  const paging = usePagination(rows, 25);
+  const summary = getPaymentOverviewSummary(db, scope, periodEntries, range, filters);
+  const awaiting = summary.awaitingAcknowledgement + summary.awaitingConfirmation;
+  const awaitingCount = summary.awaitingAcknowledgementCount + summary.awaitingConfirmationCount;
+
+  const branches = db.branches.filter(
+    (b) => b.tenantId === scope.user.tenantId && (scope.branchIds === null || scope.branchIds.includes(b.id)),
+  );
+  const reps = db.users.filter(
+    (u) =>
+      u.tenantId === scope.user.tenantId &&
+      u.role === "sales_rep" &&
+      !!u.branchId &&
+      (scope.branchIds === null || scope.branchIds.includes(u.branchId)) &&
+      (branchId === "all" || u.branchId === branchId),
+  );
+  const filtering = method !== "all" || branchId !== "all" || repId !== "all" || status !== "all";
+  const clear = () => {
+    setMethod("all");
+    setBranchId("all");
+    setRepId("all");
+    setStatus("all");
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+        <MetricCard
+          icon={CircleCheck}
+          tone="success"
+          label="Handed in · confirmed"
+          value={formatNaira(summary.confirmed)}
+          detail={`${summary.confirmedCount} hand-in${summary.confirmedCount === 1 ? "" : "s"} · ${rangeLabel}`}
+        />
+        <MetricCard
+          icon={Clock}
+          tone="warning"
+          label="Awaiting confirmation"
+          value={formatNaira(awaiting)}
+          detail={`${awaitingCount} with the accountant${summary.declinedCount ? ` · ${summary.declinedCount} declined` : ""}`}
+        />
+        <MetricCard
+          icon={Wallet}
+          tone="violet"
+          label="Not yet handed in"
+          value={formatNaira(summary.outstanding)}
+          detail="Customer money collected − handed in, all dates"
+        />
+      </div>
+
+      <TableCard
+        toolbar={
+          <FilterBar
+            active={filtering}
+            onClear={clear}
+            className="mb-0 w-full"
+            end={
+              <span className="text-caption tabular-nums text-muted-foreground">
+                {rows.length} hand-in{rows.length === 1 ? "" : "s"}
+              </span>
+            }
+          >
+            <PeriodFilter today={today} value={periodState} onChange={setPeriodState} />
+            {role !== "sales_rep" && showBranches() && branches.length > 1 && (
+              <FilterSelect
+                label="Branch"
+                value={branchId}
+                onChange={(v) => {
+                  setBranchId(v);
+                  setRepId("all");
+                }}
+                className="w-full sm:w-36"
+                options={[{ value: "all", label: "All branches" }, ...branches.map((b) => ({ value: b.id, label: b.name }))]}
+              />
+            )}
+            {role !== "sales_rep" && (
+              <FilterSelect
+                label="Sales rep"
+                value={repId}
+                onChange={setRepId}
+                className="w-full sm:w-44"
+                options={[{ value: "all", label: "All sales reps" }, ...reps.map((r) => ({ value: r.id, label: r.name }))]}
+              />
+            )}
+            <MethodFilter value={method} onChange={setMethod} />
+            <FilterSelect
+              label="Status"
+              value={status}
+              onChange={setStatus}
+              className="w-full sm:w-48"
+              options={[{ value: "all", label: "All statuses" }, ...HAND_IN_STATUS]}
+            />
+          </FilterBar>
+        }
+        footer={<Pagination page={paging.page} pageCount={paging.pageCount} pageSize={paging.pageSize} total={paging.total} onPage={paging.setPage} />}
+      >
+        <Table minWidth={760}>
+          <THead>
+            <tr>
+              <Th>Date</Th>
+              <Th>Handed in by</Th>
+              <Th>Method</Th>
+              <Th align="right">Amount</Th>
+              <Th>Status</Th>
+              <Th>Handled by</Th>
+              <Th srOnly>Actions</Th>
+            </tr>
+          </THead>
+          <tbody>
+            {paging.pageItems.map((e) => {
+              const can = getPaymentActions(scope, e);
+              return (
+                <Tr key={e.id} onClick={() => onOpen(e.id)}>
+                  <Td muted>{formatDate(e.date)}</Td>
+                  <Td>
+                    <span className="flex items-center gap-2.5">
+                      <UserAvatar name={userName(db, e.repId)} size="sm" />
+                      <span className="min-w-0">
+                        <span className="block max-w-44 truncate font-medium">{userName(db, e.repId)}</span>
+                        <span className="block text-caption text-muted-foreground">{e.id}</span>
+                      </span>
+                    </span>
+                  </Td>
+                  <Td>{paymentMethodLabel[e.method]}</Td>
+                  <Td numeric className={`font-semibold ${e.status === "declined" ? "text-muted-foreground line-through" : ""}`}>
+                    {formatNaira(e.amount)}
+                  </Td>
+                  <Td>
+                    <PaymentStatusBadge status={e.status} voided={e.voided} />
+                    {role === "sales_rep" && <MiniProgress entry={e} />}
+                  </Td>
+                  <Td muted>{userName(db, e.handledBy)}</Td>
+                  <TdActions>
+                    <div className="flex items-center justify-end gap-1.5">
+                      {can.confirm && (
+                        <Button size="sm" className="h-8" onClick={() => onAction(e.id, "confirm")}>
+                          Confirm
+                        </Button>
+                      )}
+                      {can.decline && (
+                        <Button size="sm" variant="secondary" className="h-8 text-destructive" onClick={() => onAction(e.id, "decline")}>
+                          Decline
+                        </Button>
+                      )}
+                      <RowActions
+                        label={`Actions for ${e.id}`}
+                        actions={[
+                          { label: "View details", icon: Eye, onSelect: () => onOpen(e.id) },
+                          ...(can.void ? [{ label: "Void hand-in", icon: Ban, onSelect: () => onAction(e.id, "void"), danger: true }] : []),
+                        ]}
+                      />
+                    </div>
+                  </TdActions>
+                </Tr>
+              );
+            })}
+            {rows.length === 0 && (
+              <TableEmpty
+                colSpan={7}
+                title={filtering ? "No hand-ins match" : "No hand-ins in this period"}
+                detail={filtering ? "Try other filters." : `${rangeLabel}. Try a longer period.`}
+                action={filtering ? <Button variant="secondary" size="sm" onClick={clear}>Clear filters</Button> : undefined}
+              />
+            )}
+          </tbody>
+        </Table>
+      </TableCard>
+    </div>
   );
 }
 
@@ -375,8 +447,8 @@ const partyName = (db: Db, e: PaymentEntry) =>
     ? (db.customers.find((c) => c.id === e.customerId)?.name ?? "Customer")
     : userName(db, e.repId);
 
-type QuickAction = "acknowledge" | "confirm" | "decline" | "void" | null;
-function PaymentDrawer({
+export type QuickAction = "acknowledge" | "confirm" | "decline" | "void" | null;
+export function PaymentDrawer({
   db,
   scope,
   entry,

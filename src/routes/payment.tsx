@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { RoleGate } from "@/components/app-shell";
 import { PaymentPage } from "@/components/payments/payment-page";
+import { validatePaymentSearch } from "@/lib/payment-search";
 import { BRAND_NAME } from "@/lib/brand";
 
 export const Route = createFileRoute("/payment")({
+  validateSearch: validatePaymentSearch,
   head: () => ({
     meta: [
       { title: `Payment — ${BRAND_NAME}` },

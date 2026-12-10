@@ -24,7 +24,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 const stamp = (iso?: string) => (iso ? `${formatDate(iso.slice(0, 10))} ${iso.slice(11, 16)}` : "—");
 const paymentTone = { paid: "status-success", partly_paid: "status-warning", unpaid: "status-danger" } as const;
-const paymentStatusLabel = { submitted: "Awaiting manager", acknowledged: "Awaiting Owner", confirmed: "Confirmed", declined: "Declined" } as Record<string, string>;
+const paymentStatusLabel = { submitted: "Awaiting confirmation", acknowledged: "Acknowledged by manager", confirmed: "Confirmed", declined: "Declined" } as Record<string, string>;
 
 export function SaleAuditDetails({ db, saleId }: { db: Db; saleId: string }) {
   const sale = db.sales.find((s) => s.id === saleId || s.code === saleId);

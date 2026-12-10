@@ -308,8 +308,8 @@ export type PaymentEntry = {
   trail: PaymentTrailStep[];
 };
 export const paymentStatusLabel: Record<PaymentStatus, string> = {
-  submitted: "Awaiting manager",
-  acknowledged: "Awaiting owner confirmation",
+  submitted: "Awaiting confirmation",
+  acknowledged: "Awaiting confirmation",
   confirmed: "Confirmed",
   declined: "Declined",
 };
