@@ -76,9 +76,9 @@ export type AccessScope = {
   canDeactivateProducts: boolean;
   /** see customer orders: Owner all, manager and storekeeper their branch, rep their own */
   canViewOrders: boolean;
-  /** payment chain step 2: acknowledge rep and customer payments (manager only) */
+  /** retired in Phase 3 (no manager step); always false, kept so old callers compile */
   canAcknowledgePayments: boolean;
-  /** payment chain step 3: confirm or decline acknowledged payments (owner only) */
+  /** confirm, decline or void money: the Accountant or the Owner (migration 0063) */
   canConfirmPayments: boolean;
   /** Customers module (sales rep, storekeeper, owner) */
   canViewCustomers: boolean;
@@ -160,14 +160,14 @@ export function getScopeForUser(user: User | null, userId: string = user?.id ?? 
     ...s,
     canViewAuditLogs: true,
     canManageSettings: r === "owner",
-    canViewOrganizationSettings: r === "owner" || r === "manager",
+    canViewOrganizationSettings: r === "owner" || r === "manager" || r === "accountant",
     canReviewApprovals: r === "owner" || r === "manager",
     canDeactivateProducts: r === "owner" || r === "manager",
     canViewOrders: r !== "supervisor",
-    canAcknowledgePayments: r === "manager",
-    canConfirmPayments: r === "owner",
-    // Managers read their branch's customers (read-only).
-    canViewCustomers: r === "sales_rep" || r === "storekeeper" || r === "owner" || r === "manager",
+    canAcknowledgePayments: false,
+    canConfirmPayments: r === "owner" || r === "accountant",
+    // Managers read their branch's customers, the Accountant the whole business (read-only).
+    canViewCustomers: r === "sales_rep" || r === "storekeeper" || r === "owner" || r === "manager" || r === "accountant",
     canManageCustomers: r === "sales_rep" || r === "storekeeper",
     canSetCreditLimit: r === "owner",
     canSeeCost: r === "owner",
@@ -295,6 +295,18 @@ function baseScope(user: User | null, userId: string): Omit<AccessScope, Extra> 
         canViewSales: false,
         ...none,
         canViewInventoryAdmin: false,
+      };
+    // Reads the whole business; writes only through the money RPCs (confirm, decline, void).
+    case "accountant":
+      return {
+        user,
+        branchIds: null,
+        canManageBranches: false,
+        canRecordSales: false,
+        canViewSales: true,
+        ...none,
+        canViewInventoryAdmin: true,
+        canViewReports: true,
       };
     case "sales_rep":
       return {

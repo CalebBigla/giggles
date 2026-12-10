@@ -353,12 +353,12 @@ function ApproveDialog({ open, onOpenChange, o, scope, onDone }: {
 }) {
   const { data: branches = [] } = useBranches();
   const activeBranches = branches.filter((b: Branch) => b.status === "active");
-  const [role, setRole] = useState<"manager" | "storekeeper" | "sales_rep" | "supervisor">("sales_rep");
+  const [role, setRole] = useState<"manager" | "storekeeper" | "sales_rep" | "supervisor" | "accountant">("sales_rep");
   const [branchId, setBranchId] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   // An invite's form suggests the invited role and branch; the Owner can change them.
-  const suggestedRole = (["manager", "storekeeper", "sales_rep", "supervisor"] as const).find((r) => r === o.assignedRole) ?? "sales_rep";
+  const suggestedRole = (["manager", "storekeeper", "sales_rep", "supervisor", "accountant"] as const).find((r) => r === o.assignedRole) ?? "sales_rep";
   const suggestedBranch = activeBranches.some((b: Branch) => b.id === o.assignedBranchId) ? o.assignedBranchId ?? ""
     : activeBranches.length === 1 ? activeBranches[0]!.id : "";
   useEffect(() => { if (open) { setRole(suggestedRole); setBranchId(suggestedBranch); setErr(""); } }, [open, activeBranches.length]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -375,12 +375,14 @@ function ApproveDialog({ open, onOpenChange, o, scope, onDone }: {
             <Label className="text-xs">Role *</Label>
             <div className="mt-1.5">
               <FilterSelect label="Role" className="w-full" value={role}
-                onChange={(v) => setRole(v as "manager" | "storekeeper" | "sales_rep" | "supervisor")}
+                onChange={(v) => setRole(v as "manager" | "storekeeper" | "sales_rep" | "supervisor" | "accountant")}
                 options={[
                   { value: "manager", label: roleLabel.manager },
                   { value: "storekeeper", label: roleLabel.storekeeper },
                   { value: "sales_rep", label: roleLabel.sales_rep },
                   ...(isEnabled("supervisor") ? [{ value: "supervisor", label: roleLabel.supervisor }] : []),
+                  // Only the Owner approves staff, and only the Owner may make an Accountant.
+                  ...(scope.user.role === "owner" ? [{ value: "accountant", label: roleLabel.accountant }] : []),
                 ]} />
             </div>
           </div>

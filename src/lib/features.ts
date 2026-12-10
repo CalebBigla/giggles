@@ -17,6 +17,13 @@ export const FEATURES = {
    * Manager dashboard with every owner permission, page and approval unchanged.
    */
   ownerDashboard: false,
+  /**
+   * Managers remitting to the Owner (Phase 3: switched off). Money now goes straight
+   * from reps and storekeepers to the Accountant. Off: managers no longer see
+   * Remittance; the Owner still sees Manager remittances while any are open, to
+   * clear them.
+   */
+  managerRemittances: false,
   /** TEST PHASE ONLY: MUST be false before go-live. Also gates all switch server functions. */
   demoRoleSwitcher: true,
 } as const;

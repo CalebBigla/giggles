@@ -6,7 +6,7 @@
  * person, so all rules (stock, approvals, ledger) apply exactly as in real use:
  *   - reps visit customers, take orders and record customer payments;
  *   - the storekeeper fulfils most orders (some stay waiting) and makes a counter sale;
- *   - one rep hands in cash to the manager (left for the manager to confirm);
+ *   - one rep hands in cash (left for the Accountant to confirm);
  *   - the Owner tops up products that are running low and sets this month's
  *     targets if they are missing (copied from last month).
  *
@@ -376,7 +376,7 @@ for (const rep of reps) {
   }
 }
 
-// ---- 6. One rep hands today's cash to the manager (waits for the manager to confirm) ----
+// ---- 6. One rep hands in today's cash (waits for the Accountant to confirm) ----
 const payer = reps.find((r) => (cashToday[r.id] ?? 0) > 0);
 if (payer) {
   const r = await call(S[payer.id]!, "submit_payment", {
@@ -387,7 +387,7 @@ if (payer) {
     p_note: null,
     p_idempotency_key: uuid(),
   });
-  if (r) tally("pay-ins to the manager");
+  if (r) tally("pay-ins waiting for the accountant");
 }
 
 // ---- 7. Storekeeper: a counter sale to a big-store customer with no rep ----

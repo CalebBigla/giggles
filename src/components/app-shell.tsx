@@ -97,6 +97,12 @@ const mobileTabs: Record<string, { label: string; icon: LucideIcon; to: NavTo }[
     { label: "Stock", icon: Boxes, to: "/inventory" },
     { label: "Customers", icon: Contact, to: "/customers" },
   ],
+  accountant: [
+    { label: "Money", icon: LayoutDashboard, to: "/" },
+    { label: "Orders", icon: ClipboardList, to: "/orders" },
+    { label: "Customers", icon: Contact, to: "/customers" },
+    { label: "Reports", icon: BarChart3, to: "/reports" },
+  ],
   supervisor: [
     { label: "Reports", icon: BarChart3, to: "/" },
     { label: "Settings", icon: Settings, to: "/settings" },
@@ -135,7 +141,7 @@ const ownerSections: NavSection[] = [
   ] },
   { title: "Money", items: [
     { label: "Payments", icon: Wallet, to: "/payment" },
-    { label: "Manager remittances", icon: Landmark, to: "/manager-remittances" },
+    { label: "Manager remittances", icon: Landmark, to: "/manager-remittances", feature: "managerRemittances" },
     { label: "Payouts", icon: Landmark, to: "/owner/remittance" },
     { label: "Expenses", icon: Receipt, to: "/expenses" },
   ] },
@@ -160,7 +166,7 @@ const managerSections: NavSection[] = [
   { title: "Money", items: [
     { label: "Payments", icon: Wallet, to: "/payment" },
     { label: "Expenses", icon: Receipt, to: "/expenses" },
-    { label: "Remittance", icon: Landmark, to: "/remittance" },
+    { label: "Remittance", icon: Landmark, to: "/remittance", feature: "managerRemittances" },
   ] },
   { title: "Admin", items: [
     { label: "Team", icon: Users, to: "/team" },
@@ -195,6 +201,17 @@ const storekeeperSections: NavSection[] = [
   ] },
   { title: "Admin", items: [{ label: "Audit log", icon: ClipboardCheck, to: "/audit-log" }, { label: "Settings", icon: Settings, to: "/settings" }] },
 ];
+/**
+ * The Accountant reads the whole business and confirms money. Home is the money desk
+ * (Payments until Phase 3b adds the Accountant dashboard).
+ */
+const accountantSections: NavSection[] = [
+  { title: "Overview", items: [{ label: "Money desk", icon: LayoutDashboard, to: "/" }, { label: "Reports", icon: BarChart3, to: "/reports" }] },
+  { title: "Sales", items: [{ label: "Sales", icon: ShoppingCart, to: "/sales" }, { label: "Orders", icon: ClipboardList, to: "/orders" }] },
+  { title: "Customers", items: [{ label: "Customers", icon: Contact, to: "/customers" }] },
+  { title: "Stock", items: [{ label: "Inventory", icon: Boxes, to: "/inventory" }, { label: "Stock movements", icon: ArrowLeftRight, to: "/stock-movements" }] },
+  { title: "Admin", items: [{ label: "My activity", icon: ClipboardCheck, to: "/audit-log" }, { label: "Settings", icon: Settings, to: "/settings" }] },
+];
 /** Supervisors work from their Reports page (home) and their own settings. */
 const supervisorSections: NavSection[] = [
   { title: "Overview", items: [{ label: "Reports", icon: BarChart3, to: "/" }] },
@@ -219,7 +236,9 @@ function visibleSections(scope: AccessScope): NavSection[] {
 }
 
 const sectionsFor = (role: string) =>
-  role === "supervisor"
+  role === "accountant"
+    ? accountantSections
+    : role === "supervisor"
     ? supervisorSections
     : role === "sales_rep"
     ? repSections

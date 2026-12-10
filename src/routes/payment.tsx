@@ -19,7 +19,8 @@ export const Route = createFileRoute("/payment")({
       allow={(scope) =>
         scope.user.role === "sales_rep" ||
         scope.user.role === "manager" ||
-        scope.user.role === "owner"
+        scope.user.role === "owner" ||
+        scope.user.role === "accountant"
       }
       title="Payment"
       message="Payment reconciliation is not part of your role."

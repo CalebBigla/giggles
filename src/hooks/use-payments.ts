@@ -125,11 +125,11 @@ function usePaymentMutation<N extends "submit_payment" | "acknowledge_payment" |
 
 /** Step 1: sales rep submits a collection (RPC submit_payment). */
 export const useSubmitPayment = () => usePaymentMutation("submit_payment");
-/** Step 2 (transfers): branch manager acknowledges (RPC acknowledge_payment). */
+/** Retired in Phase 3: the RPC now refuses (no manager step). Kept for old callers. */
 export const useAcknowledgePayment = () => usePaymentMutation("acknowledge_payment");
-/** Final step: manager confirms cash, owner confirms transfers (RPC confirm_payment). */
+/** The Accountant or Owner confirms a pending pay-in (RPC confirm_payment). */
 export const useConfirmPayment = () => usePaymentMutation("confirm_payment");
-/** Manager or owner declines (RPC decline_payment). */
+/** The Accountant or Owner declines a pending pay-in (RPC decline_payment). */
 export const useDeclinePayment = () => usePaymentMutation("decline_payment");
-/** Owner voids a confirmed payment (RPC void_payment). */
+/** The Accountant or Owner voids a confirmed pay-in (RPC void_payment). */
 export const useVoidPayment = () => usePaymentMutation("void_payment");

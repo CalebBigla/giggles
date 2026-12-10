@@ -7,7 +7,7 @@ import type { OwnerRemittance } from "./remittances";
  * they are computed in src/lib/calculations.ts.
  */
 
-export type Role = "owner" | "manager" | "storekeeper" | "sales_rep" | "supervisor";
+export type Role = "owner" | "manager" | "storekeeper" | "sales_rep" | "supervisor" | "accountant";
 export type BranchStatus = "active" | "inactive";
 export type SaleStatus = "completed" | "pending" | "voided";
 

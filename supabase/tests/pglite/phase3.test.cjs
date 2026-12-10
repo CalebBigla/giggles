@@ -218,6 +218,23 @@ module.exports = async function phase3(db, { ID }) {
   const repEdit = await as(ID.repA1, `UPDATE public.sales SET unit_price = 1 WHERE sales_rep_id = $1 RETURNING id`, [ID.repA1]);
   check("a rep cannot edit a sale directly", !!repEdit.error || repEdit.rows.length === 0);
 
+  // ---- 8b. Work chain: a storekeeper's stock request goes to the manager, not the Accountant ----
+  const stockReq = await as(
+    ID.skA1,
+    `SELECT * FROM public.add_stock($1,$2,5,'Phase 3 delivery',null,'2028-01-01',false,null,null)`,
+    [ID.brA1, prod.id],
+  );
+  check("storekeeper's stock addition waits for approval", !stockReq.error && stockReq.rows[0]?.status === "pending", stockReq.error?.message ?? JSON.stringify(stockReq.rows?.[0]));
+  if (!stockReq.error) {
+    const reqId = stockReq.rows[0].id;
+    const told = Number((await one(`SELECT count(*) n FROM public.notifications WHERE recipient_id = $1 AND entity_id = $2`, [ID.mgrA1, String(reqId)])).n);
+    check("the branch manager is told about the stock request", told >= 1, `got ${told}`);
+    const accTold = Number((await one(`SELECT count(*) n FROM public.notifications WHERE recipient_id = $1 AND entity_id = $2`, [ACC, String(reqId)])).n);
+    check("the Accountant is not asked about stock", accTold === 0);
+    check("the Accountant cannot approve stock", !!(await as(ACC, `SELECT * FROM public.approve_requests(ARRAY[$1]::uuid[])`, [reqId])).error);
+    check("the manager approves the stock request", !(await as(ID.mgrA1, `SELECT * FROM public.approve_requests(ARRAY[$1]::uuid[])`, [reqId])).error);
+  }
+
   // ---- 9. Reports: the Accountant sees the whole business, the rep does not ----
   check(
     "accountant report scope is the whole business",

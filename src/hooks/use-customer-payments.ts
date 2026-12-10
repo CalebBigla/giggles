@@ -80,13 +80,13 @@ function useCustomerPaymentMutation<N extends "record_customer_payment" | "recor
 
 /** Step 1: sales rep records a payment (RPC record_customer_payment). */
 export const useRecordCustomerPayment = () => useCustomerPaymentMutation("record_customer_payment");
-/** Storekeeper takes a customer payment; the manager or Owner confirms it (RPC record_warehouse_payment). */
+/** Storekeeper takes a customer payment; the Accountant (or Owner) confirms it (RPC record_warehouse_payment). */
 export const useRecordWarehousePayment = () => useCustomerPaymentMutation("record_warehouse_payment");
-/** Step 2 (transfers): manager acknowledges (RPC acknowledge_customer_payment). */
+/** Retired in Phase 3: the RPC now refuses (no manager step). Kept for old callers. */
 export const useAcknowledgeCustomerPayment = () => useCustomerPaymentMutation("acknowledge_customer_payment");
-/** Final step: manager confirms cash, owner confirms transfers (RPC confirm_customer_payment). */
+/** The Accountant or Owner confirms a pending payment (RPC confirm_customer_payment). */
 export const useConfirmCustomerPayment = () => useCustomerPaymentMutation("confirm_customer_payment");
-/** Manager (while submitted) or owner declines (RPC decline_customer_payment). */
+/** The Accountant or Owner declines a pending payment (RPC decline_customer_payment). */
 export const useDeclineCustomerPayment = () => useCustomerPaymentMutation("decline_customer_payment");
-/** Owner voids a confirmed payment (RPC void_customer_payment). */
+/** The Accountant or Owner voids a confirmed payment (RPC void_customer_payment). */
 export const useVoidCustomerPayment = () => useCustomerPaymentMutation("void_customer_payment");

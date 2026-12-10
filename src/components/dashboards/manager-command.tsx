@@ -205,9 +205,9 @@ export function ManagerCommand() {
     })
     .sort((a, b) => b.value - a.value);
 
-  // Confirming money is the Owner's (and, from Phase 3, the Accountant's) job; the
-  // manager sees the same figures without the button.
-  const canConfirmMoney = user?.role === "owner";
+  // Confirming money is the Accountant's (or the Owner's) job; the manager sees
+  // the same figures without the button.
+  const canConfirmMoney = user?.role === "owner" || user?.role === "accountant";
   const reached = pct(total, branchTarget);
   const moneyLoading =
     payments.isLoading || payIns.isLoading || allSales.isLoading || customers.isLoading;
@@ -314,7 +314,7 @@ export function ManagerCommand() {
                   <Link to="/payment">Review pay-ins</Link>
                 </Button>
               ) : (
-                <p className="text-caption text-muted-foreground">The Owner confirms pay-ins.</p>
+                <p className="text-caption text-muted-foreground">The accountant confirms pay-ins.</p>
               )}
             </div>
           </section>
@@ -366,7 +366,11 @@ export function ManagerCommand() {
               bodyClassName="px-3 pb-3 sm:px-4"
             >
               <ul className="divide-y divide-border">
-                <WaitingRow to="/payment" label="Pay-ins to confirm" count={toConfirm.length} />
+                <WaitingRow
+                  to="/payment"
+                  label={canConfirmMoney ? "Pay-ins to confirm" : "Pay-ins with the accountant"}
+                  count={toConfirm.length}
+                />
                 <WaitingRow to="/approvals" label="Approvals" count={approvals.data?.length ?? 0} />
                 <WaitingRow
                   to="/orders"

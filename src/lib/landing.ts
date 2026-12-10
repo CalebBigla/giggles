@@ -6,7 +6,8 @@ export type LandingDashboard =
   | "ManagerDashboard"
   | "StorekeeperDashboard"
   | "RepDashboard"
-  | "SupervisorReports";
+  | "SupervisorReports"
+  | "AccountantDashboard";
 
 /**
  * Which dashboard a role lands on. While `ownerDashboard` is off the Owner lands on the
@@ -27,6 +28,8 @@ export function landingFor(
       return "RepDashboard";
     case "supervisor":
       return "SupervisorReports";
+    case "accountant":
+      return "AccountantDashboard";
     default:
       return null;
   }

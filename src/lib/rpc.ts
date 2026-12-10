@@ -481,7 +481,7 @@ export type PlannedRpcs = {
   request_team_member: {
     p_name: string;
     p_email: string;
-    p_role: "owner" | "manager" | "storekeeper" | "sales_rep" | "supervisor";
+    p_role: "owner" | "manager" | "storekeeper" | "sales_rep" | "supervisor" | "accountant";
     p_branch_id: string | null;
   };
   /**
@@ -495,7 +495,7 @@ export type PlannedRpcs = {
     p_user_id: string;
     p_first_name: string;
     p_last_name: string;
-    p_role: "owner" | "manager" | "storekeeper" | "sales_rep" | "supervisor";
+    p_role: "owner" | "manager" | "storekeeper" | "sales_rep" | "supervisor" | "accountant";
     p_branch_id: string | null;
     p_status: "active" | "inactive" | "pending";
   };

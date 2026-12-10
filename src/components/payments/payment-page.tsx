@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { showBranches } from "@/lib/features";
+import { isEnabled, showBranches } from "@/lib/features";
 import { Link } from "@tanstack/react-router";
 import { Check, Clock, X } from "lucide-react";
 import { toast } from "sonner";
@@ -109,13 +109,22 @@ export function PaymentPage() {
     ...(branchId !== "all" ? { branchId } : {}),
     ...(repId !== "all" ? { salesRepId: repId } : {}),
   };
-  // Payments are pay-ins only: a rep handing money to their manager. Customer
-  // payments belong to each customer's ledger (Customers).
+  // Pay-ins: a rep handing in customer money. Customer payments belong to each
+  // customer's ledger (Customers); the one exception is for whoever confirms money
+  // (Accountant, Owner): warehouse payments the storekeeper took also wait for them,
+  // so they are listed here too. The tiles count pay-ins only.
   const periodEntries = useMemo(
     () => getPaymentEntriesForScope(db, scope, { ...filters, kind: "rep" }),
     [db, scope, range.from, range.to, branchId, repId], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const rows = periodEntries.filter(
+  const listed = useMemo(() => {
+    if (!scope.canConfirmPayments) return periodEntries;
+    const warehouse = getPaymentEntriesForScope(db, scope, { ...filters, kind: "customer" }).filter(
+      (e) => db.users.find((u) => u.id === e.repId)?.role === "storekeeper",
+    );
+    return [...periodEntries, ...warehouse].sort((a, b) => (b.trail[0]!.at ?? "").localeCompare(a.trail[0]!.at ?? ""));
+  }, [db, scope, periodEntries]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rows = listed.filter(
     (e) =>
       (status === "all" || e.status === status) &&
       (method === "all" || (method === "cash" ? e.cash > 0 : e.transfer > 0)),
@@ -150,10 +159,10 @@ export function PaymentPage() {
   const title = role === "manager" ? "Team Payments" : "Payments";
   const subtitle =
     role === "sales_rep"
-      ? "Pay in the customer money you collected to your manager."
+      ? "Hand in the customer money you collected. The accountant confirms it."
       : role === "manager"
-        ? (showBranches() ? "Confirm cash payments from your branch. Acknowledge transfers; the owner confirms them." : "Confirm cash payments from your sales reps. Acknowledge transfers; the owner confirms them.")
-        : (showBranches() ? "Confirm transfers (cash is confirmed by branch managers)." : "Confirm transfers (cash is confirmed by the manager).") + " Void a confirmed payment if it was wrong. Only confirmed money counts as received.";
+        ? (showBranches() ? "Money your branch's reps hand in. The accountant confirms it; nothing waits on you." : "Money your sales reps hand in. The accountant confirms it; nothing waits on you.")
+        : "Confirm or decline money handed in, cash or transfer. Void a confirmed payment if it was wrong. Only confirmed money counts as received.";
 
   return (
     <AppShell title={title} subtitle={subtitle}>
@@ -163,7 +172,9 @@ export function PaymentPage() {
           <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {scope.canConfirmPayments && (
+          {/* Manager remittances are switched off; the Owner can still clear any left open. */}
+          {role === "owner" &&
+            (isEnabled("managerRemittances") || db.remittances.some((r) => r.status === "submitted")) && (
             <Button asChild variant="secondary" size="sm">
               <Link to="/manager-remittances">Manager remittances</Link>
             </Button>
@@ -173,7 +184,7 @@ export function PaymentPage() {
               size="sm"
               onClick={() => setSubmitOpen(true)}
             >
-              Submit payment
+              Hand in money
             </Button>
           )}
         </div>
@@ -193,7 +204,7 @@ export function PaymentPage() {
           tone="warning"
           label="Paid in · awaiting"
           value={formatNaira(summary.awaitingAcknowledgement + summary.awaitingConfirmation)}
-          detail={`${summary.awaitingAcknowledgementCount} with manager · ${summary.awaitingConfirmationCount} with Owner${summary.declinedCount ? ` · ${summary.declinedCount} declined` : ""}`}
+          detail={`${summary.awaitingAcknowledgementCount + summary.awaitingConfirmationCount} with the accountant${summary.declinedCount ? ` · ${summary.declinedCount} declined` : ""}`}
         />
         <StatTile
           tone="violet"
@@ -259,7 +270,7 @@ export function PaymentPage() {
             <table className="w-full min-w-[680px] text-left text-xs">
               <thead className="border-b border-border bg-muted/40 text-caption uppercase text-muted-foreground">
                 <tr>
-                  {["Date", "Sales rep", "Amount", "Method", "Status", "Handled by", ...(role === "sales_rep" ? [] : ["Action"])].map(
+                  {["Date", "Handed in by", "Amount", "Method", "Status", "Handled by", ...(role === "sales_rep" ? [] : ["Action"])].map(
                     (h) => (
                       <th key={h} className="px-4 py-3 font-semibold">
                         {h}
@@ -280,7 +291,11 @@ export function PaymentPage() {
                     <td className="px-4 py-3 text-muted-foreground">{formatDate(e.date)}</td>
                     <td className="px-4 py-3">
                       <p className="font-semibold">{userName(db, e.repId)}</p>
-                      <p className="text-caption text-muted-foreground">Pay-in · {e.id}</p>
+                      <p className="text-caption text-muted-foreground">
+                        {e.kind === "customer"
+                          ? `Warehouse payment · ${db.customers.find((c) => c.id === e.customerId)?.name ?? "Customer"}`
+                          : `Pay-in · ${e.id}`}
+                      </p>
                     </td>
                     <td className="px-4 py-3 font-bold tabular-nums">{formatNaira(e.amount)}</td>
                     <td className="px-4 py-3">{paymentMethodLabel[e.method]}</td>
@@ -600,7 +615,7 @@ function PaymentDrawer({
               {!canAck && !canConfirm && entry.status === "acknowledged" && (
                 <p className="flex items-center gap-1.5 rounded-md bg-muted p-3 text-muted-foreground">
                   <Clock className="size-3.5" />
-                  Awaiting owner confirmation. Not yet counted as received.
+                  Awaiting the accountant's confirmation. Not yet counted as received.
                 </p>
               )}
             </div>
@@ -719,20 +734,18 @@ const stepLabel = {
   confirmed: "Confirmed",
   declined: "Declined",
 };
+/**
+ * Handed in → confirmed by the accountant. Older payments a manager acknowledged
+ * (before Phase 3) keep their manager step.
+ */
 function MiniProgress({ entry }: { entry: PaymentEntry }) {
   const done = (step: PaymentTrailStepName) => entry.trail.some((s) => s.step === step);
   const declined = entry.status === "declined";
-  const ownerDirect = !done("acknowledged") && (done("confirmed") || (declined && entry.trail.some((s) => s.step === "declined" && s.by !== entry.managerId)));
-  const steps: { key: PaymentTrailStepName; label: string }[] = entry.cashOnly && !done("acknowledged")
-    ? [
-        { key: "submitted", label: "Submitted" },
-        { key: "confirmed", label: "Manager" },
-      ]
-    : [
-        { key: "submitted", label: "Submitted" },
-        ...(ownerDirect ? [] : [{ key: "acknowledged" as const, label: "Manager" }]),
-        { key: "confirmed", label: "Owner" },
-      ];
+  const steps: { key: PaymentTrailStepName; label: string }[] = [
+    { key: "submitted", label: "Handed in" },
+    ...(done("acknowledged") ? [{ key: "acknowledged" as const, label: "Manager" }] : []),
+    { key: "confirmed", label: done("confirmed") ? "Confirmed" : "Accountant" },
+  ];
   return (
     <div className="mt-1.5 flex items-center gap-1" aria-label="Payment progress">
       {steps.map((s, i) => {
@@ -755,8 +768,7 @@ function MiniProgress({ entry }: { entry: PaymentEntry }) {
 type PaymentTrailStepName = PaymentEntry["trail"][number]["step"];
 function Trail({ db, entry }: { db: Db; entry: PaymentEntry }) {
   const steps = [...entry.trail];
-  // Still to come: cash goes straight to the manager's confirmation; a transfer is acknowledged first.
-  if (entry.status === "submitted" && !entry.cashOnly) steps.push({ step: "acknowledged" });
+  // Still to come: the accountant's confirmation (no manager step since Phase 3).
   if (entry.status === "submitted" || entry.status === "acknowledged")
     steps.push({ step: "confirmed" });
   return (
@@ -779,7 +791,7 @@ function Trail({ db, entry }: { db: Db; entry: PaymentEntry }) {
               {s.step === "declined" && entry.voided
                 ? "Voided"
                 : s.step === "confirmed" && !s.at
-                  ? entry.cashOnly ? "Confirmed by manager" : "Confirmed by owner"
+                  ? "Confirmed by the accountant"
                   : stepLabel[s.step]}
             </p>
             <p className="text-caption text-muted-foreground">
@@ -841,7 +853,7 @@ function SubmitPaymentDialog({
       setErrors(result.errors);
       return;
     }
-    toast.success("Payment submitted to your manager");
+    toast.success("Money handed in", { description: "The accountant confirms it; then it counts as received." });
     setPaymentDate(db.tenant.referenceDate);
     setCash("");
     setTransfer("");
@@ -854,9 +866,9 @@ function SubmitPaymentDialog({
     <Dialog open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Submit payment</DialogTitle>
+          <DialogTitle>Hand in money</DialogTitle>
           <DialogDescription>
-            Pay in customer money you collected. Your manager confirms cash; a transfer is acknowledged by your manager and confirmed by the Owner.
+            Hand in customer money you collected, cash or transfer. The accountant confirms it; only confirmed money counts as received.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -933,7 +945,7 @@ function SubmitPaymentDialog({
             Cancel
           </Button>
           <Button disabled={busy || !check.balanced || cashN + transferN <= 0} onClick={submit}>
-            {busy ? "Submitting…" : "Submit payment"}
+            {busy ? "Handing in…" : "Hand in money"}
           </Button>
         </DialogFooter>
       </DialogContent>

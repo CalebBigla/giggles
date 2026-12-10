@@ -22,7 +22,7 @@ export const Route = createFileRoute("/manager-remittances")({
   }),
   component: () => (
     <RoleGate
-      allow={(scope) => scope.canConfirmPayments}
+      allow={(scope) => scope.user.role === "owner"}
       title="Manager Remittances"
       message="Only the owner reviews manager remittances."
     >
