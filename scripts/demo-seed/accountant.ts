@@ -1,13 +1,14 @@
 /**
- * One-off: add Emma, the demo Accountant, to the demo business (Phase 3).
- * Run once after migration 0063 is applied: `npm run demo:accountant`.
+ * One-off: add Nnaemaka, the demo Accountant, to the demo business (Phase 3).
+ * Run once after migrations 0063 and 0064 are applied: `npm run demo:accountant`.
  *
- * Goes through the app's own path: the Owner invites her as Accountant (only the
- * Owner may), then her account is created carrying the invite, so the database
- * gives her the role. Safe to run twice: it stops if she already exists.
+ * Goes through the app's own path: the Owner invites them as Accountant (only the
+ * Owner may), then the account is created carrying the invite, so the database
+ * gives it the role. If the earlier demo Accountant (Emma, emma.accounts@giggles.demo)
+ * exists, that account is renamed in place instead, so its history stays. Safe to run twice.
  *
  * Needs, in .env.local: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY,
- * SUPABASE_SERVICE_ROLE_KEY and DEMO_PASSWORD (her password, as for the other
+ * SUPABASE_SERVICE_ROLE_KEY and DEMO_PASSWORD (the password, as for the other
  * demo staff).
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -22,7 +23,8 @@ const ANON = need("SUPABASE_PUBLISHABLE_KEY");
 const PASSWORD = need("DEMO_PASSWORD");
 const admin = createClient(URL, need("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
 
-const EMMA = { first: "Emma", last: "Nwosu", email: "emma.accounts@giggles.demo", phone: "08031234506" };
+const ACCOUNTANT = { first: "Nnaemaka", last: "Nwosu", email: "nnaemaka.accounts@giggles.demo", phone: "08031234506" };
+const OLD_EMAIL = "emma.accounts@giggles.demo";
 
 /** The Owner has no demo password: mint a one-off sign-in link and use it straight away (no email is sent). */
 async function signInOwner(email: string): Promise<SupabaseClient> {
@@ -34,9 +36,27 @@ async function signInOwner(email: string): Promise<SupabaseClient> {
   return c;
 }
 
-const { data: existing } = await admin.from("users").select("id, role, status").eq("email", EMMA.email).maybeSingle();
+const { data: existing } = await admin.from("users").select("id, role, status").eq("email", ACCOUNTANT.email).maybeSingle();
 if (existing) {
-  console.log(`Emma already exists (${existing.role}, ${existing.status}). Nothing to do.`);
+  console.log(`Nnaemaka already exists (${existing.role}, ${existing.status}). Nothing to do.`);
+  process.exit(0);
+}
+
+// The earlier demo Accountant: rename the same account (sign-in email and profile).
+const { data: old } = await admin.from("users").select("id").eq("email", OLD_EMAIL).maybeSingle();
+if (old) {
+  const a = await admin.auth.admin.updateUserById(old.id as string, {
+    email: ACCOUNTANT.email,
+    email_confirm: true,
+    user_metadata: { first_name: ACCOUNTANT.first, last_name: ACCOUNTANT.last },
+  });
+  if (a.error) throw new Error(`Rename sign-in: ${a.error.message}`);
+  const p = await admin
+    .from("users")
+    .update({ email: ACCOUNTANT.email, first_name: ACCOUNTANT.first, last_name: ACCOUNTANT.last })
+    .eq("id", old.id as string);
+  if (p.error) throw new Error(`Rename profile: ${p.error.message}`);
+  console.log(`Renamed the demo Accountant to Nnaemaka (${ACCOUNTANT.email}). Same account, same history.`);
   process.exit(0);
 }
 
@@ -58,22 +78,22 @@ if (!ownerRow) throw new Error("The demo business has no active Owner.");
 
 const owner = await signInOwner(ownerRow.email as string);
 const { data: inv, error: invErr } = await owner.rpc("create_team_invite", {
-  p_first_name: EMMA.first,
-  p_last_name: EMMA.last,
-  p_email: EMMA.email,
-  p_phone: EMMA.phone,
+  p_first_name: ACCOUNTANT.first,
+  p_last_name: ACCOUNTANT.last,
+  p_email: ACCOUNTANT.email,
+  p_phone: ACCOUNTANT.phone,
   p_role: "accountant",
   p_idempotency_key: crypto.randomUUID(),
 });
-if (invErr) throw new Error(`Invite: ${invErr.message} (is migration 0063 applied?)`);
+if (invErr) throw new Error(`Invite: ${invErr.message} (are migrations 0063 and 0064 applied?)`);
 
 const u = await admin.auth.admin.createUser({
-  email: EMMA.email,
+  email: ACCOUNTANT.email,
   password: PASSWORD,
   email_confirm: true,
-  user_metadata: { team_invite_id: inv.id, team_invite_token_hash: inv.tokenHash, first_name: EMMA.first, last_name: EMMA.last },
+  user_metadata: { team_invite_id: inv.id, team_invite_token_hash: inv.tokenHash, first_name: ACCOUNTANT.first, last_name: ACCOUNTANT.last },
 });
-if (u.error) throw new Error(`${EMMA.email}: ${u.error.message}`);
+if (u.error) throw new Error(`${ACCOUNTANT.email}: ${u.error.message}`);
 
 const { data: row } = await admin.from("users").select("role, status").eq("id", u.data.user!.id).single();
-console.log(`Emma added: ${row?.role}, ${row?.status}. Sign in as ${EMMA.email} with the demo password, or switch to her from the Owner's account menu.`);
+console.log(`Nnaemaka added: ${row?.role}, ${row?.status}. Sign in as ${ACCOUNTANT.email} with the demo password, or switch from the Owner's account menu.`);

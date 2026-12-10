@@ -4,7 +4,7 @@ export const DEMO_ACCOUNTS = [
   { email: "tunde.rep@giggles.demo", label: "Rep · Tunde", role: "sales_rep" },
   { email: "ngozi.rep@giggles.demo", label: "Rep · Ngozi", role: "sales_rep" },
   { email: "ibrahim.rep@giggles.demo", label: "Rep · Ibrahim", role: "sales_rep" },
-  { email: "emma.accounts@giggles.demo", label: "Accountant · Emma", role: "accountant" },
+  { email: "nnaemaka.accounts@giggles.demo", label: "Accountant · Nnaemaka", role: "accountant" },
 ] as const;
 
 export const DEMO_MARKER_LIFETIME_SECONDS = 4 * 60 * 60;

@@ -163,6 +163,6 @@ describe("who may make an Accountant", () => {
     expect(assignableRoles(scope(ACC))).toEqual([]);
   });
   test("switched-off Supervisor is not offered", () => expect(assignableRoles(scope(OWNER))).not.toContain("supervisor"));
-  test("the demo switcher includes Emma, the Accountant", () =>
-    expect(DEMO_ACCOUNTS.some((a) => a.role === "accountant" && a.email === "emma.accounts@giggles.demo")).toBe(true));
+  test("the demo switcher includes Nnaemaka, the Accountant", () =>
+    expect(DEMO_ACCOUNTS.some((a) => a.role === "accountant" && a.email === "nnaemaka.accounts@giggles.demo")).toBe(true));
 });

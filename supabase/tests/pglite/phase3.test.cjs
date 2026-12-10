@@ -58,7 +58,7 @@ module.exports = async function phase3(db, { ID }) {
   denied("a manager cannot invite an accountant", mgrInv);
   const repInv = await as(ID.repA1, `SELECT public.create_team_invite('Ada','Acc','ada2@acc.test',null,'accountant',null) r`);
   denied("a rep cannot invite an accountant", repInv);
-  const ownerInv = await as(ID.owner, `SELECT public.create_team_invite('Emma','Accounts','emma@acc.test',null,'accountant',null) r`);
+  const ownerInv = await as(ID.owner, `SELECT public.create_team_invite('Nnaemaka','Accounts','nnaemaka@acc.test',null,'accountant',null) r`);
   check("the Owner can invite an accountant", !ownerInv.error, ownerInv.error?.message);
   const invRow = ownerInv.rows
     ? await one(`SELECT role FROM public.team_invites WHERE id = $1`, [ownerInv.rows[0].r.id])
@@ -75,11 +75,11 @@ module.exports = async function phase3(db, { ID }) {
   const ACC = "00000000-0000-0000-0000-0000000a3c01";
   const trig = (await one(`SELECT tgenabled FROM pg_trigger WHERE tgname = 'on_auth_user_created'`)).tgenabled;
   await db.exec(`ALTER TABLE auth.users DISABLE TRIGGER on_auth_user_created`);
-  await db.query(`INSERT INTO auth.users (id, email) VALUES ($1, 'emma@a.test')`, [ACC]);
+  await db.query(`INSERT INTO auth.users (id, email) VALUES ($1, 'nnaemaka@a.test')`, [ACC]);
   if (trig !== "D") await db.exec(`ALTER TABLE auth.users ENABLE TRIGGER on_auth_user_created`);
   await db.query(
     `INSERT INTO public.users (id, tenant_id, first_name, last_name, email, role, status, branch_id)
-     VALUES ($1, $2, 'Emma', 'Accounts', 'emma@a.test', 'accountant', 'active', $3)`,
+     VALUES ($1, $2, 'Nnaemaka', 'Accounts', 'nnaemaka@a.test', 'accountant', 'active', $3)`,
     [ACC, tenantA, ID.brA1],
   );
 
