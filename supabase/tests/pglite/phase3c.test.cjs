@@ -106,6 +106,21 @@ module.exports = async function phase3c(db, { ID }) {
   failsOn("walk-in: a declined sale cannot then be confirmed", await as(ACC, `SELECT * FROM public.confirm_walk_in_sale($1,null)`, [order2]));
   failsOn("walk-in: an unknown sale", await as(ACC, `SELECT * FROM public.confirm_walk_in_sale(gen_random_uuid(),null)`));
 
+  // Counter sales: a storekeeper's sale to a walk-in buyer waits the same way.
+  const report = async () => Number((await as(ID.owner,
+    `SELECT public.get_sales_report(CURRENT_DATE, CURRENT_DATE, $1, null, null) r`, [stock.id])).rows?.[0]?.r?.total ?? NaN);
+  const reportBefore = await report();
+  const counter = allowed("the storekeeper records a counter sale to a walk-in buyer",
+    await as(ID.skA1, `SELECT * FROM public.record_warehouse_sale(CURRENT_DATE,null,'Counter buyer',null,$1::jsonb,null)`, [items(1)])) ?? [];
+  check("counter sale: its money waits for confirmation", counter.length === 1 && counter[0].money_status === "pending");
+  check("counter sale: the Accountant is asked to confirm", (await notes(ACC, counter[0]?.order_id, "payment_awaiting_confirmation")) === 1);
+  check("Sales report: a walk-in waiting for confirmation is not counted (old: it was)", close(await report(), reportBefore), `${reportBefore} → ${await report()}`);
+  allowed("the Accountant confirms the counter sale", await as(ACC, `SELECT * FROM public.confirm_walk_in_sale($1,null)`, [counter[0]?.order_id]));
+  check("Sales report: counted once confirmed", close(await report(), reportBefore + Number(counter[0]?.line_total)), `${reportBefore} → ${await report()}`);
+  const toCustomer = allowed("the storekeeper sells to an account customer",
+    await as(ID.skA1, `SELECT * FROM public.record_warehouse_sale(CURRENT_DATE,$1,null,null,$2::jsonb,null)`, [cust.id, items(1)])) ?? [];
+  check("a sale to an account customer is debt, not walk-in takings", toCustomer[0]?.money_status === null);
+
   // ---- 2. A rep's collection waits; confirming it reduces the debt ----
   const owedBefore = await balance();
   const repBalBefore = Number((await one(`SELECT app_private.rep_balance($1,$2) n`, [tenantA, ID.repA1])).n);
