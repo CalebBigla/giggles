@@ -168,8 +168,8 @@ module.exports = async function characterisation(db, { ID }) {
       [today, c.id, items([[p2, 2]])],
     ),
   );
-  ok(
-    "rep records ₦50,000 cash from C (credited at once)",
+  const collected = ok(
+    "rep records ₦50,000 cash from C (Phase 3c: waits for the Accountant)",
     await as(
       REP,
       `SELECT * FROM public.record_customer_payment($1,50000,'cash',null,$2::date,$3,null,null)`,
@@ -184,14 +184,13 @@ module.exports = async function characterisation(db, { ID }) {
       [c.id, today],
     ),
   );
-  const payIn = ok(
-    "rep pays in ₦20,000 cash to the manager",
-    await as(REP, `SELECT * FROM public.submit_payment($1::date,20000,0,null,null,null)`, [today]),
-  );
-  // Phase 3: money is confirmed by the Accountant or the Owner, never the manager.
+  // Old: the rep then paid ₦20,000 in, leaving ₦30,000 with the rep. New (Phase 3c): a
+  // collection is not handed in separately; the Accountant (here the Owner) confirms it.
+  const early = await as(REP, `SELECT * FROM public.submit_payment($1::date,20000,0,null,null,null)`, [today]);
+  check("rep cannot hand in a collection still waiting for confirmation", !!early.error, "was allowed");
   ok(
-    "owner confirms the cash pay-in",
-    await as(ID.owner, `SELECT * FROM public.confirm_payment($1)`, [payIn.id]),
+    "owner confirms the ₦50,000 collection",
+    await as(ID.owner, `SELECT * FROM public.confirm_customer_payment($1)`, [collected.id]),
   );
 
   // ---- sales ----
@@ -286,7 +285,7 @@ module.exports = async function characterisation(db, { ID }) {
     FROM public.customer_payments WHERE customer_id=$1`,
     [c.id],
   );
-  eq("payments: confirmed (rep cash is confirmed at once)", pay.confirmed, 50000);
+  eq("payments: confirmed (rep cash, once the Owner confirmed it)", pay.confirmed, 50000);
   eq("payments: warehouse transfer still waiting", pay.waiting, 5000);
   // Two balance rules in the app today (finding F1). Customer page: debits − confirmed payments.
   eq(
@@ -302,25 +301,22 @@ module.exports = async function characterisation(db, { ID }) {
   );
 
   // ---- rep cash ----
+  // Old: collected 50,000, paid in 20,000, 30,000 still with the rep. New (Phase 3c): the
+  // collection was confirmed by the Owner, so nothing is left for a hand-in.
   eq(
-    "rep cash: collected under the current flow",
+    "rep cash: collected under the old flow (Phase 3c: none)",
     (await one(`SELECT app_private.rep_collected($1,$2) v`, [tenant, REP])).v,
-    50000,
+    0,
   );
   eq(
     "rep cash: paid in",
     (await one(`SELECT app_private.rep_paid_in($1,$2) v`, [tenant, REP])).v,
-    20000,
+    0,
   );
   eq(
-    "rep cash: still with the rep",
+    "rep cash: still to hand in",
     (await one(`SELECT app_private.rep_balance($1,$2) v`, [tenant, REP])).v,
-    30000,
-  );
-  check(
-    "rep cash: cash pay-in confirmed by the manager",
-    (await one(`SELECT status FROM public.payments WHERE id=$1`, [payIn.id])).status ===
-      "confirmed",
+    0,
   );
 
   // ---- stock ----

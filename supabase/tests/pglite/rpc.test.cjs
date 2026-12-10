@@ -241,21 +241,32 @@ module.exports = async function run(db) {
     `SELECT public.record_customer_payment($1,100,'cash',null,CURRENT_DATE + 3,null,null,null)`, [cust.id]), { hint: "paymentDate" });
   err("record_customer_payment: customer of another branch", await as(ID.repA2,
     `SELECT public.record_customer_payment($1,100,'cash',null,CURRENT_DATE,null,null,null)`, [cust.id]), { hint: "customerId" });
-  // Customer payments are credited at once (20261115100000): no manager or Owner steps.
-  check("record_customer_payment: credited at once", cp?.status === "confirmed" && !!cp?.confirmed_at && cp?.confirmed_by === ID.repA1, JSON.stringify(cp));
+  // Old (20261115100000): credited at once, confirmed by the rep. New (Phase 3c, 0065):
+  // the collection waits until the Accountant (here, with none, the Owner) confirms it.
+  check("record_customer_payment: waits for confirmation (Phase 3c)", cp?.status === "submitted" && !cp?.confirmed_at && !cp?.confirmed_by, JSON.stringify(cp));
   // Phase 3: there is no acknowledge step; the accountant confirms.
   err("acknowledge_customer_payment: no acknowledge step any more", await as(ID.mgrA1, `SELECT public.acknowledge_customer_payment($1,null,null)`, [cp.id]), DENY);
-  err("confirm_customer_payment: nothing to confirm", await as(ID.owner, `SELECT public.confirm_customer_payment($1)`, [cp.id]), { includes: "pending" });
-  check("record_customer_payment: no approval notifications", (await one(`SELECT count(*)::int n FROM public.notifications WHERE entity_id=$1`, [cp.id])).n === 0);
+  check("record_customer_payment: the Owner is asked to confirm (no Accountant yet)", (await one(`SELECT count(*)::int n FROM public.notifications WHERE entity_id=$1 AND recipient_id=$2 AND type='payment_awaiting_confirmation'`, [cp.id, ID.owner])).n === 1);
+  const cpOk = ok("confirm_customer_payment: owner confirms the collection", await as(ID.owner, `SELECT * FROM public.confirm_customer_payment($1)`, [cp.id]));
+  check("confirm_customer_payment: confirmed by the owner", cpOk?.status === "confirmed" && cpOk?.confirmed_by === ID.owner, JSON.stringify(cpOk));
+  err("confirm_customer_payment: nothing left to confirm", await as(ID.owner, `SELECT public.confirm_customer_payment($1)`, [cp.id]), { includes: "pending" });
 
   // ---------------- rep payments (pay-ins to the manager) ----------------
   // A pay-in has a full date; the rep can pay in up to the customer money they
   // collected and haven't paid in yet (20261128100000). Walk-ins don't count.
   const period = (await one(`SELECT to_char(CURRENT_DATE,'YYYY-MM') p`)).p;
   const balance = async () => Number((await one(`SELECT app_private.rep_balance($1,$2) n`, [tenantA, ID.repA1])).n);
+  // Phase 3c: a collection the Accountant confirms is settled; it never enters the hand-in balance.
+  check("rep_balance: a confirmed collection needs no hand-in (Phase 3c)", (await balance()) === 0, String(await balance()));
+  // Hand-ins still settle collections from before Phase 3c (credited at once, confirmed by the rep).
+  const legacy = (amount) => db.query(
+    `INSERT INTO public.customer_payments (tenant_id, customer_id, branch_id, manager_id, amount, method, received_by,
+                                           payment_date, status, submitted_at, confirmed_by, confirmed_at)
+     VALUES ($1,$2,$3,$4,$5,'cash',$6,CURRENT_DATE,'confirmed',now(),$6,now())`,
+    [tenantA, cust.id, ID.brA1, ID.mgrA1, amount, ID.repA1]);
+  await legacy(20000);
   check("rep_balance: customer collections only (old walk-in sale left out)", (await balance()) === 20000, String(await balance()));
-  ok("record_customer_payment: a second collection", await as(ID.repA1,
-    `SELECT * FROM public.record_customer_payment($1,330000,'cash',null,CURRENT_DATE,null,null,null)`, [cust.id]));
+  await legacy(330000);
   check("rep_balance: grows with each collection", (await balance()) === 350000, String(await balance()));
   err("submit_payment: more than collected", await as(ID.repA1,
     `SELECT public.submit_payment(CURRENT_DATE,350001,0,null,null,null)`), { hint: "transferAmount" });

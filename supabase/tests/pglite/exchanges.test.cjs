@@ -121,7 +121,8 @@ module.exports = async function exchanges(db, { ID, tenantA }) {
   // A paid-up customer who takes a cheaper replacement ends in credit.
   const paidSale = await sell(jacket.id, 1);
   const pay = ok("setup: payment for the jacket", await as(ID.repA1, `SELECT * FROM public.record_customer_payment($1,8200,'cash',null,CURRENT_DATE,null,null,null)`, [cust.id]));
-  check("setup: payment credited at once", pay?.status === "confirmed");
+  check("setup: payment waits for the Accountant (Phase 3c)", pay?.status === "submitted");
+  ok("setup: the Owner confirms the payment", await as(ID.owner, `SELECT * FROM public.confirm_customer_payment($1)`, [pay?.id]));
   check("setup: settled", close(await balance(cust.id), 0), String(await balance(cust.id)));
   const credit = ok("request: jacket for 1 shirt", await req(ID.repA1, paidSale.id, 1, shirt.id, 1));
   await as(ID.skA1, `SELECT * FROM public.approve_exchange($1)`, [credit.id]);

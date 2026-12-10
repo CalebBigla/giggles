@@ -306,7 +306,9 @@ module.exports = async function customersSales(db, { ID, tenantA }) {
   check("customer sale: recorded with discount", close((await one(`SELECT line_total FROM public.sales WHERE id=$1`, [oldSale.rows?.[0]?.id])).line_total, 9000), oldSale.error?.message);
   const pay = ok("customer payment by old rep", await as(ID.repA1,
     `SELECT * FROM public.record_customer_payment($1,4000,'cash',null,CURRENT_DATE,null,null,null)`, [c1.id]));
-  check("customer payment credited at once", pay?.status === "confirmed");
+  check("customer payment waits for the Accountant (Phase 3c)", pay?.status === "submitted");
+  check("balance: a waiting payment does not reduce the debt", close((await one(`SELECT public.get_customer_balance($1) b`, [c1.id])).b, 9000));
+  ok("customer payment: the Owner confirms it", await as(ID.owner, `SELECT * FROM public.confirm_customer_payment($1)`, [pay?.id]));
   check("balance: counts the discounted order", close((await one(`SELECT public.get_customer_balance($1) b`, [c1.id])).b, 5000));
 
   const repOwnSales = async (userId) => (await as(userId, `SELECT COALESCE(sum(line_total),0)::numeric n FROM public.sales`)).rows[0].n;
@@ -368,7 +370,8 @@ module.exports = async function customersSales(db, { ID, tenantA }) {
     `SELECT * FROM public.record_customer_payment($1,1000,'cash',null,CURRENT_DATE,null,null,null)`, [c1.id]));
   check("collection: recorded against the new rep", newPay?.received_by === repA3);
   const targetAfterSale = await achieved(target.id);
-  check("collection: credited at once", newPay?.status === "confirmed");
+  check("collection: waits for the Accountant (Phase 3c)", newPay?.status === "submitted");
+  ok("collection: the Owner confirms it", await as(ID.owner, `SELECT * FROM public.confirm_customer_payment($1)`, [newPay?.id]));
   check("collection: does not count toward the sales target", close(await achieved(target.id), targetAfterSale));
   check("collection: reduces the customer's balance", close((await one(`SELECT public.get_customer_balance($1) b`, [c1.id])).b, 9000));
 
