@@ -16,17 +16,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { Customer, CustomerPaymentMethod } from "@/data/mock-db";
-import { getCustomerOrders } from "@/lib/customer-calculations";
+import { getCustomerOrders, getCustomersForScope } from "@/lib/customer-calculations";
 import { formatNaira } from "@/lib/format";
 import { useLiveWorkspace } from "@/hooks/use-live-workspace";
 import { useCreateCustomer, useCustomerAccounts, useReassignCustomers, useSetCustomerCreditLimit, useUpdateCustomer } from "@/hooks/use-customers";
-import { useRecordCustomerPayment, useRecordWarehousePayment } from "@/hooks/use-customer-payments";
+import { useRecordCustomerPayment, useRecordReceivedPayment, useRecordWarehousePayment } from "@/hooks/use-customer-payments";
 import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
 import { getAccessScope } from "@/lib/session";
 import {
   runWrite,
   validateCreditLimit,
   validateCustomerPayment,
+  validateReceivedPayment,
   validateCustomerWrite,
   type CustomerInput,
   type FieldErrors,
@@ -183,11 +184,17 @@ export function RecordCustomerPaymentDialog({
   open: boolean;
   onOpenChange: (o: boolean) => void;
   actorId: string;
-  customer: Customer;
+  /** Leave out to let the Accountant or Owner pick the customer (Payments page). */
+  customer?: Customer | null;
 }) {
   const { db } = useLiveWorkspace();
   const recordPayment = useRecordCustomerPayment();
   const recordWarehousePayment = useRecordWarehousePayment();
+  const recordReceivedPayment = useRecordReceivedPayment();
+  const actorScope = getAccessScope(db, actorId);
+  // Who is recording: a rep (their collection), the warehouse, or the Accountant/Owner
+  // (money that reached the company account, confirmed as it is recorded).
+  const mode = actorScope.canConfirmPayments ? "received" : actorScope.user.role === "storekeeper" ? "warehouse" : "rep";
   const idempotencyKey = useIdempotencyKey(open);
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<CustomerPaymentMethod>("cash");
@@ -197,8 +204,12 @@ export function RecordCustomerPaymentDialog({
   const [date, setDate] = useState(db.tenant.referenceDate);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
+  const [pickedId, setPickedId] = useState("");
+  const pickable = customer ? [] : getCustomersForScope(db, actorScope).filter((c) => c.status === "active");
+  const target = customer ?? pickable.find((c) => c.id === pickedId) ?? null;
   useEffect(() => {
     if (!open) return;
+    setPickedId("");
     setAmount("");
     setMethod("cash");
     setReference("");
@@ -208,11 +219,11 @@ export function RecordCustomerPaymentDialog({
     setErrors({});
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const { accounts } = useCustomerAccounts(db, getAccessScope(db, actorId));
-  const openOrders = getCustomerOrders(accounts, customer.id).filter((o) => o.paymentStatus !== "paid");
+  const openOrders = (target ? getCustomerOrders(accounts, target.id) : []).filter((o) => o.paymentStatus !== "paid");
   const save = async () => {
     setBusy(true);
     const input = {
-      customerId: customer.id,
+      customerId: target?.id ?? "",
       amount: Number(amount),
       method,
       reference,
@@ -220,9 +231,21 @@ export function RecordCustomerPaymentDialog({
       note,
       ...(orderId !== "none" ? { orderId } : {}),
     };
-    const isStorekeeper = getAccessScope(db, actorId).user.role === "storekeeper";
-    const result = await runWrite(validateCustomerPayment(db, getAccessScope(db, actorId), input), () =>
-      isStorekeeper
+    const isStorekeeper = mode === "warehouse";
+    const result = await runWrite(
+      mode === "received" ? validateReceivedPayment(db, actorScope, input) : validateCustomerPayment(db, actorScope, input),
+      () =>
+      mode === "received"
+        ? recordReceivedPayment.mutateAsync({
+            p_customer_id: input.customerId,
+            p_amount: input.amount,
+            p_method: input.method,
+            p_reference: input.reference.trim() || null,
+            p_payment_date: input.paymentDate,
+            p_note: input.note.trim() || null,
+            p_idempotency_key: idempotencyKey,
+          })
+        : isStorekeeper
         ? recordWarehousePayment.mutateAsync({
             p_customer_id: input.customerId,
             p_amount: input.amount,
@@ -248,19 +271,39 @@ export function RecordCustomerPaymentDialog({
       setErrors(result.errors);
       return;
     }
-    toast.success(isStorekeeper ? "Payment recorded · awaiting confirmation" : "Payment recorded · credited to the customer");
+    toast.success(
+      mode === "received" ? "Payment recorded · confirmed" : "Payment recorded · awaiting the accountant's confirmation",
+      mode === "received" ? undefined : { description: "It comes off the customer's debt once the accountant confirms it." },
+    );
     onOpenChange(false);
   };
   return (
     <Dialog open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Record payment</DialogTitle>
+          <DialogTitle>{mode === "received" ? "Record payment received" : "Record payment"}</DialogTitle>
           <DialogDescription>
-            {customer.name}. Credits the account only after the owner confirms it.
+            {mode === "received"
+              ? `${target ? `${target.name}. ` : ""}Money that reached the company account. It is confirmed as you record it, and the customer's rep is told.`
+              : mode === "warehouse"
+                ? `${target?.name ?? ""}. Comes off the customer's debt once the accountant confirms it.`
+                : `${target?.name ?? ""}. Hand the money to the accountant: it comes off the customer's debt, and counts as your sales, once the accountant confirms it.`}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
+          {!customer && (
+            <div className="sm:col-span-2">
+              <Field label="Customer *" error={errors.customerId}>
+                <FilterSelect
+                  label="Customer"
+                  className="w-full"
+                  value={pickedId || "none"}
+                  onChange={(v) => setPickedId(v === "none" ? "" : v)}
+                  options={[{ value: "none", label: "Choose a customer" }, ...pickable.map((c) => ({ value: c.id, label: c.name }))]}
+                />
+              </Field>
+            </div>
+          )}
           <Field label="Amount (₦) *" error={errors.amount}>
             <Input
               type="number"
@@ -291,14 +334,14 @@ export function RecordCustomerPaymentDialog({
               ]}
             />
           </Field>
-          <Field label={`Reference${method === "transfer" ? " *" : ""}`} error={errors.reference}>
+          <Field label={`${mode === "received" ? "Bank reference" : "Reference"}${method === "transfer" ? " *" : ""}`} error={errors.reference}>
             <Input
               value={reference}
               onChange={(e) => setReference(e.target.value)}
               aria-label="Reference"
             />
           </Field>
-          <div className="sm:col-span-2">
+          {mode !== "received" && <div className="sm:col-span-2">
             <Field label="Link to order (optional)">
               <FilterSelect
                 label="Order"
@@ -314,20 +357,20 @@ export function RecordCustomerPaymentDialog({
                 ]}
               />
             </Field>
-          </div>
+          </div>}
           <div className="sm:col-span-2">
             <Field label="Note">
               <Textarea value={note} onChange={(e) => setNote(e.target.value)} aria-label="Note" />
             </Field>
           </div>
         </div>
-        <FieldError message={errors.customerId ?? errors.form} />
+        <FieldError message={(customer ? errors.customerId : undefined) ?? errors.form} />
         <DialogFooter>
           <Button variant="secondary" disabled={busy} onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button disabled={busy || !(Number(amount) > 0)} onClick={save}>
-            {busy ? "Saving…" : "Record payment"}
+          <Button disabled={busy || !target || !(Number(amount) > 0)} onClick={save}>
+            {busy ? "Saving…" : mode === "received" ? "Record as confirmed" : "Record payment"}
           </Button>
         </DialogFooter>
       </DialogContent>

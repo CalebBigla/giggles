@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { isEnabled, showBranches } from "@/lib/features";
 import { Link, useSearch } from "@tanstack/react-router";
-import { Ban, Check, CircleCheck, Clock, Eye, HandCoins, Wallet, X } from "lucide-react";
+import { Ban, Check, CircleCheck, Clock, Eye, HandCoins, Landmark, Wallet, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { AppShell } from "@/components/app-shell";
@@ -10,6 +10,9 @@ import { FilterBar } from "@/components/kit/filter-bar";
 import { Pagination, Table, TableCard, TableEmpty, Td, TdActions, Th, THead, Tr } from "@/components/kit/data-table";
 import { RowActions } from "@/components/kit/row-actions";
 import { CustomerPaymentsPanel } from "@/components/payments/customer-payments-panel";
+import { WalkInsPanel } from "@/components/payments/walk-ins-panel";
+import { RecordCustomerPaymentDialog } from "@/components/customers/customer-dialogs";
+import { getWalkIns } from "@/lib/money-desk";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { usePagination } from "@/hooks/use-pagination";
 import type { PaymentSearch } from "@/lib/payment-search";
@@ -115,6 +118,7 @@ export function PaymentPage() {
     setQuickAction(a);
   };
   const [submitOpen, setSubmitOpen] = useState(false);
+  const [receivedOpen, setReceivedOpen] = useState(false);
   const selected = selectedId
     ? (getPaymentEntriesForScope(db, scope).find((e) => e.id === selectedId) ?? null)
     : null;
@@ -125,12 +129,14 @@ export function PaymentPage() {
     (e) => e.status === "submitted" || e.status === "acknowledged",
   ).length;
 
+  const waitingWalkIns = getWalkIns(db, scope, { state: "pending" }).length;
+
   const title = role === "manager" ? "Team payments" : "Payments";
   const subtitle =
     role === "sales_rep"
       ? "Hand in the customer money you collected. The accountant confirms it."
       : scope.canConfirmPayments
-        ? "Every naira from customers and reps. Confirm or decline what waits; void a confirmed payment if it was wrong."
+        ? "Every naira from customers, reps and walk-in sales. Confirm or decline what waits; void a confirmed payment if it was wrong."
         : "What customers paid and what your reps handed in. The accountant confirms it.";
 
   const handIns = (
@@ -157,6 +163,12 @@ export function PaymentPage() {
                 <Link to="/manager-remittances">Manager remittances</Link>
               </Button>
             )}
+          {scope.canConfirmPayments && (
+            <Button onClick={() => setReceivedOpen(true)}>
+              <Landmark />
+              Record payment received
+            </Button>
+          )}
           {role === "sales_rep" && (
             <Button onClick={() => setSubmitOpen(true)}>
               <HandCoins />
@@ -176,6 +188,10 @@ export function PaymentPage() {
                 Customer payments
                 {waitingPayments > 0 && <span className="ml-2 status status-warning tabular-nums">{waitingPayments}</span>}
               </TabsTrigger>
+              <TabsTrigger value="walk-ins">
+                Walk-in sales
+                {waitingWalkIns > 0 && <span className="ml-2 status status-warning tabular-nums">{waitingWalkIns}</span>}
+              </TabsTrigger>
               <TabsTrigger value="hand-ins">
                 Hand-ins
                 {waitingHandIns > 0 && <span className="ml-2 status status-warning tabular-nums">{waitingHandIns}</span>}
@@ -185,10 +201,13 @@ export function PaymentPage() {
               <CustomerPaymentsPanel
                 db={db}
                 scope={scope}
-                initialState={search.tab !== "hand-ins" && search.state ? search.state : "all"}
+                initialState={(!search.tab || search.tab === "customers") && search.state ? search.state : "all"}
                 onOpen={setSelectedId}
                 onAction={quick}
               />
+            </TabsContent>
+            <TabsContent value="walk-ins">
+              <WalkInsPanel db={db} scope={scope} initialState={search.tab === "walk-ins" && search.state ? search.state : "all"} />
             </TabsContent>
             <TabsContent value="hand-ins">{handIns}</TabsContent>
           </Tabs>
@@ -205,6 +224,9 @@ export function PaymentPage() {
           setQuickAction(null);
         }}
       />
+      {scope.canConfirmPayments && (
+        <RecordCustomerPaymentDialog open={receivedOpen} onOpenChange={setReceivedOpen} actorId={userId} />
+      )}
       {role === "sales_rep" && (
         <SubmitPaymentDialog db={db} userId={userId} open={submitOpen} onOpenChange={setSubmitOpen} />
       )}

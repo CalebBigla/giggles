@@ -167,14 +167,15 @@ describe("chart, cash with reps and the Excel file", () => {
     expect(getCashWithReps(db, scope(ACC))).toEqual([{ repId: REP.id, name: "rep1 Name", holding: 30000, handedIn: 30000 }]));
   test("the workbook agrees with the cards", () => {
     const book = buildMoneyWorkbook(db, scope(ACC), RANGE, TODAY);
-    expect(book.map((s) => s.name)).toEqual(["Summary", "Customer payments", "Hand-ins", "Debtors", "By rep", "Daily", "Cash with reps"]);
+    // Phase 3c added "Confirmed sales by rep" and "Walk-in sales".
+    expect(book.map((s) => s.name)).toEqual(["Summary", "Customer payments", "Hand-ins", "Debtors", "By rep", "Confirmed sales by rep", "Walk-in sales", "Daily", "Cash with reps"]);
     const summary = Object.fromEntries(book[0]!.rows.map((r) => [r["Measure"], r["Value"]]));
     expect(summary["Total debt (customers owe, today)"]).toBe(90000);
     expect(summary["Paid by customers"]).toBe(105000);
     expect(summary["Awaiting confirmation (any date)"]).toBe(35000);
     expect(book[1]!.rows).toHaveLength(6);
     expect(book[3]!.rows.map((r) => r["Owed (NGN)"])).toEqual([60000, 30000]);
-    const daily = book[5]!.rows.reduce((s, r) => s + Number(r["Total (NGN)"]), 0);
+    const daily = book[7]!.rows.reduce((s, r) => s + Number(r["Total (NGN)"]), 0);
     expect(daily).toBe(105000);
   });
 });

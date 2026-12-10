@@ -4,7 +4,7 @@
  */
 import type { Db, Product, Target } from "@/data/mock-db";
 import { addDays, daysInMonth } from "@/lib/dates";
-import { filterSales, getRepTarget, keptQuantity, saleTotal } from "@/lib/calculations";
+import { filterSales, getRepAchieved, getRepTarget, keptQuantity, saleTotal } from "@/lib/calculations";
 import { getInventoryMovements, resolveInventory } from "@/lib/inventory-calculations";
 
 // ---------- products ----------
@@ -56,11 +56,11 @@ export { getRepTarget };
 
 const monthBounds = (month: string) => ({ from: `${month}-01`, to: `${month}-${String(daysInMonth(month)).padStart(2, "0")}` });
 
-/** Sum of the rep's completed sales in the target month, up to the reference date. */
+/** The rep's achievement in the target month, up to the reference date (confirmed sales; see getRepAchieved). */
 export function getRepAchievedSales(db: Db, repId: string, month: string) {
   const { from, to } = monthBounds(month);
   const today = db.tenant.referenceDate;
-  return filterSales(db, { repId, range: { from, to: to < today ? to : today } }).reduce((s, x) => s + saleTotal(x), 0);
+  return getRepAchieved(db, repId, { from, to: to < today ? to : today });
 }
 export const getTargetRemaining = (db: Db, repId: string, month: string) => Math.max(getRepTarget(db, repId, month) - getRepAchievedSales(db, repId, month), 0);
 

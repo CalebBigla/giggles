@@ -4,6 +4,8 @@
  */
 import type { Branch, Db, Sale, User } from "@/data/mock-db";
 import { addDays, daysBetween, daysInMonth, isoWeek, monthOf, type DateRange } from "@/lib/dates";
+import { getConfirmedSalesForRep } from "@/lib/confirmed-sales";
+import { FEATURES } from "@/lib/features";
 
 export type SalesFilters = {
   range?: DateRange | undefined;
@@ -16,6 +18,8 @@ export type SalesFilters = {
   /** walk_in = no customerId, customer = account order */
   saleType?: "walk_in" | "customer" | undefined;
   includeNonCompleted?: boolean;
+  /** Walk-in takings still waiting for (or declined by) the Accountant; left out by default (Phase 3c). */
+  includeUnconfirmed?: boolean;
   /** Free promo lines are not sales, so counts and unit totals leave them out by default. */
   includePromo?: boolean;
 };
@@ -35,6 +39,16 @@ export const saleTotal = (sale: Pick<Sale, "quantity" | "unitPrice" | "discountA
 };
 export const saleGross = (sale: Pick<Sale, "quantity" | "unitPrice"> & Returned) =>
   keptQuantity(sale) * sale.unitPrice;
+/**
+ * Phase 3c: a walk-in sale whose takings the Accountant (or Owner) has not confirmed,
+ * or has declined. The goods left stock, but it is not a sale yet. Walk-ins recorded
+ * before Phase 3c have no money status and count as they always did.
+ */
+export const isUnconfirmedWalkIn = (sale: Pick<Sale, "customerId" | "moneyStatus">) =>
+  !sale.customerId && (sale.moneyStatus === "pending" || sale.moneyStatus === "declined");
+/** A completed line that counts as a sale: every completed line except unconfirmed walk-ins. */
+export const countsAsSale = (sale: Pick<Sale, "status" | "customerId" | "moneyStatus">) =>
+  sale.status === "completed" && !isUnconfirmedWalkIn(sale);
 export const inRange = (date: string, range?: DateRange) =>
   !range || (date >= range.from && date <= range.to);
 
@@ -42,7 +56,7 @@ export function filterSales(db: Db, f: SalesFilters = {}): Sale[] {
   return db.sales.filter(
     (s) =>
       s.tenantId === db.tenant.id &&
-      (f.includeNonCompleted || s.status === "completed") &&
+      (f.includeNonCompleted || (s.status === "completed" && (f.includeUnconfirmed || !isUnconfirmedWalkIn(s)))) &&
       (f.includePromo || !s.isPromo) &&
       inRange(s.saleDate, f.range) &&
       (!f.branchId || s.branchId === f.branchId) &&
@@ -123,9 +137,17 @@ export function getBranchPerformance(db: Db, branchId: string, month: string) {
     getBranchTarget(db, branchId, month),
   );
 }
+/**
+ * What a rep has achieved toward their target in a month. Phase 3c: confirmed sales
+ * (money the Accountant confirmed); with FEATURES.confirmedSalesTargets off, goods
+ * supplied on their orders (the old calculation).
+ */
+export function getRepAchieved(db: Db, repId: string, range: DateRange, flags: { confirmedSalesTargets: boolean } = FEATURES) {
+  return flags.confirmedSalesTargets ? getConfirmedSalesForRep(db, repId, range) : getRepRevenue(db, repId, { range });
+}
 export function getRepTargetProgress(db: Db, repId: string, month: string) {
   return progress(
-    getRepRevenue(db, repId, { range: monthRange(month, db.tenant.referenceDate) }),
+    getRepAchieved(db, repId, monthRange(month, db.tenant.referenceDate)),
     getRepTarget(db, repId, month),
   );
 }

@@ -59,6 +59,14 @@ const statusClass = {
 } as const;
 /** An order's lines wait for the storekeeper (pending) or were cancelled with it (voided). */
 const statusLabel = { completed: "Completed", pending: "Awaiting fulfilment", voided: "Cancelled" } as const;
+/** Phase 3c: a walk-in's money waits for the Accountant, or was declined; otherwise the line's own status. */
+function saleStatusView(s: Sale) {
+  if (s.status === "completed" && !s.customerId && s.moneyStatus === "pending")
+    return { label: "Awaiting confirmation", className: "status-warning" };
+  if (s.status === "completed" && !s.customerId && s.moneyStatus === "declined")
+    return { label: "Declined", className: "status-danger" };
+  return { label: statusLabel[s.status], className: statusClass[s.status] };
+}
 const PAGE = 25;
 
 export function SalesPage() {
@@ -477,7 +485,7 @@ export function SalesPage() {
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`status ${statusClass[s.status]}`}>{statusLabel[s.status]}</span>
+                    <span className={`status ${saleStatusView(s).className}`}>{saleStatusView(s).label}</span>
                   </td>
                   <td className="px-4 py-2 text-right">
                     <Button variant="ghost" size="icon" aria-label={`View sale ${s.code}`}>
@@ -521,7 +529,7 @@ export function SalesPage() {
               </div>
               <div className="text-right">
                 <p className="text-xs font-bold">{formatNaira(saleTotal(s))}</p>
-                <span className={`status mt-1 ${statusClass[s.status]}`}>{statusLabel[s.status]}</span>
+                <span className={`status mt-1 ${saleStatusView(s).className}`}>{saleStatusView(s).label}</span>
               </div>
             </button>
             </div>

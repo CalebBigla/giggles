@@ -253,6 +253,19 @@ export function validateCustomerPayment(db: Db, scope: AccessScope, input: Custo
   return hasErrors(errors) ? errors : null;
 }
 
+/** Phase 3c: the Accountant or Owner records money received in the company account. */
+export function validateReceivedPayment(db: Db, scope: AccessScope, input: CustomerPaymentInput): FieldErrors | null {
+  if (!isActiveActor(db, scope) || !scope.canConfirmPayments)
+    return { form: "Only the accountant or the owner records money received in the company account" };
+  const errors: FieldErrors = {};
+  if (!db.customers.some((c) => c.id === input.customerId && c.tenantId === db.tenant.id)) errors.customerId = "Choose a customer";
+  if (!Number.isFinite(input.amount) || input.amount <= 0) errors.amount = "Amount must be greater than zero";
+  if (input.method !== "cash" && input.method !== "transfer") errors.method = "Choose a method";
+  if (input.method === "transfer" && !input.reference?.trim()) errors.reference = "A bank reference is required for a transfer";
+  if (!isValidDate(input.paymentDate) || input.paymentDate > db.tenant.referenceDate) errors.paymentDate = "Enter a valid date (not in the future)";
+  return hasErrors(errors) ? errors : null;
+}
+
 // ---------- payment chain (rep payments and customer payments) ----------
 // submitted → acknowledged (branch manager) → confirmed / declined (owner)
 

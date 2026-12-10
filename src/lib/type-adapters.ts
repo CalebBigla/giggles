@@ -403,6 +403,10 @@ export function transformSale(dbRow: Row<"sales">): Sale {
     status:      dbRow['status'] as Sale['status'],
     ...(dbRow['walk_in_name'] ? { walkInName: dbRow['walk_in_name'] } : {}),
     ...(dbRow['walk_in_phone'] ? { walkInPhone: dbRow['walk_in_phone'] } : {}),
+    ...(dbRow['money_status'] ? { moneyStatus: dbRow['money_status'] as NonNullable<Sale['moneyStatus']> } : {}),
+    ...(dbRow['money_confirmed_at'] ? { moneyConfirmedAt: dbRow['money_confirmed_at'] } : {}),
+    ...(dbRow['money_confirmed_by'] ? { moneyConfirmedBy: dbRow['money_confirmed_by'] } : {}),
+    ...(dbRow['money_decline_reason'] ? { moneyDeclineReason: dbRow['money_decline_reason'] } : {}),
   };
 }
 

@@ -6,7 +6,7 @@ import type {
   PaymentStatus,
 } from "@/data/mock-db";
 import type { AccessScope } from "@/lib/session";
-import { getSalesRevenue, saleTotal } from "@/lib/calculations";
+import { countsAsSale, getSalesRevenue, saleTotal } from "@/lib/calculations";
 import { daysInMonth } from "@/lib/dates";
 
 export type PaymentBreakdown = Pick<Payment, "cashAmount" | "transferAmount">;
@@ -62,7 +62,7 @@ export function getRepSalesForPeriod(db: Db, repId: string, period: string) {
       sale.salesRepId === repId &&
       !sale.customerId &&
       !sale.isPromo &&
-      sale.status === "completed" &&
+      countsAsSale(sale) &&
       sale.saleDate >= from &&
       sale.saleDate <= to,
   );

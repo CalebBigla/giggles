@@ -16,6 +16,8 @@ import { getAccessScope, useCurrentUserId } from "@/lib/session";
 import { filterSales, getRepTargetProgress, getSalesRevenue, saleTotal } from "@/lib/calculations";
 import { getRepPaymentSummary, getPaymentsForScope } from "@/lib/payment-calculations";
 import { monthOf } from "@/lib/dates";
+import { getAwaitingForRep, getConfirmedSalesForRep } from "@/lib/confirmed-sales";
+import { FEATURES } from "@/lib/features";
 import { formatDayTime, formatMonth, formatNaira, formatNumber, formatPercent } from "@/lib/format";
 import { visitsToday } from "@/lib/operational-dashboard";
 
@@ -39,6 +41,10 @@ function RepDashboardContent() {
   const todayRevenue = getSalesRevenue(db, { repId, range: { from: today, to: today } });
   const todayCount = filterSales(db, { repId, range: { from: today, to: today } }).length;
   const progress = getRepTargetProgress(db, repId, month);
+  // Phase 3c: the rep's sales are the money the accountant has confirmed.
+  const monthRangeSoFar = { from: `${month}-01`, to: today };
+  const confirmedMonth = getConfirmedSalesForRep(db, repId, monthRangeSoFar);
+  const awaiting = getAwaitingForRep(db, repId);
   const myOrders = orders.filter((o) => o.repId === repId);
   const toAcknowledge = myOrders.filter((o) => o.status === "fulfilled").length;
   const waiting = myOrders.filter((o) => o.status === "pending").length;
@@ -55,7 +61,10 @@ function RepDashboardContent() {
       <div><h1 className="text-2xl font-extrabold">Good day, {(scope.user.name ?? "").split(" ")[0]}</h1><p className="mt-2 text-sm text-muted-foreground">{formatMonth(month)}</p></div>
 
       <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <OperationalMetric icon={CircleDollarSign} tone="success" label="Today's sales" value={formatNaira(todayRevenue)} detail={`${todayCount} completed today`} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <OperationalMetric icon={CircleDollarSign} tone="success" label="Confirmed sales" value={formatNaira(confirmedMonth)} detail={awaiting > 0 ? `${formatMonth(month)} · ${formatNaira(awaiting)} awaiting the accountant` : `${formatMonth(month)} · confirmed by the accountant`} />
+          <OperationalMetric icon={ShoppingCart} tone="neutral" label="Supplied today" value={formatNaira(todayRevenue)} detail={`${todayCount} line${todayCount === 1 ? "" : "s"} delivered · counts once paid and confirmed`} />
+        </div>
         <div className="flex flex-col justify-center gap-3 rounded-xl border border-border bg-card p-5 shadow-panel">
           <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground"><MapPin aria-hidden className="size-4" />Visits today</div>
           {visits.error ? <p role="alert" className="text-sm">Visits unavailable</p> : visits.isLoading ? <div role="status" aria-label="Loading visits" className="h-8 w-28 rounded bg-muted" /> : <>
@@ -71,15 +80,15 @@ function RepDashboardContent() {
           <p className="text-3xl font-extrabold tabular-nums text-primary">{formatPercent(progress.achievement)}</p>
         </div>
         <progress aria-label="Monthly target achievement" max={100} value={Math.min(Math.max(progress.achievement, 0), 100)} className="mt-6 block h-3 w-full overflow-hidden rounded-full bg-muted" />
-        <p className="mt-3 text-xs text-muted-foreground">{formatPercent(progress.achievement)} of your monthly target achieved</p>
+        <p className="mt-3 text-xs text-muted-foreground">{formatPercent(progress.achievement)} of your monthly target achieved{FEATURES.confirmedSalesTargets ? " · counts money the accountant has confirmed" : ""}</p>
         <dl className="mt-6 grid grid-cols-2 gap-5 border-t border-border pt-5"><div><dt className="text-sm text-muted-foreground">Remaining</dt><dd className="mt-2 break-words text-xl font-bold tabular-nums">{formatNaira(progress.remaining)}</dd></div><div><dt className="text-sm text-muted-foreground">Achievement</dt><dd className="mt-2 text-xl font-bold tabular-nums">{formatPercent(progress.achievement)}</dd></div></dl>
       </section>
 
-      <Panel title="Payment" subtitle={`${formatMonth(month)} collection and submission status`} action={<Button asChild variant="ghost" className="min-h-12"><Link to="/payment">Payment history</Link></Button>}>
+      <Panel title="Money collected" subtitle="Hand customer cash to the accountant. It counts as your sales once confirmed." action={<Button asChild variant="ghost" className="min-h-12"><Link to="/payment">Payment history</Link></Button>}>
         <div className="grid grid-cols-2 gap-x-5 gap-y-7 p-5 sm:grid-cols-4 sm:p-6">
-          <Amount label="Cash" amount={payment.cash} icon={<Banknote aria-hidden className="size-4 text-success" />} />
-          <Amount label="Transfer" amount={payment.transfer} icon={<Landmark aria-hidden className="size-4 text-muted-foreground" />} />
-          <Amount label="Outstanding" amount={payment.outstanding} icon={<CircleDollarSign aria-hidden className="size-4 text-warning" />} />
+          <Amount label="Awaiting confirmation" amount={awaiting} icon={<CircleDollarSign aria-hidden className="size-4 text-warning" />} />
+          <Amount label={`Confirmed · ${formatMonth(month)}`} amount={confirmedMonth} icon={<Banknote aria-hidden className="size-4 text-success" />} />
+          <Amount label="Old cash to hand in" amount={payment.outstanding} icon={<Landmark aria-hidden className="size-4 text-muted-foreground" />} />
           <div className="min-w-0"><p className="text-sm text-muted-foreground">Latest submission</p><div className="mt-3 flex flex-wrap items-center gap-2">{latestPayment ? <><Badge variant="secondary" className="capitalize">{latestPayment.status}</Badge><span className="text-xs text-muted-foreground">{formatDayTime(latestPayment.submittedAt, today)}</span></> : <span className="text-sm font-semibold">None yet</span>}</div></div>
         </div>
       </Panel>

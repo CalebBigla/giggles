@@ -1359,6 +1359,10 @@ export type Database = {
           discount_value: number | null
           is_promo: boolean
           line_total: number
+          money_confirmed_at: string | null
+          money_confirmed_by: string | null
+          money_decline_reason: string | null
+          money_status: string | null
           quantity_from_rep_stock: number
           quantity_returned: number
           exchange_id: string | null
@@ -1400,6 +1404,10 @@ export type Database = {
           updated_at?: string
           walk_in_name?: string | null
           walk_in_phone?: string | null
+          money_confirmed_at?: string | null
+          money_confirmed_by?: string | null
+          money_decline_reason?: string | null
+          money_status?: string | null
         }
         Update: {
           discount_amount?: number
@@ -1422,6 +1430,10 @@ export type Database = {
           updated_at?: string
           walk_in_name?: string | null
           walk_in_phone?: string | null
+          money_confirmed_at?: string | null
+          money_confirmed_by?: string | null
+          money_decline_reason?: string | null
+          money_status?: string | null
         }
         Relationships: [
           {

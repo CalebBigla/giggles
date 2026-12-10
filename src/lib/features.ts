@@ -24,6 +24,12 @@ export const FEATURES = {
    * clear them.
    */
   managerRemittances: false,
+  /**
+   * Phase 3c: a rep's target counts confirmed sales (money the Accountant confirmed),
+   * not goods supplied. Off: targets go back to goods supplied, the old calculation,
+   * for comparison. Branch targets are unchanged either way.
+   */
+  confirmedSalesTargets: true,
   /** TEST PHASE ONLY: MUST be false before go-live. Also gates all switch server functions. */
   demoRoleSwitcher: true,
 } as const;

@@ -185,9 +185,9 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
               New sale
             </Button>
           )}
-          {canAct && (
+          {(canAct || (scope.canConfirmPayments && customer.status === "active")) && (
             <Button size="sm" variant="secondary" onClick={() => setDialog("payment")}>
-              Record payment
+              {scope.canConfirmPayments ? "Record payment received" : "Record payment"}
             </Button>
           )}
           {scope.canManageCustomers && (
@@ -371,7 +371,7 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
         <TabsContent value="payments">
           <Panel
             title="Payments"
-            subtitle="Credited to the account as soon as the rep records them"
+            subtitle="Credited to the account once the accountant confirms them"
           >
             {payments.length ? (
               <Table
@@ -459,7 +459,7 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
           branchId={scope.user.branchId ?? ""}
         />
       )}
-      {canAct && (
+      {(canAct || (scope.canConfirmPayments && customer.status === "active")) && (
         <RecordCustomerPaymentDialog
           open={dialog === "payment"}
           onOpenChange={(o) => setDialog(o ? "payment" : null)}

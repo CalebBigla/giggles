@@ -60,7 +60,7 @@ export function useCustomerPayments(customerId: string | undefined) {
 }
 
 /** Each payment chain step changes payments, balances, notifications and the audit log. */
-function useCustomerPaymentMutation<N extends "record_customer_payment" | "record_warehouse_payment" | "acknowledge_customer_payment" | "confirm_customer_payment" | "decline_customer_payment" | "void_customer_payment">(name: N) {
+function useCustomerPaymentMutation<N extends "record_customer_payment" | "record_warehouse_payment" | "record_received_payment" | "acknowledge_customer_payment" | "confirm_customer_payment" | "decline_customer_payment" | "void_customer_payment">(name: N) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
@@ -82,6 +82,8 @@ function useCustomerPaymentMutation<N extends "record_customer_payment" | "recor
 export const useRecordCustomerPayment = () => useCustomerPaymentMutation("record_customer_payment");
 /** Storekeeper takes a customer payment; the Accountant (or Owner) confirms it (RPC record_warehouse_payment). */
 export const useRecordWarehousePayment = () => useCustomerPaymentMutation("record_warehouse_payment");
+/** The Accountant or Owner records money received in the company account (RPC record_received_payment). */
+export const useRecordReceivedPayment = () => useCustomerPaymentMutation("record_received_payment");
 /** Retired in Phase 3: the RPC now refuses (no manager step). Kept for old callers. */
 export const useAcknowledgeCustomerPayment = () => useCustomerPaymentMutation("acknowledge_customer_payment");
 /** The Accountant or Owner confirms a pending payment (RPC confirm_customer_payment). */
@@ -90,3 +92,23 @@ export const useConfirmCustomerPayment = () => useCustomerPaymentMutation("confi
 export const useDeclineCustomerPayment = () => useCustomerPaymentMutation("decline_customer_payment");
 /** The Accountant or Owner voids a confirmed payment (RPC void_customer_payment). */
 export const useVoidCustomerPayment = () => useCustomerPaymentMutation("void_customer_payment");
+
+/** Walk-in takings (Phase 3c): confirming or declining changes sales, money figures and notifications. */
+function useWalkInMutation<N extends "confirm_walk_in_sale" | "decline_walk_in_sale">(name: N) {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (args: PlannedRpcs[N]) => {
+      await callRpc(name, args);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["sales"] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.notifications.root() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.activities.all(user?.tenantId ?? "") });
+    },
+  });
+}
+/** The Accountant or Owner confirms walk-in takings (RPC confirm_walk_in_sale). */
+export const useConfirmWalkInSale = () => useWalkInMutation("confirm_walk_in_sale");
+/** The Accountant or Owner declines walk-in takings with a reason (RPC decline_walk_in_sale). */
+export const useDeclineWalkInSale = () => useWalkInMutation("decline_walk_in_sale");

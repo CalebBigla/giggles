@@ -6,14 +6,18 @@
  * Words used on screen:
  *   - Paid by customers: customer payments credited to the customer's ledger
  *     (confirmed by the Accountant or Owner, or collected by a rep).
- *   - Collected by rep: cash a rep took from a customer. It is on the customer's
- *     ledger, but the rep still holds it until a hand-in is confirmed (Phase 3c
- *     moves this to "awaiting confirmation" until the Accountant confirms it).
+ *   - Collected by rep: cash a rep took from a customer before Phase 3c. It is on
+ *     the customer's ledger, but the rep held it until a hand-in was confirmed.
+ *     Since Phase 3c a rep's collection is "Awaiting confirmation" until the
+ *     Accountant confirms it.
  *   - Awaiting confirmation: money handed in or taken at the warehouse that the
  *     Accountant (or Owner) has not confirmed yet. Any date: it is a queue.
  *   - Total debt: what customers owe today: goods supplied − paid, all dates.
+ *   - Confirmed sales (Phase 3c): money the Accountant (or Owner) confirmed. It counts
+ *     for the rep who collected it, or else the customer's rep. Walk-in takings count
+ *     once confirmed.
  */
-import type { CustomerPayment, Db, User } from "@/data/mock-db";
+import type { CustomerPayment, Db, Sale, User } from "@/data/mock-db";
 import { saleTotal } from "@/lib/calculations";
 import {
   getCustomerOrders,
@@ -32,7 +36,10 @@ export const moneyStateLabel: Record<MoneyState, string> = {
   declined: "Declined",
   voided: "Voided",
 };
-export const moneyStateTone: Record<MoneyState, "warning" | "info" | "success" | "danger" | "neutral"> = {
+export const moneyStateTone: Record<
+  MoneyState,
+  "warning" | "info" | "success" | "danger" | "neutral"
+> = {
   pending: "warning",
   with_rep: "info",
   confirmed: "success",
@@ -40,10 +47,21 @@ export const moneyStateTone: Record<MoneyState, "warning" | "info" | "success" |
   voided: "neutral",
 };
 
-export function moneyStateOf(p: Pick<CustomerPayment, "status" | "confirmedAt" | "confirmedBy" | "receivedBy">): MoneyState {
+/**
+ * The state of a customer payment. "with_rep" is the old flow only: credited at once
+ * because the rep confirmed their own collection. Money the Accountant or Owner
+ * recorded themselves (record_received_payment) is confirmed.
+ */
+export function moneyStateOf(
+  p: Pick<CustomerPayment, "status" | "confirmedAt" | "confirmedBy" | "receivedBy">,
+  receiverRole?: User["role"] | null,
+): MoneyState {
   if (p.status === "declined") return p.confirmedAt ? "voided" : "declined";
   if (p.status === "submitted" || p.status === "acknowledged") return "pending";
-  return p.confirmedBy && p.confirmedBy === p.receivedBy ? "with_rep" : "confirmed";
+  const selfConfirmed = !!p.confirmedBy && p.confirmedBy === p.receivedBy;
+  return selfConfirmed && receiverRole !== "owner" && receiverRole !== "accountant"
+    ? "with_rep"
+    : "confirmed";
 }
 /** On the customer's ledger (their debt is lower by this amount). */
 export const isCredited = (state: MoneyState) => state === "confirmed" || state === "with_rep";
@@ -66,6 +84,9 @@ export type MoneyRow = {
   confirmedBy: string | null;
   confirmedByName: string;
   note: string;
+  /** The rep this money counts for: the rep who collected it, or else the customer's rep. */
+  repId: string | null;
+  repName: string;
 };
 
 export type MoneyFilters = {
@@ -79,24 +100,30 @@ export type MoneyFilters = {
   q?: string | undefined;
 };
 
-const nameOf = (db: Db, id?: string | null) => (id ? (db.users.find((u) => u.id === id)?.name ?? "—") : "—");
+const nameOf = (db: Db, id?: string | null) =>
+  id ? (db.users.find((u) => u.id === id)?.name ?? "—") : "—";
 const set = (v?: string) => !!v && v !== "all";
 
 /** Every customer payment the caller may see, newest first, with names resolved. */
 export function getMoneyRows(db: Db, scope: AccessScope, f: MoneyFilters = {}): MoneyRow[] {
-  const visible = new Set(getPaymentEntriesForScope(db, scope, { kind: "customer" }).map((e) => e.id));
-  const customers = new Map(db.customers.map((c) => [c.id, c.name]));
+  const visible = new Set(
+    getPaymentEntriesForScope(db, scope, { kind: "customer" }).map((e) => e.id),
+  );
+  const customers = new Map(db.customers.map((c) => [c.id, c]));
   const needle = f.q?.trim().toLowerCase() ?? "";
   return db.customerPayments
     .filter((p) => visible.has(p.id))
     .map((p): MoneyRow => {
       const receiver = db.users.find((u) => u.id === p.receivedBy);
+      const customer = customers.get(p.customerId);
+      const repId =
+        receiver?.role === "sales_rep" ? receiver.id : (customer?.assignedRepId ?? null);
       return {
         id: p.id,
         date: p.paymentDate,
         at: p.submittedAt,
         customerId: p.customerId,
-        customerName: customers.get(p.customerId) ?? "Customer",
+        customerName: customer?.name ?? "Customer",
         receivedBy: p.receivedBy,
         receivedByName: receiver?.name ?? "—",
         receivedByRole: receiver?.role ?? null,
@@ -104,10 +131,12 @@ export function getMoneyRows(db: Db, scope: AccessScope, f: MoneyFilters = {}): 
         method: p.method,
         reference: p.reference ?? "",
         amount: p.amount,
-        state: moneyStateOf(p),
+        state: moneyStateOf(p, receiver?.role ?? null),
         confirmedBy: p.confirmedBy ?? null,
         confirmedByName: nameOf(db, p.confirmedBy),
         note: p.note ?? "",
+        repId,
+        repName: nameOf(db, repId),
       };
     })
     .filter(
@@ -119,7 +148,9 @@ export function getMoneyRows(db: Db, scope: AccessScope, f: MoneyFilters = {}): 
         (!set(f.customerId) || r.customerId === f.customerId) &&
         (!set(f.branchId) || r.branchId === f.branchId) &&
         (!needle ||
-          [r.customerName, r.receivedByName, r.reference, r.note, r.id].some((s) => s.toLowerCase().includes(needle))),
+          [r.customerName, r.receivedByName, r.reference, r.note, r.id].some((s) =>
+            s.toLowerCase().includes(needle),
+          )),
     )
     .sort((a, b) => b.date.localeCompare(a.date) || b.at.localeCompare(a.at));
 }
@@ -139,6 +170,22 @@ const repsInScope = (db: Db, scope: AccessScope) =>
       (scope.user.role !== "sales_rep" || u.id === scope.user.id) &&
       (scope.branchIds === null || (!!u.branchId && scope.branchIds.includes(u.branchId))),
   );
+
+/** Cash each rep collected that the Accountant has not confirmed yet (Phase 3c), any date. */
+function pendingRepCash(db: Db, repId: string) {
+  return db.customerPayments
+    .filter(
+      (p) =>
+        p.tenantId === db.tenant.id &&
+        p.receivedBy === repId &&
+        p.method === "cash" &&
+        (p.status === "submitted" || p.status === "acknowledged"),
+    )
+    .reduce((s, p) => s + p.amount, 0);
+}
+/** Cash a rep holds: collections waiting for confirmation + old-flow collections not handed in. */
+export const getRepCashHeld = (db: Db, repId: string) =>
+  pendingRepCash(db, repId) + Math.max(getRepBalance(db, repId), 0);
 
 /** Hand-ins (rep pay-ins) waiting for the Accountant, any date. */
 export function getPendingHandIns(db: Db, scope: AccessScope) {
@@ -175,7 +222,8 @@ export function getMoneySummary(db: Db, scope: AccessScope, range: DateRange) {
     transfer: handIns.reduce((s, e) => s + e.transfer, 0),
     count: handIns.length,
   };
-  const withReps = repsInScope(db, scope).reduce((s, r) => s + Math.max(getRepBalance(db, r.id), 0), 0);
+  const withReps = repsInScope(db, scope).reduce((s, r) => s + getRepCashHeld(db, r.id), 0);
+  const walkIns = walkInTotals(getWalkIns(db, scope).filter((w) => w.state === "pending"));
   const customerIds = new Set(customers.map((c) => c.id));
   const supplied = db.sales
     .filter(
@@ -193,12 +241,13 @@ export function getMoneySummary(db: Db, scope: AccessScope, range: DateRange) {
     paid,
     confirmed,
     pending: {
-      total: pendingPayments.total + pendingHandIns.total,
-      count: pendingPayments.count + pendingHandIns.count,
-      cash: pendingPayments.cash + pendingHandIns.cash,
+      total: pendingPayments.total + pendingHandIns.total + walkIns.total,
+      count: pendingPayments.count + pendingHandIns.count + walkIns.count,
+      cash: pendingPayments.cash + pendingHandIns.cash + walkIns.total,
       transfer: pendingPayments.transfer + pendingHandIns.transfer,
       payments: pendingPayments,
       handIns: pendingHandIns,
+      walkIns,
     },
     withReps,
     supplied,
@@ -291,16 +340,170 @@ export function getAgeing(debtors: Debtor[]) {
   }));
 }
 
-/** Each rep: cash collected and not yet handed in, and hand-ins waiting for the Accountant. */
+/**
+ * Each rep: cash they hold (collections waiting for confirmation, plus old-flow
+ * collections not handed in), and hand-ins waiting for the Accountant.
+ */
 export function getCashWithReps(db: Db, scope: AccessScope) {
   const waiting = getPendingHandIns(db, scope);
   return repsInScope(db, scope)
     .map((r) => ({
       repId: r.id,
       name: r.name,
-      holding: Math.max(getRepBalance(db, r.id), 0),
+      holding: getRepCashHeld(db, r.id),
       handedIn: waiting.filter((e) => e.repId === r.id).reduce((s, e) => s + e.amount, 0),
     }))
     .filter((r) => r.holding > 0.004 || r.handedIn > 0.004)
     .sort((a, b) => b.holding + b.handedIn - (a.holding + a.handedIn));
+}
+
+// ---------- walk-in takings (Phase 3c) ----------
+export type WalkInState = "pending" | "confirmed" | "declined" | "counted";
+export const walkInStateLabel: Record<WalkInState, string> = {
+  pending: "Awaiting confirmation",
+  confirmed: "Confirmed",
+  declined: "Declined",
+  counted: "Before confirmation",
+};
+export const walkInStateTone: Record<WalkInState, "warning" | "success" | "danger" | "neutral"> = {
+  pending: "warning",
+  confirmed: "success",
+  declined: "danger",
+  counted: "neutral",
+};
+
+export type WalkIn = {
+  /** The order id that groups the lines of one walk-in sale. */
+  orderId: string;
+  date: string;
+  at: string;
+  buyer: string;
+  phone: string;
+  recordedBy: string;
+  recordedByName: string;
+  recordedByRole: User["role"] | null;
+  branchId: string;
+  amount: number;
+  units: number;
+  lines: Sale[];
+  state: WalkInState;
+  confirmedByName: string;
+  reason: string;
+};
+
+const walkInStateOf = (s: Sale): WalkInState => s.moneyStatus ?? "counted";
+
+/** Walk-in sales the caller may see, one row per sale (its lines grouped), newest first. */
+export function getWalkIns(
+  db: Db,
+  scope: AccessScope,
+  f: {
+    range?: DateRange | undefined;
+    state?: string | undefined;
+    recordedBy?: string | undefined;
+    q?: string | undefined;
+  } = {},
+): WalkIn[] {
+  const groups = new Map<string, Sale[]>();
+  for (const s of db.sales) {
+    if (s.tenantId !== db.tenant.id || s.customerId || s.status !== "completed") continue;
+    if (scope.branchIds !== null && !scope.branchIds.includes(s.branchId)) continue;
+    const key = s.orderId ?? s.id;
+    groups.set(key, [...(groups.get(key) ?? []), s]);
+  }
+  const needle = f.q?.trim().toLowerCase() ?? "";
+  return [...groups.entries()]
+    .map(([orderId, lines]): WalkIn => {
+      const first = lines[0]!;
+      const recorder = db.users.find((u) => u.id === first.salesRepId);
+      return {
+        orderId,
+        date: first.saleDate,
+        at: first.createdAt,
+        buyer: first.walkInName ?? "Walk-in customer",
+        phone: first.walkInPhone ?? "",
+        recordedBy: first.salesRepId,
+        recordedByName: recorder?.name ?? "—",
+        recordedByRole: recorder?.role ?? null,
+        branchId: first.branchId,
+        amount: lines.filter((l) => !l.isPromo).reduce((t, l) => t + saleTotal(l), 0),
+        units: lines.reduce((t, l) => t + l.quantity - (l.quantityReturned ?? 0), 0),
+        lines,
+        state: walkInStateOf(first),
+        confirmedByName: nameOf(db, first.moneyConfirmedBy),
+        reason: first.moneyDeclineReason ?? "",
+      };
+    })
+    .filter(
+      (w) =>
+        (!f.range || (w.date >= f.range.from && w.date <= f.range.to)) &&
+        (!set(f.state) || w.state === f.state) &&
+        (!set(f.recordedBy) || w.recordedBy === f.recordedBy) &&
+        (!needle ||
+          [w.buyer, w.phone, w.recordedByName].some((x) => x.toLowerCase().includes(needle))),
+    )
+    .sort((a, b) => b.date.localeCompare(a.date) || b.at.localeCompare(a.at));
+}
+
+export function walkInTotals(rows: Pick<WalkIn, "amount">[]) {
+  return { total: rows.reduce((t, r) => t + r.amount, 0), count: rows.length };
+}
+
+// ---------- confirmed sales by rep (Phase 3c) ----------
+export type RepSales = {
+  repId: string;
+  name: string;
+  /** Money the Accountant or Owner confirmed in range. */
+  confirmed: number;
+  cash: number;
+  transfer: number;
+  /** Money collected and waiting for confirmation (any date). */
+  pending: number;
+  /** Goods supplied on the rep's orders in range (the old "sales" figure). */
+  supplied: number;
+  payments: number;
+};
+
+/** Confirmed sales for one rep in a range: money confirmed by the Accountant or Owner. */
+export function getRepConfirmedSales(db: Db, scope: AccessScope, repId: string, range: DateRange) {
+  return getMoneyRows(db, scope, { range, state: "confirmed" })
+    .filter((r) => r.repId === repId)
+    .reduce((t, r) => t + r.amount, 0);
+}
+
+/** Every rep in scope: confirmed sales, the cash/transfer split, money waiting, and goods supplied. */
+export function getSalesByRep(db: Db, scope: AccessScope, range: DateRange): RepSales[] {
+  const rows = getMoneyRows(db, scope);
+  const reps = repsInScope(db, scope);
+  return reps
+    .map((r): RepSales => {
+      const mine = rows.filter((x) => x.repId === r.id);
+      const done = mine.filter(
+        (x) => x.state === "confirmed" && x.date >= range.from && x.date <= range.to,
+      );
+      const t = totals(done);
+      return {
+        repId: r.id,
+        name: r.name,
+        confirmed: t.total,
+        cash: t.cash,
+        transfer: t.transfer,
+        payments: t.count,
+        pending: mine.filter((x) => x.state === "pending").reduce((s, x) => s + x.amount, 0),
+        supplied: db.sales
+          .filter(
+            (s) =>
+              s.tenantId === db.tenant.id &&
+              !!s.customerId &&
+              s.status === "completed" &&
+              s.saleDate >= range.from &&
+              s.saleDate <= range.to &&
+              s.salesRepId === r.id,
+          )
+          .reduce((t2, s) => t2 + saleTotal(s), 0),
+      };
+    })
+    .sort(
+      (a, b) => b.confirmed - a.confirmed || b.pending - a.pending || a.name.localeCompare(b.name),
+    );
 }

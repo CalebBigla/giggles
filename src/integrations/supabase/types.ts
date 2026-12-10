@@ -1748,6 +1748,10 @@ export type Database = {
           id: string
           is_promo: boolean
           line_total: number | null
+          money_confirmed_at: string | null
+          money_confirmed_by: string | null
+          money_decline_reason: string | null
+          money_status: string | null
           order_id: string | null
           product_id: string
           quantity: number
@@ -1775,6 +1779,10 @@ export type Database = {
           id?: string
           is_promo?: boolean
           line_total?: never
+          money_confirmed_at?: string | null
+          money_confirmed_by?: string | null
+          money_decline_reason?: string | null
+          money_status?: string | null
           order_id?: string | null
           product_id: string
           quantity: number
@@ -1801,6 +1809,10 @@ export type Database = {
           id?: string
           is_promo?: boolean
           line_total?: never
+          money_confirmed_at?: string | null
+          money_confirmed_by?: string | null
+          money_decline_reason?: string | null
+          money_status?: string | null
           order_id?: string | null
           product_id?: string
           quantity?: number
@@ -3090,6 +3102,76 @@ export type Database = {
         Args: { p_idempotency_key: string }
         Returns: undefined
       }
+      confirm_walk_in_sale: {
+        Args: { p_idempotency_key?: string; p_order_id: string }
+        Returns: {
+          branch_id: string
+          code: string
+          created_at: string
+          customer_id: string | null
+          discount_amount: number
+          discount_type: string | null
+          discount_value: number | null
+          exchange_id: string | null
+          id: string
+          is_promo: boolean
+          line_total: number | null
+          order_id: string | null
+          product_id: string
+          quantity: number
+          quantity_from_rep_stock: number
+          quantity_returned: number
+          sale_date: string
+          sales_rep_id: string
+          status: string
+          tenant_id: string
+          unit_price: number
+          updated_at: string
+          walk_in_name: string | null
+          walk_in_phone: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "sales"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      decline_walk_in_sale: {
+        Args: { p_order_id: string; p_reason: string }
+        Returns: {
+          branch_id: string
+          code: string
+          created_at: string
+          customer_id: string | null
+          discount_amount: number
+          discount_type: string | null
+          discount_value: number | null
+          exchange_id: string | null
+          id: string
+          is_promo: boolean
+          line_total: number | null
+          order_id: string | null
+          product_id: string
+          quantity: number
+          quantity_from_rep_stock: number
+          quantity_returned: number
+          sale_date: string
+          sales_rep_id: string
+          status: string
+          tenant_id: string
+          unit_price: number
+          updated_at: string
+          walk_in_name: string | null
+          walk_in_phone: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "sales"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       confirm_customer_payment: {
         Args: { p_payment_id: string }
         Returns: {
@@ -3940,6 +4022,49 @@ export type Database = {
         }
       }
       record_warehouse_payment: {
+        Args: {
+          p_amount: number
+          p_customer_id: string
+          p_idempotency_key?: string
+          p_method: string
+          p_note: string
+          p_payment_date: string
+          p_reference: string
+        }
+        Returns: {
+          acknowledged_at: string | null
+          acknowledged_by: string | null
+          amount: number
+          branch_id: string
+          confirmed_at: string | null
+          confirmed_by: string | null
+          created_at: string
+          customer_id: string
+          decline_reason: string | null
+          declined_at: string | null
+          declined_by: string | null
+          id: string
+          manager_id: string
+          method: string
+          note: string | null
+          order_id: string | null
+          payment_date: string
+          proof_name: string | null
+          received_by: string
+          reference: string | null
+          status: string
+          submitted_at: string
+          tenant_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "customer_payments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      record_received_payment: {
         Args: {
           p_amount: number
           p_customer_id: string

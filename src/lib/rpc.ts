@@ -531,7 +531,27 @@ export type PlannedRpcs = {
     p_items: { product_id: string; quantity: number }[];
     p_idempotency_key: string;
   };
-  /** Storekeeper takes a customer payment; waits for the manager (cash) or Owner (transfer). */
+  /** Phase 3c: the Accountant or Owner confirms the takings of a walk-in sale (all its lines). */
+  confirm_walk_in_sale: {
+    p_order_id: string;
+    p_idempotency_key: string;
+  };
+  /** Phase 3c: the Accountant or Owner declines walk-in takings, with a reason. */
+  decline_walk_in_sale: {
+    p_order_id: string;
+    p_reason: string;
+  };
+  /** Phase 3c: the Accountant or Owner records money received in the company account (confirmed at once). */
+  record_received_payment: {
+    p_customer_id: string;
+    p_amount: number;
+    p_method: "cash" | "transfer";
+    p_reference: string | null;
+    p_payment_date: string;
+    p_note: string | null;
+    p_idempotency_key: string;
+  };
+  /** Storekeeper takes a customer payment; waits for the Accountant (or Owner). */
   record_warehouse_payment: {
     p_customer_id: string;
     p_amount: number;

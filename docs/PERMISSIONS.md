@@ -34,7 +34,9 @@ Key: **V** view · **C** create · **E** edit · **X** void / cancel · **A** ap
 | **Customer payments (Payments tab)** | V all; **A X**; export | V all; **A X**; export | V branch; export | — | — |
 | **Pay-ins / hand-ins (rep → Accountant)** | V all; **A X** | V all; **A X** | V branch (read only) | — | V **S** own |
 | **Warehouse payments (storekeeper)** | V all; **A X** | V all; **A X** | V branch (read only) | V **S** branch | — |
-| Customer payments (rep) | V all; X | V all; X | V branch | V branch | V C own |
+| Customer payments (rep) | V all; **A X** | V all; **A X** | V branch | V branch | V C own (waits for the Accountant); V payments on own customers |
+| **Walk-in sales takings (3c)** | V all; **A** (confirm or decline) | V all; **A** (confirm or decline) | V branch; C (waits for the Accountant) | V branch; C counter sales (wait for the Accountant) | — |
+| **Money received in the company account (3c)** | V; **C** (confirmed on recording) | V; **C** (confirmed on recording) | V branch | — | V on own customers |
 | Manager remittances (switched off) | V A (clears any left open) | V (read only) | — while off | — | — |
 | Payouts (Owner remittances) | V C E | V (read only, database) | — | — | — |
 | Expenses | V C X all | V (database; screen in 3b) | V C X branch | — | — |
@@ -52,8 +54,10 @@ Key: **V** view · **C** create · **E** edit · **X** void / cancel · **A** ap
   payouts, expenses, customers, orders (with list prices), sales, stock and movements,
   products, branches, price changes and the business record. Never another business.
 - **Writes** only money decisions: `confirm_*`, `decline_*` (with a reason) and `void_*`
-  (with a reason) for pay-ins and customer payments. No direct inserts, updates or
-  deletes; no stock, customer, sale or staff changes.
+  (with a reason) for pay-ins and customer payments; `confirm_walk_in_sale` and
+  `decline_walk_in_sale` for walk-in takings; and `record_received_payment` for money
+  that reached the company account (Phase 3c). No direct inserts, updates or deletes;
+  no stock, customer, sale or staff changes.
 - **Made only by the Owner:** `create_team_invite`, `approve_onboarding` and
   `update_team_member` refuse the role from anyone else.
 - Has a home branch (the database needs one for every staff member) but reads the

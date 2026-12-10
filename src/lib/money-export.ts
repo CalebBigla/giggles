@@ -12,8 +12,11 @@ import {
   getDebtors,
   getMoneyRows,
   getMoneySummary,
+  getSalesByRep,
+  getWalkIns,
   isCredited,
   moneyStateLabel,
+  walkInStateLabel,
   type MoneyRow,
 } from "@/lib/money-desk";
 import { getPaymentEntriesForScope, paymentStatusLabel } from "@/lib/payment-calculations";
@@ -23,7 +26,8 @@ import { roleLabel } from "@/lib/format";
 export type Sheet = { name: string; rows: Record<string, string | number>[] };
 
 const kobo = (n: number) => Math.round(n * 100) / 100;
-const userName = (db: Db, id?: string | null) => (id ? (db.users.find((u) => u.id === id)?.name ?? "") : "");
+const userName = (db: Db, id?: string | null) =>
+  id ? (db.users.find((u) => u.id === id)?.name ?? "") : "";
 
 /** Every sheet for the range; customer payments may be pre-filtered by the screen. */
 export function buildMoneyWorkbook(
@@ -37,7 +41,17 @@ export function buildMoneyWorkbook(
   const debtors = getDebtors(db, scope, today);
   const handIns = getPaymentEntriesForScope(db, scope, { kind: "rep", range });
 
-  const byRep = new Map<string, { name: string; role: string; cash: number; transfer: number; customers: Set<string>; count: number }>();
+  const byRep = new Map<
+    string,
+    {
+      name: string;
+      role: string;
+      cash: number;
+      transfer: number;
+      customers: Set<string>;
+      count: number;
+    }
+  >();
   for (const r of rows.filter((x) => isCredited(x.state))) {
     const cur = byRep.get(r.receivedBy) ?? {
       name: r.receivedByName,
@@ -67,6 +81,7 @@ export function buildMoneyWorkbook(
         { Measure: "Confirmed by the accountant or owner", Value: kobo(s.confirmed.total) },
         { Measure: "Awaiting confirmation (any date)", Value: kobo(s.pending.total) },
         { Measure: "Items awaiting confirmation", Value: s.pending.count },
+        { Measure: "  of which walk-in sales", Value: kobo(s.pending.walkIns.total) },
         { Measure: "Cash still with reps (today)", Value: kobo(s.withReps) },
         { Measure: "Exported", Value: new Date().toISOString().slice(0, 16).replace("T", " ") },
       ],
@@ -78,6 +93,7 @@ export function buildMoneyWorkbook(
         Customer: r.customerName,
         "Received by": r.receivedByName,
         Role: r.receivedByRole ? roleLabel[r.receivedByRole] : "",
+        "Sales rep": r.repName === "—" ? "" : r.repName,
         Method: r.method === "cash" ? "Cash" : "Transfer",
         Reference: r.reference,
         "Amount (NGN)": kobo(r.amount),
@@ -127,6 +143,33 @@ export function buildMoneyWorkbook(
         })),
     },
     {
+      name: "Confirmed sales by rep",
+      rows: getSalesByRep(db, scope, range).map((r) => ({
+        "Sales rep": r.name,
+        "Confirmed sales (NGN)": kobo(r.confirmed),
+        "Cash (NGN)": kobo(r.cash),
+        "Transfer (NGN)": kobo(r.transfer),
+        Payments: r.payments,
+        "Awaiting confirmation (NGN)": kobo(r.pending),
+        "Goods supplied (NGN)": kobo(r.supplied),
+      })),
+    },
+    {
+      name: "Walk-in sales",
+      rows: getWalkIns(db, scope, { range }).map((w) => ({
+        Date: w.date,
+        Buyer: w.buyer,
+        Phone: w.phone,
+        "Recorded by": w.recordedByName,
+        Role: w.recordedByRole ? roleLabel[w.recordedByRole] : "",
+        Units: w.units,
+        "Amount (NGN)": kobo(w.amount),
+        Status: walkInStateLabel[w.state],
+        "Confirmed by": w.state === "confirmed" ? w.confirmedByName : "",
+        "Decline reason": w.reason,
+      })),
+    },
+    {
       name: "Daily",
       rows: getDailyMoneyIn(rows, range).map((d) => ({
         Date: d.date,
@@ -139,7 +182,7 @@ export function buildMoneyWorkbook(
       name: "Cash with reps",
       rows: getCashWithReps(db, scope).map((r) => ({
         "Sales rep": r.name,
-        "Still holding (NGN)": kobo(r.holding),
+        "Holding, not yet confirmed (NGN)": kobo(r.holding),
         "Handed in, awaiting confirmation (NGN)": kobo(r.handedIn),
       })),
     },
@@ -151,10 +194,15 @@ export async function downloadWorkbook(sheets: Sheet[], fileName: string) {
   const XLSX = await import("xlsx");
   const wb = XLSX.utils.book_new();
   for (const sheet of sheets) {
-    const ws = XLSX.utils.json_to_sheet(sheet.rows.length ? sheet.rows : [{ Note: "Nothing in this view" }]);
+    const ws = XLSX.utils.json_to_sheet(
+      sheet.rows.length ? sheet.rows : [{ Note: "Nothing in this view" }],
+    );
     const keys = Object.keys(sheet.rows[0] ?? { Note: "" });
     ws["!cols"] = keys.map((k) => ({
-      wch: Math.min(40, Math.max(k.length, ...sheet.rows.map((r) => String(r[k] ?? "").length)) + 2),
+      wch: Math.min(
+        40,
+        Math.max(k.length, ...sheet.rows.map((r) => String(r[k] ?? "").length)) + 2,
+      ),
     }));
     XLSX.utils.book_append_sheet(wb, ws, sheet.name.slice(0, 31));
   }

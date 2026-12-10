@@ -132,6 +132,14 @@ export type Sale = {
   /** Groups the lines of one multi-item order; defaults to the sale id when absent. */
   orderId?: string;
   walkInName?: string;
+  /**
+   * Walk-in takings (Phase 3c): pending until the Accountant or Owner confirms them.
+   * Absent on customer orders and on walk-ins recorded before Phase 3c (they count).
+   */
+  moneyStatus?: "pending" | "confirmed" | "declined";
+  moneyConfirmedAt?: string;
+  moneyConfirmedBy?: string;
+  moneyDeclineReason?: string;
   walkInPhone?: string;
 };
 export type PaymentStatus = "submitted" | "acknowledged" | "declined" | "confirmed";
@@ -252,7 +260,7 @@ export type AppNotification = {
   tenantId: string;
   recipientId: string;
   type: NotificationType;
-  entityType: "payment" | "customer_payment" | "onboarding" | "stock_request" | "approval_request" | "report_request" | "stock_exchange" | "customer_order";
+  entityType: "payment" | "customer_payment" | "onboarding" | "stock_request" | "approval_request" | "report_request" | "stock_exchange" | "customer_order" | "walk_in_sale";
   entityId: string;
   message: string;
   createdAt: string;
