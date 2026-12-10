@@ -235,18 +235,29 @@ module.exports = async function run(db) {
   await as(ID.repA1, `SELECT * FROM public.record_customer_payment($1,20000,'cash',null,CURRENT_DATE,null,null,$2)`, [cust.id, cpKey]);
   const cpCount = await one(`SELECT count(*)::int n FROM public.customer_payments`);
   check("record_customer_payment: repeat does not create twice", cpCount.n === 1, `got ${cpCount.n}`);
-  err("record_customer_payment: transfer needs reference", await as(ID.repA1,
-    `SELECT public.record_customer_payment($1,100,'transfer',null,CURRENT_DATE,null,null,null)`, [cust.id]), { hint: "reference" });
+  // Phase 3 flow (0066): reps record cash only; transfers go to the company account.
+  err("record_customer_payment: a rep cannot record a transfer", await as(ID.repA1,
+    `SELECT public.record_customer_payment($1,100,'transfer','TRX-1',CURRENT_DATE,null,null,null)`, [cust.id]), { hint: "method" });
   err("record_customer_payment: future date", await as(ID.repA1,
     `SELECT public.record_customer_payment($1,100,'cash',null,CURRENT_DATE + 3,null,null,null)`, [cust.id]), { hint: "paymentDate" });
   err("record_customer_payment: customer of another branch", await as(ID.repA2,
     `SELECT public.record_customer_payment($1,100,'cash',null,CURRENT_DATE,null,null,null)`, [cust.id]), { hint: "customerId" });
   // Old (20261115100000): credited at once, confirmed by the rep. New (Phase 3c, 0065):
   // the collection waits until the Accountant (here, with none, the Owner) confirms it.
-  check("record_customer_payment: waits for confirmation (Phase 3c)", cp?.status === "submitted" && !cp?.confirmed_at && !cp?.confirmed_by, JSON.stringify(cp));
+  // Phase 3 flow (0066): the cash stays with the rep ('collected') until they remit it.
+  check("record_customer_payment: cash stays with the rep (0066)", cp?.status === "collected" && !cp?.remitted_at && !cp?.confirmed_at, JSON.stringify(cp));
+  err("confirm_customer_payment: not before the rep remits it", await as(ID.owner, `SELECT public.confirm_customer_payment($1)`, [cp.id]), { includes: "pending" });
+  err("remit_cash_to_accountant: wrong role", await as(ID.mgrA1, `SELECT public.remit_cash_to_accountant(null,null)`), DENY);
+  const remitKey = "35353535-3535-3535-3535-353535353535";
+  const remit = ok("remit_cash_to_accountant: the rep hands over all their cash", await as(ID.repA1, `SELECT public.remit_cash_to_accountant(null,$1) r`, [remitKey]));
+  check("remit_cash_to_accountant: one payment, ₦20,000", remit?.r?.count === 1 && Number(remit?.r?.total) === 20000, JSON.stringify(remit));
+  ok("remit_cash_to_accountant: a repeat returns the first result", await as(ID.repA1, `SELECT public.remit_cash_to_accountant(null,$1) r`, [remitKey]));
+  err("remit_cash_to_accountant: nothing left", await as(ID.repA1, `SELECT public.remit_cash_to_accountant(null,null)`), { includes: "no cash" });
+  const remitted = await one(`SELECT status, remitted_at FROM public.customer_payments WHERE id=$1`, [cp.id]);
+  check("remit_cash_to_accountant: now awaiting the accountant", remitted.status === "submitted" && !!remitted.remitted_at, JSON.stringify(remitted));
   // Phase 3: there is no acknowledge step; the accountant confirms.
   err("acknowledge_customer_payment: no acknowledge step any more", await as(ID.mgrA1, `SELECT public.acknowledge_customer_payment($1,null,null)`, [cp.id]), DENY);
-  check("record_customer_payment: the Owner is asked to confirm (no Accountant yet)", (await one(`SELECT count(*)::int n FROM public.notifications WHERE entity_id=$1 AND recipient_id=$2 AND type='payment_awaiting_confirmation'`, [cp.id, ID.owner])).n === 1);
+  check("record_customer_payment: the Owner is asked to confirm (no Accountant yet)", (await one(`SELECT count(*)::int n FROM public.notifications WHERE entity_id=$1 AND recipient_id=$2 AND type='payment_awaiting_confirmation'`, [ID.repA1, ID.owner])).n === 1);
   const cpOk = ok("confirm_customer_payment: owner confirms the collection", await as(ID.owner, `SELECT * FROM public.confirm_customer_payment($1)`, [cp.id]));
   check("confirm_customer_payment: confirmed by the owner", cpOk?.status === "confirmed" && cpOk?.confirmed_by === ID.owner, JSON.stringify(cpOk));
   err("confirm_customer_payment: nothing left to confirm", await as(ID.owner, `SELECT public.confirm_customer_payment($1)`, [cp.id]), { includes: "pending" });

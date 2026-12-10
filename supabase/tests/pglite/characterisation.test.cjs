@@ -13,7 +13,7 @@ module.exports = async function characterisation(db, { ID }) {
   };
   const eq = (name, got, want) =>
     check(name, Number(got) === Number(want), `got ${got}, want ${want}`);
-  async function as(userId, sql, params = []) {
+  async function asPlain(userId, sql, params = []) {
     try {
       return await db.transaction(async (tx) => {
         await tx.exec(`SET LOCAL ROLE authenticated`);
@@ -24,6 +24,7 @@ module.exports = async function characterisation(db, { ID }) {
       return { error: { message: e.message, code: e.code, hint: e.hint } };
     }
   }
+  const as = require("./visit-helper.cjs").withVisit(db, asPlain);
   const ok = (name, r) => {
     check(name, !r.error, r.error && `${r.error.code} ${r.error.message}`);
     return r.rows?.[0];
@@ -188,6 +189,12 @@ module.exports = async function characterisation(db, { ID }) {
   // collection is not handed in separately; the Accountant (here the Owner) confirms it.
   const early = await as(REP, `SELECT * FROM public.submit_payment($1::date,20000,0,null,null,null)`, [today]);
   check("rep cannot hand in a collection still waiting for confirmation", !!early.error, "was allowed");
+  // Phase 3 flow (0066): the cash stays with the rep until they remit it.
+  check("rep's ₦50,000 is with the rep (0066)", collected.status === "collected", collected.status);
+  ok(
+    "rep remits the ₦50,000 to the accountant (0066)",
+    await as(REP, `SELECT public.remit_cash_to_accountant($1,null)`, [[collected.id]]),
+  );
   ok(
     "owner confirms the ₦50,000 collection",
     await as(ID.owner, `SELECT * FROM public.confirm_customer_payment($1)`, [collected.id]),

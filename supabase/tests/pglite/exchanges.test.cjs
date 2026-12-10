@@ -5,7 +5,7 @@ module.exports = async function exchanges(db, { ID, tenantA }) {
   const failures = [];
   const check = (name, cond, detail = "") => { if (cond) passed++; else failures.push(`${name}${detail ? " — " + detail : ""}`); };
 
-  async function as(userId, sql, params = []) {
+  async function asPlain(userId, sql, params = []) {
     try {
       return await db.transaction(async (tx) => {
         await tx.exec(`SET LOCAL ROLE authenticated`);
@@ -16,6 +16,7 @@ module.exports = async function exchanges(db, { ID, tenantA }) {
       return { error: { message: e.message, code: e.code, hint: e.hint } };
     }
   }
+  const as = require("./visit-helper.cjs").withVisit(db, asPlain);
   const ok = (name, r) => { check(name, !r.error, r.error && `${r.error.code} ${r.error.message}`); return r.rows?.[0]; };
   const err = (name, r, { code, hint, includes } = {}) => {
     const e = r.error;
@@ -45,6 +46,8 @@ module.exports = async function exchanges(db, { ID, tenantA }) {
   const sell = async (productId, quantity) => {
     const o = (await as(ID.repA1, `SELECT * FROM public.place_customer_order($1,$2::jsonb,null,null)`, [cust.id, JSON.stringify([{ product_id: productId, quantity }])])).rows?.[0];
     await as(ID.skA1, `SELECT public.fulfil_customer_order($1)`, [o?.id]);
+    // Phase 3 flow (0066): the rep confirms delivery, so the goods are supplied (owed).
+    await as(ID.repA1, `SELECT public.acknowledge_customer_order($1)`, [o?.id]);
     return one(`SELECT * FROM public.sales WHERE order_id=$1`, [o?.id]);
   };
   const sale = await sell(shirt.id, 4);
@@ -121,7 +124,8 @@ module.exports = async function exchanges(db, { ID, tenantA }) {
   // A paid-up customer who takes a cheaper replacement ends in credit.
   const paidSale = await sell(jacket.id, 1);
   const pay = ok("setup: payment for the jacket", await as(ID.repA1, `SELECT * FROM public.record_customer_payment($1,8200,'cash',null,CURRENT_DATE,null,null,null)`, [cust.id]));
-  check("setup: payment waits for the Accountant (Phase 3c)", pay?.status === "submitted");
+  check("setup: the cash stays with the rep (0066)", pay?.status === "collected");
+  ok("setup: the rep remits it", await as(ID.repA1, `SELECT public.remit_cash_to_accountant($1,null)`, [[pay?.id]]));
   ok("setup: the Owner confirms the payment", await as(ID.owner, `SELECT * FROM public.confirm_customer_payment($1)`, [pay?.id]));
   check("setup: settled", close(await balance(cust.id), 0), String(await balance(cust.id)));
   const credit = ok("request: jacket for 1 shirt", await req(ID.repA1, paidSale.id, 1, shirt.id, 1));

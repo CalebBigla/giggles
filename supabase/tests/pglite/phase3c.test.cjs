@@ -126,9 +126,13 @@ module.exports = async function phase3c(db, { ID }) {
   const repBalBefore = Number((await one(`SELECT app_private.rep_balance($1,$2) n`, [tenantA, ID.repA1])).n);
   const col = (allowed("the rep records ₦3,000 cash from a customer",
     await as(ID.repA1, `SELECT * FROM public.record_customer_payment($1,3000,'cash',null,CURRENT_DATE,null,null,null)`, [cust.id])) ?? [])[0];
-  check("collection: waits for confirmation", col?.status === "submitted" && !col?.confirmed_by);
+  // Phase 3 flow (0066): the cash stays with the rep until they remit it.
+  check("collection: the cash is with the rep", col?.status === "collected" && !col?.confirmed_by);
+  check("collection: the Accountant is not asked yet", (await notes(ACC, ID.repA1, "payment_awaiting_confirmation")) === 0);
+  failsOn("collection: cannot be confirmed before it is remitted", await as(ACC, `SELECT public.confirm_customer_payment($1)`, [col?.id]));
+  allowed("collection: the rep remits it", await as(ID.repA1, `SELECT public.remit_cash_to_accountant($1,null)`, [[col?.id]]));
   check("collection: the debt is unchanged while it waits (old: it dropped at once)", close(await balance(), owedBefore), `${owedBefore} → ${await balance()}`);
-  check("collection: the Accountant is asked to confirm", (await notes(ACC, col?.id, "payment_awaiting_confirmation")) === 1);
+  check("collection: the Accountant is asked to confirm", (await notes(ACC, ID.repA1, "payment_awaiting_confirmation")) === 1);
   denied("collection: a manager cannot confirm it", await as(ID.mgrA1, `SELECT public.confirm_customer_payment($1)`, [col?.id]));
   allowed("collection: the Accountant confirms it", await as(ACC, `SELECT public.confirm_customer_payment($1)`, [col?.id]));
   check("collection: confirmed, the debt drops by ₦3,000", close(await balance(), owedBefore - 3000), `${owedBefore} → ${await balance()}`);
@@ -140,6 +144,7 @@ module.exports = async function phase3c(db, { ID }) {
 
   const col2 = (allowed("the rep records another ₦1,000",
     await as(ID.repA1, `SELECT * FROM public.record_customer_payment($1,1000,'cash',null,CURRENT_DATE,null,null,null)`, [cust.id])) ?? [])[0];
+  allowed("the rep remits it too", await as(ID.repA1, `SELECT public.remit_cash_to_accountant($1,null)`, [[col2?.id]]));
   allowed("the Accountant declines it", await as(ACC, `SELECT public.decline_customer_payment($1,'Not received')`, [col2?.id]));
   check("a declined collection leaves the debt as it was", close(await balance(), owedBefore - 3000));
 
