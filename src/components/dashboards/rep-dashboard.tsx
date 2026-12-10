@@ -21,6 +21,10 @@ import { PlaceOrderDialog } from "@/components/orders/place-order-dialog";
 import { outcomeLabel } from "@/components/visits/visit-panel";
 import { EmptyState, ErrorState, MetricCard, UserAvatar } from "@/components/shared";
 import { StatusBadge } from "@/components/kit/status-badge";
+import { ConfirmDialog } from "@/components/kit/confirm-dialog";
+import { toast } from "sonner";
+import { useRemitCash } from "@/hooks/use-customer-payments";
+import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
 import { Button } from "@/components/ui/button";
 import { useLiveWorkspace } from "@/hooks/use-live-workspace";
 import { orderTotal, useCustomerOrders } from "@/hooks/use-orders";
@@ -44,7 +48,7 @@ import {
   formatPercent,
   formatTime,
 } from "@/lib/format";
-import { getDebtors, getRepCashHeld } from "@/lib/money-desk";
+import { getDebtors, getRepCashHeld, getRepCollected } from "@/lib/money-desk";
 import { getAccessScope, useCurrentUserId } from "@/lib/session";
 
 /*
@@ -86,6 +90,9 @@ function RepDashboardContent() {
   const { db } = useLiveWorkspace({ activities: true });
   const scope = getAccessScope(db, useCurrentUserId());
   const [orderOpen, setOrderOpen] = useState(false);
+  const [remitOpen, setRemitOpen] = useState(false);
+  const remit = useRemitCash();
+  const remitKey = useIdempotencyKey(remitOpen);
   const { data: orders = [], isLoading: loadingOrders, error: ordersError } = useCustomerOrders();
   const repId = scope.user.id;
   const today = db.tenant.referenceDate;
@@ -128,6 +135,7 @@ function RepDashboardContent() {
       awaiting: getAwaitingForRep(db, repId),
       suppliedMonth: getSalesRevenue(db, { repId, range: monthSoFar }),
       cashHeld: getRepCashHeld(db, repId),
+      toRemit: getRepCollected(db, repId),
       myOrders,
       ordersToday,
       ordersTodayValue: ordersToday.reduce((s, o) => s + orderTotal(o), 0),
@@ -155,6 +163,7 @@ function RepDashboardContent() {
   const reached = d.progress.target ? (achieved / d.progress.target) * 100 : 0;
   const ahead = achieved >= d.expected;
   const openVisit = open.data;
+  const remitTotal = d.toRemit.reduce((s, p) => s + p.amount, 0);
   const owedTotal = d.debtors.reduce((s, x) => s + x.owed, 0);
 
   return (
@@ -321,8 +330,8 @@ function RepDashboardContent() {
               </p>
               <p className="text-caption text-muted-foreground">
                 {d.cashHeld > 0
-                  ? "Hand it to the accountant. It counts as your sales once confirmed."
-                  : "Nothing to hand in."}
+                  ? "Remit it to the accountant. It counts as your sales once confirmed."
+                  : "Nothing to remit."}
               </p>
             </div>
           </div>
@@ -332,11 +341,34 @@ function RepDashboardContent() {
                 ? `${formatCompactNaira(d.awaiting)} awaiting confirmation`
                 : "All confirmed"}
             </StatusBadge>
+            {remitTotal > 0 && (
+              <Button className="min-h-12 sm:min-h-9" onClick={() => setRemitOpen(true)}>
+                <HandCoins />
+                Remit to accountant
+              </Button>
+            )}
             <Button asChild variant="secondary" className="min-h-12 sm:min-h-9">
               <Link to="/payment">My payments</Link>
             </Button>
           </div>
         </section>
+        <ConfirmDialog
+          open={remitOpen}
+          onOpenChange={setRemitOpen}
+          tone="primary"
+          title={`Remit ${formatNaira(remitTotal)} to the accountant?`}
+          description={`Hand the cash to the accountant now. ${d.toRemit.length} payment${d.toRemit.length === 1 ? "" : "s"} move to "Awaiting confirmation"; each comes off the customer's debt, and counts as your sales, once the accountant confirms it.`}
+          confirmLabel="Remit cash"
+          onConfirm={async () => {
+            const r = await remit.mutateAsync({
+              p_payment_ids: d.toRemit.map((p) => p.id),
+              p_idempotency_key: remitKey,
+            });
+            toast.success(`${formatNaira(Number(r.total))} remitted`, {
+              description: "The accountant has been told. You'll be notified when it is confirmed.",
+            });
+          }}
+        />
 
         {/* ---- 6. Today's visits, 7. customers who owe ---- */}
         <div className="grid gap-4 lg:grid-cols-2">

@@ -541,6 +541,15 @@ export type PlannedRpcs = {
     p_order_id: string;
     p_reason: string;
   };
+  /**
+   * Phase 3 flow (0066): the rep hands cash to the Accountant. The chosen collections
+   * (all of the rep's cash when null) move from "with the rep" to awaiting confirmation.
+   * Returns { count, total }.
+   */
+  remit_cash_to_accountant: {
+    p_payment_ids: string[] | null;
+    p_idempotency_key: string;
+  };
   /** Phase 3c: the Accountant or Owner records money received in the company account (confirmed at once). */
   record_received_payment: {
     p_customer_id: string;

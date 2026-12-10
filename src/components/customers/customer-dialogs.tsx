@@ -271,10 +271,15 @@ export function RecordCustomerPaymentDialog({
       setErrors(result.errors);
       return;
     }
-    toast.success(
-      mode === "received" ? "Payment recorded · confirmed" : "Payment recorded · awaiting the accountant's confirmation",
-      mode === "received" ? undefined : { description: "It comes off the customer's debt once the accountant confirms it." },
-    );
+    if (mode === "received") toast.success("Payment recorded · confirmed");
+    else if (isStorekeeper)
+      toast.success("Payment recorded · awaiting the accountant's confirmation", {
+        description: "It comes off the customer's debt once the accountant confirms it.",
+      });
+    else
+      toast.success("Cash recorded · with you", {
+        description: "Remit it to the accountant from your Today screen. It counts once the accountant confirms it.",
+      });
     onOpenChange(false);
   };
   return (
@@ -287,7 +292,7 @@ export function RecordCustomerPaymentDialog({
               ? `${target ? `${target.name}. ` : ""}Money that reached the company account. It is confirmed as you record it, and the customer's rep is told.`
               : mode === "warehouse"
                 ? `${target?.name ?? ""}. Comes off the customer's debt once the accountant confirms it.`
-                : `${target?.name ?? ""}. Hand the money to the accountant: it comes off the customer's debt, and counts as your sales, once the accountant confirms it.`}
+                : `${target?.name ?? ""}. Cash you collected stays with you until you remit it to the accountant. It comes off the customer's debt, and counts as your sales, once the accountant confirms it. Transfers go straight into the company account; the accountant records them.`}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -322,6 +327,12 @@ export function RecordCustomerPaymentDialog({
               aria-label="Payment date"
             />
           </Field>
+          {/* Phase 3 flow (0066): reps record cash only. */}
+          {mode === "rep" ? (
+            <Field label="Method" error={errors.method}>
+              <Input value="Cash" readOnly aria-label="Method" />
+            </Field>
+          ) : (
           <Field label="Method *" error={errors.method}>
             <FilterSelect
               label="Method"
@@ -334,6 +345,7 @@ export function RecordCustomerPaymentDialog({
               ]}
             />
           </Field>
+          )}
           <Field label={`${mode === "received" ? "Bank reference" : "Reference"}${method === "transfer" ? " *" : ""}`} error={errors.reference}>
             <Input
               value={reference}

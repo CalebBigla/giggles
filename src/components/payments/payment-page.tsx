@@ -36,7 +36,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import type { CustomerPayment, Db, Payment, PaymentStatus } from "@/data/mock-db";
+import type { CustomerPayment, CustomerPaymentStatus, Db, Payment } from "@/data/mock-db";
 import { saleTotal } from "@/lib/calculations";
 import { orderIdOf } from "@/lib/customer-calculations";
 import { formatDate, formatNaira, formatTime } from "@/lib/format";
@@ -69,13 +69,14 @@ import {
   type FieldErrors,
 } from "@/lib/validation";
 
-const tone: Record<PaymentStatus, string> = {
+const tone: Record<CustomerPaymentStatus, string> = {
+  collected: "border-primary/30 bg-primary/5 text-primary",
   submitted: "border-warning/40 bg-warning/10 text-warning",
   acknowledged: "border-primary/30 bg-primary/5 text-primary",
   declined: "border-destructive/30 bg-destructive/5 text-destructive",
   confirmed: "border-success/30 bg-success/5 text-success",
 };
-export function PaymentStatusBadge({ status, voided = false }: { status: PaymentStatus; voided?: boolean }) {
+export function PaymentStatusBadge({ status, voided = false }: { status: CustomerPaymentStatus; voided?: boolean }) {
   return (
     <Badge variant="secondary" className={`whitespace-nowrap font-medium ${tone[status]}`}>
       {voided ? "Voided" : paymentStatusLabel[status]}

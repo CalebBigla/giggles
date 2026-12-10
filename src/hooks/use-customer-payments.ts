@@ -93,6 +93,21 @@ export const useDeclineCustomerPayment = () => useCustomerPaymentMutation("decli
 /** The Accountant or Owner voids a confirmed payment (RPC void_customer_payment). */
 export const useVoidCustomerPayment = () => useCustomerPaymentMutation("void_customer_payment");
 
+/** Phase 3 flow (0066): the rep remits cash to the Accountant (RPC remit_cash_to_accountant). */
+export function useRemitCash() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (args: PlannedRpcs["remit_cash_to_accountant"]) =>
+      (await callRpc("remit_cash_to_accountant", args)) as unknown as { count: number; total: number },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.customerPayments.root() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.notifications.root() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.activities.all(user?.tenantId ?? "") });
+    },
+  });
+}
+
 /** Walk-in takings (Phase 3c): confirming or declining changes sales, money figures and notifications. */
 function useWalkInMutation<N extends "confirm_walk_in_sale" | "decline_walk_in_sale">(name: N) {
   const { user } = useAuth();

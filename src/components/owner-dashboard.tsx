@@ -193,7 +193,7 @@ function OwnerDashboardContent() {
         <Panel
           className="xl:col-span-2"
           title="Customer orders"
-          subtitle={`${rangeLabel} · ${pending} to fulfil · ${toAcknowledge} to acknowledge`}
+          subtitle={`${rangeLabel} · ${pending} to fulfil · ${toAcknowledge} on the way`}
           action={<Button variant="ghost" size="sm" asChild><Link to="/orders">View all</Link></Button>}
         >
           {orders.length ? (

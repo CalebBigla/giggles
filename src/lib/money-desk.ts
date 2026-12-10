@@ -28,10 +28,11 @@ import { addDays, daysBetween, type DateRange } from "@/lib/dates";
 import { getPaymentEntriesForScope, getRepBalance } from "@/lib/payment-calculations";
 import type { AccessScope } from "@/lib/session";
 
-export type MoneyState = "pending" | "with_rep" | "confirmed" | "declined" | "voided";
+export type MoneyState = "held" | "pending" | "with_rep" | "confirmed" | "declined" | "voided";
 export const moneyStateLabel: Record<MoneyState, string> = {
+  held: "With rep",
   pending: "Awaiting confirmation",
-  with_rep: "Collected by rep",
+  with_rep: "Collected by rep (old flow)",
   confirmed: "Confirmed",
   declined: "Declined",
   voided: "Voided",
@@ -40,6 +41,7 @@ export const moneyStateTone: Record<
   MoneyState,
   "warning" | "info" | "success" | "danger" | "neutral"
 > = {
+  held: "info",
   pending: "warning",
   with_rep: "info",
   confirmed: "success",
@@ -48,7 +50,9 @@ export const moneyStateTone: Record<
 };
 
 /**
- * The state of a customer payment. "with_rep" is the old flow only: credited at once
+ * The state of a customer payment. "held" (0066): cash a rep collected and has not
+ * remitted yet; "pending": remitted (or recorded by the storekeeper), waiting for the
+ * Accountant. "with_rep" is the old flow only: credited at once
  * because the rep confirmed their own collection. Money the Accountant or Owner
  * recorded themselves (record_received_payment) is confirmed.
  */
@@ -57,6 +61,7 @@ export function moneyStateOf(
   receiverRole?: User["role"] | null,
 ): MoneyState {
   if (p.status === "declined") return p.confirmedAt ? "voided" : "declined";
+  if (p.status === "collected") return "held";
   if (p.status === "submitted" || p.status === "acknowledged") return "pending";
   const selfConfirmed = !!p.confirmedBy && p.confirmedBy === p.receivedBy;
   return selfConfirmed && receiverRole !== "owner" && receiverRole !== "accountant"
@@ -171,21 +176,14 @@ const repsInScope = (db: Db, scope: AccessScope) =>
       (scope.branchIds === null || (!!u.branchId && scope.branchIds.includes(u.branchId))),
   );
 
-/** Cash each rep collected that the Accountant has not confirmed yet (Phase 3c), any date. */
-function pendingRepCash(db: Db, repId: string) {
-  return db.customerPayments
-    .filter(
-      (p) =>
-        p.tenantId === db.tenant.id &&
-        p.receivedBy === repId &&
-        p.method === "cash" &&
-        (p.status === "submitted" || p.status === "acknowledged"),
-    )
-    .reduce((s, p) => s + p.amount, 0);
-}
-/** Cash a rep holds: collections waiting for confirmation + old-flow collections not handed in. */
+/** Cash a rep collected and has not remitted to the Accountant yet (0066), any date. */
+export const getRepCollected = (db: Db, repId: string) =>
+  db.customerPayments.filter(
+    (p) => p.tenantId === db.tenant.id && p.receivedBy === repId && p.status === "collected",
+  );
+/** Cash a rep holds: collections not remitted yet + old-flow collections not handed in. */
 export const getRepCashHeld = (db: Db, repId: string) =>
-  pendingRepCash(db, repId) + Math.max(getRepBalance(db, repId), 0);
+  getRepCollected(db, repId).reduce((s, p) => s + p.amount, 0) + Math.max(getRepBalance(db, repId), 0);
 
 /** Hand-ins (rep pay-ins) waiting for the Accountant, any date. */
 export function getPendingHandIns(db: Db, scope: AccessScope) {
@@ -232,6 +230,7 @@ export function getMoneySummary(db: Db, scope: AccessScope, range: DateRange) {
         !!s.customerId &&
         customerIds.has(s.customerId) &&
         s.status === "completed" &&
+        !s.awaitingDelivery &&
         s.saleDate >= range.from &&
         s.saleDate <= range.to,
     )
@@ -496,6 +495,7 @@ export function getSalesByRep(db: Db, scope: AccessScope, range: DateRange): Rep
               s.tenantId === db.tenant.id &&
               !!s.customerId &&
               s.status === "completed" &&
+              !s.awaitingDelivery &&
               s.saleDate >= range.from &&
               s.saleDate <= range.to &&
               s.salesRepId === r.id,

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "@tanstack/react-router";
 import { isEnabled, needsBranchPicker, showBranches } from "@/lib/features";
-import { ArrowLeft, Loader2, Plus, Send, Trash2 } from "lucide-react";
+import { ArrowLeft, Loader2, MapPin, Plus, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { FieldError, FilterSelect } from "@/components/shared";
@@ -12,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { Db } from "@/data/mock-db";
 import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
 import { usePlaceOrder } from "@/hooks/use-orders";
+import { useOpenVisit } from "@/hooks/use-visits";
 import { getCustomersForScope } from "@/lib/customer-calculations";
 import { formatNaira, formatNumber } from "@/lib/format";
 import { getAvailableStock } from "@/lib/inventory-calculations";
@@ -25,13 +27,31 @@ type Line = { key: number; productId: string; quantity: string };
  * (on hand minus units reserved for other orders) and refuses more than that; the
  * server checks again with the stock locked. Promo items the branch has can go on
  * the order at no charge. The storekeeper then fulfils it.
+ *
+ * Phase 3 flow (0066): an order is raised inside the rep's open visit, for that visit's
+ * customer. Without one, the dialog asks the rep to check in first (the server refuses
+ * too).
  */
 export function PlaceOrderDialog({ open, onOpenChange, db, scope, presetCustomerId }: {
   open: boolean; onOpenChange: (o: boolean) => void; db: Db; scope: AccessScope; presetCustomerId?: string | undefined;
 }) {
   const place = usePlaceOrder();
   const idempotencyKey = useIdempotencyKey(open);
-  const [customerId, setCustomerId] = useState("");
+  const openVisit = useOpenVisit();
+  const visit = openVisit.data ?? null;
+  const [pickedId, setCustomerId] = useState("");
+  const customerId = visit?.customerId ?? pickedId;
+  const visitCustomerName = visit ? (db.customers.find((c) => c.id === visit.customerId)?.name ?? "this customer") : "";
+  const blocked: "loading" | "none" | "elsewhere" | null =
+    scope.user.role !== "sales_rep"
+      ? null
+      : openVisit.isLoading
+        ? "loading"
+        : !visit
+          ? "none"
+          : presetCustomerId && presetCustomerId !== visit.customerId
+            ? "elsewhere"
+            : null;
   const [lines, setLines] = useState<Line[]>([{ key: 1, productId: "", quantity: "1" }]);
   const [nextKey, setNextKey] = useState(2);
   const [note, setNote] = useState("");
@@ -115,6 +135,33 @@ export function PlaceOrderDialog({ open, onOpenChange, db, scope, presetCustomer
               : `${showBranches() ? `The ${branch?.name ?? "branch"} storekeeper` : "The storekeeper"} fulfils the order. You can only order what is available now.`}
           </DialogDescription>
         </DialogHeader>
+        {blocked ? (
+          <div className="space-y-4">
+            <div className="flex items-start gap-3 rounded-lg border border-warning/40 bg-warning-soft p-4 text-sm">
+              <MapPin className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+              <p>
+                {blocked === "loading"
+                  ? "Checking your visit…"
+                  : blocked === "elsewhere"
+                    ? `You are checked in at ${visitCustomerName}. Check out there first, then check in at this customer to raise their order.`
+                    : "Orders are raised inside a visit. Check in at the customer first, then raise the order."}
+              </p>
+            </div>
+            {blocked !== "loading" && (
+              <DialogFooter>
+                <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
+                  Close
+                </Button>
+                <Button asChild>
+                  <Link to="/visits" onClick={() => onOpenChange(false)}>
+                    <MapPin />
+                    {blocked === "elsewhere" ? "Go to my visit" : "Check in"}
+                  </Link>
+                </Button>
+              </DialogFooter>
+            )}
+          </div>
+        ) : (
         <form onSubmit={(e) => void submit(e)} className="space-y-4" noValidate>
           {reviewing ? (
             <div className="space-y-3">
@@ -139,7 +186,7 @@ export function PlaceOrderDialog({ open, onOpenChange, db, scope, presetCustomer
             <>
               <div>
                 <Label className="text-xs">Customer *</Label>
-                {presetCustomerId ? (
+                {presetCustomerId || visit ? (
                   <p className="mt-1.5 rounded-md border border-border px-3 py-2 text-xs font-semibold">{customer?.name ?? "Customer"}</p>
                 ) : (
                   <div className="mt-1.5">
@@ -214,6 +261,7 @@ export function PlaceOrderDialog({ open, onOpenChange, db, scope, presetCustomer
             </Button>
           </DialogFooter>
         </form>
+        )}
       </DialogContent>
     </Dialog>
   );

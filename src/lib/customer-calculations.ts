@@ -52,7 +52,8 @@ export function getCustomersForScope(db: Db, scope: AccessScope) {
 
 export const getCustomerOrderLines = (db: Db, customerId: string) =>
   db.sales.filter(
-    (s) => s.tenantId === db.tenant.id && s.customerId === customerId && s.status === "completed",
+    // Supplied lines only: goods still on the way are not owed yet (0066).
+    (s) => s.tenantId === db.tenant.id && s.customerId === customerId && s.status === "completed" && !s.awaitingDelivery,
   );
 
 export const getCustomerPayments = (db: Db, customerId: string) =>

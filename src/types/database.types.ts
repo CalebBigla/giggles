@@ -70,6 +70,7 @@ export type Database = {
       }
       customer_orders: {
         Row: {
+          visit_id: string | null
           acknowledged_at: string | null
           acknowledged_by: string | null
           branch_id: string
@@ -333,6 +334,7 @@ export type Database = {
       }
       customer_payments: {
         Row: {
+          remitted_at: string | null
           acknowledged_at: string | null
           acknowledged_by: string | null
           amount: number
@@ -359,6 +361,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          remitted_at?: string | null
           acknowledged_at?: string | null
           acknowledged_by?: string | null
           amount: number
@@ -385,6 +388,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          remitted_at?: string | null
           acknowledged_at?: string | null
           acknowledged_by?: string | null
           amount?: number
@@ -1354,6 +1358,8 @@ export type Database = {
       }
       sales: {
         Row: {
+          awaiting_delivery: boolean
+          delivered_at: string | null
           discount_amount: number
           discount_type: string | null
           discount_value: number | null
@@ -1384,6 +1390,8 @@ export type Database = {
           walk_in_phone: string | null
         }
         Insert: {
+          awaiting_delivery?: boolean
+          delivered_at?: string | null
           discount_amount?: number
           discount_type?: string | null
           discount_value?: number | null
@@ -1410,6 +1418,8 @@ export type Database = {
           money_status?: string | null
         }
         Update: {
+          awaiting_delivery?: boolean
+          delivered_at?: string | null
           discount_amount?: number
           discount_type?: string | null
           discount_value?: number | null

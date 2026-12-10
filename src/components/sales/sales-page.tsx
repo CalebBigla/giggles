@@ -65,6 +65,12 @@ function saleStatusView(s: Sale) {
     return { label: "Awaiting confirmation", className: "status-warning" };
   if (s.status === "completed" && !s.customerId && s.moneyStatus === "declined")
     return { label: "Declined", className: "status-danger" };
+  // Phase 3 flow (0066): a customer's order line is on the way until the rep delivers it,
+  // then supplied (owed). It counts as a sale once the Accountant confirms the money.
+  if (s.status === "completed" && s.customerId)
+    return s.awaitingDelivery
+      ? { label: "On the way", className: "status-warning" }
+      : { label: "Supplied", className: "status-success" };
   return { label: statusLabel[s.status], className: statusClass[s.status] };
 }
 const PAGE = 25;
@@ -254,7 +260,11 @@ export function SalesPage() {
   return (
     <AppShell
       title={scope.repId ? "My sales" : "Sales"}
-      subtitle={scope.repId ? `Only sales you recorded · ${rangeLabel}` : rangeLabel}
+      subtitle={
+        scope.repId
+          ? `Goods supplied to your customers · they count as sales once the accountant confirms the money · ${rangeLabel}`
+          : rangeLabel
+      }
       showSubtitle
       headerExtra={
         <PeriodFilter

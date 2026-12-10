@@ -113,10 +113,13 @@ describe("customer payments count once confirmed", () => {
     expect(s.pending.walkIns).toEqual({ total: 8000, count: 1 });
     expect([s.pending.total, s.pending.count, s.pending.cash]).toEqual([28000, 2, 28000]);
   });
-  test("cash the rep holds: 20,000 waiting + 3,000 old-flow = 23,000", () => {
-    expect(getRepCashHeld(db, REP.id)).toBe(23000);
-    expect(getMoneySummary(db, accScope, RANGE).withReps).toBe(23000);
-    expect(getCashWithReps(db, accScope).map((r) => [r.repId, r.holding])).toEqual([[REP.id, 23000]]);
+  // Old (Phase 3c): the waiting 20,000 was still counted as with the rep. New (0066): a
+  // submitted collection has been remitted to the Accountant; only the old-flow 3,000
+  // (and any "collected" cash, none here) is still with the rep.
+  test("cash the rep holds: the remitted 20,000 is with the Accountant; 3,000 old-flow stays", () => {
+    expect(getRepCashHeld(db, REP.id)).toBe(3000);
+    expect(getMoneySummary(db, accScope, RANGE).withReps).toBe(3000);
+    expect(getCashWithReps(db, accScope).map((r) => [r.repId, r.holding])).toEqual([[REP.id, 3000]]);
   });
 });
 

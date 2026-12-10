@@ -141,8 +141,17 @@ export type Sale = {
   moneyConfirmedBy?: string;
   moneyDeclineReason?: string;
   walkInPhone?: string;
+  /**
+   * Phase 3 flow (0066): an order line the storekeeper fulfilled that the rep has not
+   * delivered yet. On the way: not supplied, not a debt, not a sale.
+   */
+  awaitingDelivery?: boolean;
+  /** When the rep confirmed delivery of this order line. */
+  deliveredAt?: string;
 };
 export type PaymentStatus = "submitted" | "acknowledged" | "declined" | "confirmed";
+/** A customer payment also has "collected": cash still with the rep, not yet remitted (0066). */
+export type CustomerPaymentStatus = PaymentStatus | "collected";
 /** Cash and transfer are submitted values; total sales and outstanding are always derived. */
 export type Payment = {
   id: string;
@@ -207,8 +216,10 @@ export type CustomerPayment = {
   receivedBy: string;
   orderId?: string;
   paymentDate: string;
-  status: PaymentStatus;
+  status: CustomerPaymentStatus;
   submittedAt: string;
+  /** When the rep handed this cash to the Accountant (0066). */
+  remittedAt?: string;
   acknowledgedAt?: string;
   acknowledgedBy?: string;
   confirmedAt?: string;
@@ -253,7 +264,8 @@ export type NotificationType =
   | "order_cancelled"
   | "order_voided"
   /** order prices (20261127100000) */
-  | "order_price_changed";
+  | "order_price_changed"
+  | "order_delivered";
 /** Notifications-ready rows for the next approver; delivery is added later. */
 export type AppNotification = {
   id: string;

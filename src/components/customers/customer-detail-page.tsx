@@ -313,7 +313,7 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
             <Panel
               className="mb-4"
               title="Orders in progress"
-              subtitle="Raised by the rep, fulfilled by the storekeeper, then acknowledged by the rep"
+              subtitle="Raised by the rep, fulfilled by the storekeeper, then delivered by the rep (owed from delivery)"
             >
               <ul className="divide-y divide-border">
                 {inProgress.map((o) => (

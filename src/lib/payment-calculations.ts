@@ -1,5 +1,6 @@
 import type {
   CustomerPayment,
+  CustomerPaymentStatus,
   Db,
   ManagerRemittance,
   Payment,
@@ -297,7 +298,7 @@ export type PaymentEntry = {
   reference?: string | undefined;
   proofName?: string | undefined;
   note?: string | undefined;
-  status: PaymentStatus;
+  status: CustomerPaymentStatus;
   /** the last person who acted on the payment */
   handledBy: string;
   declineReason?: string | undefined;
@@ -307,7 +308,8 @@ export type PaymentEntry = {
   cashOnly: boolean;
   trail: PaymentTrailStep[];
 };
-export const paymentStatusLabel: Record<PaymentStatus, string> = {
+export const paymentStatusLabel: Record<CustomerPaymentStatus, string> = {
+  collected: "With rep",
   submitted: "Awaiting confirmation",
   acknowledged: "Awaiting confirmation",
   confirmed: "Confirmed",

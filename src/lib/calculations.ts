@@ -18,7 +18,10 @@ export type SalesFilters = {
   /** walk_in = no customerId, customer = account order */
   saleType?: "walk_in" | "customer" | undefined;
   includeNonCompleted?: boolean;
-  /** Walk-in takings still waiting for (or declined by) the Accountant; left out by default (Phase 3c). */
+  /**
+   * Lines that are not counted yet: walk-in takings waiting for (or declined by) the
+   * Accountant (Phase 3c) and order lines still on the way (0066). Left out by default.
+   */
   includeUnconfirmed?: boolean;
   /** Free promo lines are not sales, so counts and unit totals leave them out by default. */
   includePromo?: boolean;
@@ -46,9 +49,18 @@ export const saleGross = (sale: Pick<Sale, "quantity" | "unitPrice"> & Returned)
  */
 export const isUnconfirmedWalkIn = (sale: Pick<Sale, "customerId" | "moneyStatus">) =>
   !sale.customerId && (sale.moneyStatus === "pending" || sale.moneyStatus === "declined");
-/** A completed line that counts as a sale: every completed line except unconfirmed walk-ins. */
-export const countsAsSale = (sale: Pick<Sale, "status" | "customerId" | "moneyStatus">) =>
-  sale.status === "completed" && !isUnconfirmedWalkIn(sale);
+/**
+ * Phase 3 flow (0066): an order line the storekeeper fulfilled that the rep has not
+ * delivered yet. The goods are on the way: not supplied, not a debt, not a sale.
+ */
+export const isAwaitingDelivery = (sale: Pick<Sale, "status" | "awaitingDelivery">) =>
+  sale.status === "completed" && !!sale.awaitingDelivery;
+/**
+ * A completed line that counts as supplied (a sale line on the customer's account):
+ * every completed line except unconfirmed walk-ins and goods still on the way.
+ */
+export const countsAsSale = (sale: Pick<Sale, "status" | "customerId" | "moneyStatus" | "awaitingDelivery">) =>
+  sale.status === "completed" && !isUnconfirmedWalkIn(sale) && !sale.awaitingDelivery;
 export const inRange = (date: string, range?: DateRange) =>
   !range || (date >= range.from && date <= range.to);
 
@@ -56,7 +68,8 @@ export function filterSales(db: Db, f: SalesFilters = {}): Sale[] {
   return db.sales.filter(
     (s) =>
       s.tenantId === db.tenant.id &&
-      (f.includeNonCompleted || (s.status === "completed" && (f.includeUnconfirmed || !isUnconfirmedWalkIn(s)))) &&
+      (f.includeNonCompleted ||
+        (s.status === "completed" && (f.includeUnconfirmed || (!isUnconfirmedWalkIn(s) && !s.awaitingDelivery)))) &&
       (f.includePromo || !s.isPromo) &&
       inRange(s.saleDate, f.range) &&
       (!f.branchId || s.branchId === f.branchId) &&

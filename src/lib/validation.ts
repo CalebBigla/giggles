@@ -248,6 +248,9 @@ export function validateCustomerPayment(db: Db, scope: AccessScope, input: Custo
   if (!Number.isFinite(input.amount) || input.amount <= 0) errors.amount = "Amount must be greater than zero";
   if (input.method !== "cash" && input.method !== "transfer") errors.method = "Choose a method";
   if (input.method === "transfer" && !input.reference?.trim()) errors.reference = "A transfer reference is required";
+  // Phase 3 flow (0066): transfers go straight into the company account; the accountant records them.
+  if (scope.user.role === "sales_rep" && input.method === "transfer")
+    errors.method = "Transfers go straight into the company account. The accountant records them";
   if (!isValidDate(input.paymentDate) || input.paymentDate > db.tenant.referenceDate) errors.paymentDate = "Enter a valid date (not in the future)";
   if (!db.branches.find((b) => b.id === scope.user.branchId)?.managerId) errors.form = "A branch manager must be assigned first";
   return hasErrors(errors) ? errors : null;
@@ -306,7 +309,7 @@ export function validatePaymentSubmission(db: Db, scope: AccessScope, input: Pay
   return hasErrors(errors) ? errors : null;
 }
 
-type ChainPayment = (Payment | CustomerPayment) & { status: Payment["status"] };
+type ChainPayment = Payment | CustomerPayment;
 
 /**
  * Who may act on a payment (Phase 3, migration 0063): only the Accountant or the

@@ -41,7 +41,7 @@ import { buildMoneyWorkbook, downloadWorkbook } from "@/lib/money-export";
 import type { AccessScope } from "@/lib/session";
 
 export type MoneyAction = "confirm" | "decline" | "void";
-const STATES: MoneyState[] = ["pending", "with_rep", "confirmed", "declined", "voided"];
+const STATES: MoneyState[] = ["held", "pending", "with_rep", "confirmed", "declined", "voided"];
 
 /**
  * Payments module, customer side (Phase 3b): every payment from a customer, cash or
