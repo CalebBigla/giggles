@@ -18,7 +18,9 @@ import { CornerLink, DashCard, SyncBadge } from "@/components/dashboards/dash-ca
 import { OperationalSkeleton } from "./operational-dashboard-ui";
 import { OrderStatusBadge } from "@/components/orders/orders-page";
 import { PlaceOrderDialog } from "@/components/orders/place-order-dialog";
-import { outcomeLabel } from "@/components/visits/visit-panel";
+import { outcomeLabel } from "@/lib/visits";
+import { CheckOutDialog } from "@/components/visits/visit-flow";
+import { ordersInVisit } from "@/lib/visits";
 import { EmptyState, ErrorState, MetricCard, UserAvatar } from "@/components/shared";
 import { StatusBadge } from "@/components/kit/status-badge";
 import { ConfirmDialog } from "@/components/kit/confirm-dialog";
@@ -90,6 +92,7 @@ function RepDashboardContent() {
   const { db } = useLiveWorkspace({ activities: true });
   const scope = getAccessScope(db, useCurrentUserId());
   const [orderOpen, setOrderOpen] = useState(false);
+  const [checkOutOpen, setCheckOutOpen] = useState(false);
   const [remitOpen, setRemitOpen] = useState(false);
   const remit = useRemitCash();
   const remitKey = useIdempotencyKey(remitOpen);
@@ -207,8 +210,8 @@ function RepDashboardContent() {
                 <Plus />
                 Raise order
               </Button>
-              <Button asChild variant="secondary" className="min-h-12 sm:min-h-9">
-                <Link to="/visits">Check out</Link>
+              <Button variant="secondary" className="min-h-12 sm:min-h-9" onClick={() => setCheckOutOpen(true)}>
+                Check out
               </Button>
             </div>
           </section>
@@ -581,6 +584,16 @@ function RepDashboardContent() {
           </Button>
         </div>
         <PlaceOrderDialog open={orderOpen} onOpenChange={setOrderOpen} db={db} scope={scope} />
+        {openVisit && (
+          <CheckOutDialog
+            open={checkOutOpen}
+            onOpenChange={setCheckOutOpen}
+            visit={openVisit}
+            customerName={customerName(openVisit.customerId)}
+            ordersRaised={ordersInVisit(orders, openVisit).length}
+            cashCollected={0}
+          />
+        )}
       </div>
     </AppShell>
   );

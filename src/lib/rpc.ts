@@ -581,6 +581,8 @@ export type PlannedRpcs = {
   };
   revoke_team_invite: { p_invite_id: string };
   /** Rep checks in at one of their customers (device time and GPS). */
+  /** Visits left open on an earlier day: closed at the end of that day and flagged (0068). */
+  close_stale_visits: Record<string, never>;
   check_in_visit: {
     p_customer_id: string;
     p_lat: number | null;
@@ -657,7 +659,7 @@ export type PlannedRpcs = {
 };
 
 export type CustomerChannel = "modern_trade" | "general_trade";
-export type VisitOutcome = "order_taken" | "no_order" | "follow_up";
+export type VisitOutcome = "order_taken" | "no_order" | "follow_up" | "cash_only";
 export type ReportFilterArgs = {
   p_from: string;
   p_to: string;

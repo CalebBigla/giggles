@@ -133,6 +133,9 @@ async function main() {
     const taxPayroll = require(path.join(__dirname, "tax-payroll.test.cjs"));
     await taxPayroll(db, tests.result);
     failed += taxPayroll.result.failed;
+    const visitFlow = require(path.join(__dirname, "visit-flow.test.cjs"));
+    await visitFlow(db, tests.result);
+    failed += visitFlow.result.failed;
     if (process.argv.includes("--rls")) await require(path.join(__dirname, "rls-survey.cjs"))(db, tests.result);
   }
   await db.close();

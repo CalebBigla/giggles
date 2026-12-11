@@ -70,6 +70,7 @@ import { BRAND_NAME } from "@/lib/brand";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { DemoAccountBanner, DemoAccountMenu } from "@/components/demo-account-switcher";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
+import { OpenVisitBar } from "@/components/visits/visit-flow";
 
 /**
  * Phone bottom bar: the 4 places each role uses most. "More" opens the rest.
@@ -323,7 +324,13 @@ export function AppShell({
   // Screens update on their own when others change things (no manual refresh).
   useLiveUpdates();
   const [moreOpen, setMoreOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(sidebarCollapsedPreference ?? false);
+  const [sidebarCollapsed, setSidebarCollapsedState] = useState(sidebarCollapsedPreference ?? false);
+  // Width and padding glide only when the user toggles, never on page load.
+  const [sidebarAnimated, setSidebarAnimated] = useState(false);
+  const setSidebarCollapsed = (v: boolean) => {
+    setSidebarAnimated(true);
+    setSidebarCollapsedState(v);
+  };
   const [sidebarPreferenceReady, setSidebarPreferenceReady] = useState(sidebarCollapsedPreference !== null);
   useEffect(() => {
     if (sidebarCollapsedPreference !== null) return;
@@ -332,7 +339,7 @@ export function AppShell({
     } catch {
       sidebarCollapsedPreference = false;
     }
-    setSidebarCollapsed(sidebarCollapsedPreference);
+    setSidebarCollapsedState(sidebarCollapsedPreference);
     setSidebarPreferenceReady(true);
   }, []);
   useEffect(() => {
@@ -383,6 +390,7 @@ export function AppShell({
     section.items.some((i) => i.to && (i.to === "/" ? pathname === "/" : pathname.startsWith(i.to))),
   )?.title;
   const collapsedLg = sidebarCollapsed;
+  const sidebarMotion = sidebarAnimated ? "sidebar-glide" : "";
   const roleName = roleLabel[scope.user.role];
 
   return (
@@ -390,7 +398,7 @@ export function AppShell({
       {/* Inset sidebar: a rounded panel floating on the canvas. Tablet = icon rail; desktop follows the saved preference. */}
       <aside
         aria-label="Main navigation"
-        className={`fixed inset-y-3 left-3 z-40 hidden w-16 flex-col rounded-2xl border border-sidebar-border bg-sidebar text-sidebar-foreground shadow-panel md:flex ${collapsedLg ? "" : "lg:w-64"}`}
+        className={`fixed inset-y-3 left-3 z-40 hidden w-16 flex-col rounded-2xl border border-sidebar-border bg-sidebar text-sidebar-foreground shadow-panel md:flex ${collapsedLg ? "" : "lg:w-64"} ${sidebarMotion}`}
       >
         <div className={`flex h-16 shrink-0 items-center gap-2 px-4 ${collapsedLg ? "justify-center px-0" : "justify-center lg:justify-between"}`}>
           <Wordmark compact={collapsedLg} />
@@ -443,7 +451,7 @@ export function AppShell({
         </div>
       </aside>
 
-      <div className={`md:pl-[5.5rem] ${collapsedLg ? "" : "lg:pl-[17.5rem]"}`}>
+      <div className={`md:pl-[5.5rem] ${collapsedLg ? "" : "lg:pl-[17.5rem]"} ${sidebarMotion}`}>
         {/* Header bar on every page: breadcrumb + title on the left, page actions and account on the right; the filter bar below when the page has one. */}
         <header className="sticky top-0 z-30 border-b border-border bg-background px-4 sm:px-6 lg:px-8">
           <div className="flex min-h-16 items-center gap-3 py-2.5">
@@ -481,6 +489,7 @@ export function AppShell({
           ) : (
             <>
               {(headerExtra || actions) && <div className="mb-5 flex flex-wrap items-center gap-2 lg:hidden">{headerExtra}{actions}</div>}
+              {scope.user.role === "sales_rep" && <OpenVisitBar />}
               <div className={`page-enter ${enterFrom}`}>{children}</div>
             </>
           )}

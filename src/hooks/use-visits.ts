@@ -1,5 +1,7 @@
 /** Rep customer visits: check in / check out and the manager's daily view. */
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/auth-context";
 import { callRpc, type PlannedRpcs, type VisitOutcome } from "@/lib/rpc";
@@ -16,6 +18,11 @@ export type Visit = {
   accuracy: number | null;
   outcome: VisitOutcome | null;
   note: string | null;
+  /** Closed at the end of its day because it was left open (0068). */
+  autoClosed: boolean;
+  checkInDeviceAt: string | null;
+  checkInReceivedAt: string | null;
+  checkOutDeviceAt: string | null;
 };
 
 const visitKeys = {
@@ -27,11 +34,15 @@ type VisitRow = {
   id: string; customer_id: string; rep_id: string; check_in_at: string; check_out_at: string | null;
   check_in_lat: number | null; check_in_lng: number | null; check_in_accuracy: number | null;
   outcome: string | null; note: string | null;
+  auto_closed?: boolean | null; check_in_device_at?: string | null; check_in_received_at?: string | null;
+  check_out_device_at?: string | null;
 };
 const toVisit = (r: VisitRow): Visit => ({
   id: r.id, customerId: r.customer_id, repId: r.rep_id, checkInAt: r.check_in_at, checkOutAt: r.check_out_at,
   lat: r.check_in_lat, lng: r.check_in_lng, accuracy: r.check_in_accuracy,
   outcome: (r.outcome as VisitOutcome | null) ?? null, note: r.note,
+  autoClosed: !!r.auto_closed, checkInDeviceAt: r.check_in_device_at ?? null,
+  checkInReceivedAt: r.check_in_received_at ?? null, checkOutDeviceAt: r.check_out_device_at ?? null,
 });
 
 /** Visits that started on one calendar day (local time). RLS limits reps to their own. */
@@ -77,6 +88,30 @@ function useVisitMutation<N extends "check_in_visit" | "check_out_visit">(name: 
 export const useCheckIn = () => useVisitMutation("check_in_visit");
 export const useCheckOut = () => useVisitMutation("check_out_visit");
 
+/**
+ * Close visits left open on an earlier day (once per page load): the Owner and managers
+ * for the business, a rep for themselves. Before 0068 is applied this quietly does nothing.
+ */
+export function useCloseStaleVisits(enabled: boolean) {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: ["visits-close-stale", user?.id ?? ""],
+    enabled: enabled && !!user?.id,
+    staleTime: Infinity,
+    retry: false,
+    queryFn: async () => {
+      try {
+        const n = Number(await callRpc("close_stale_visits", {}));
+        if (n > 0) void queryClient.invalidateQueries({ queryKey: visitKeys.root });
+        return n;
+      } catch {
+        return 0;
+      }
+    },
+  });
+}
+
 /** Browser location, or nulls when the user refuses or the device cannot tell. */
 export function currentPosition(): Promise<{ lat: number | null; lng: number | null; accuracy: number | null; denied: boolean }> {
   return new Promise((resolve) => {
@@ -105,4 +140,42 @@ export function useVisitsInRange(from: string, to: string, enabled = true) {
       return (data ?? []).map((r) => toVisit(r as VisitRow));
     },
   });
+}
+
+/** The current time, ticking every second (or as asked) while mounted. */
+export function useTicker(ms = 1000) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), ms);
+    return () => window.clearInterval(t);
+  }, [ms]);
+  return now;
+}
+
+/** Check in at one of the rep's customers (no location). */
+export function useStartVisit() {
+  const checkIn = useCheckIn();
+  const [pending, setPending] = useState<string | null>(null);
+  const start = (customerId: string, customerName: string) => {
+    setPending(customerId);
+    checkIn.mutate(
+      {
+        p_customer_id: customerId,
+        p_lat: null,
+        p_lng: null,
+        p_accuracy: null,
+        p_client_time: new Date().toISOString(),
+        p_idempotency_key: globalThis.crypto.randomUUID(),
+      },
+      {
+        onSuccess: () =>
+          toast.success(`Checked in at ${customerName}`, {
+            description: "Raise the order inside this visit.",
+          }),
+        onError: (e) => toast.error(e.message),
+        onSettled: () => setPending(null),
+      },
+    );
+  };
+  return { start, pending, busy: checkIn.isPending };
 }

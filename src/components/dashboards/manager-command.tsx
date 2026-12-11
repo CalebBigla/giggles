@@ -289,6 +289,13 @@ export function ManagerCommand() {
                   · {formatPercent(visitConversion(visitRows), 0)} ended with an order
                 </span>
               </p>
+              {visitRows.some((v) => !v.checkOutAt) && (
+                <Link to="/visits" className="mt-1 inline-flex items-center gap-1.5 text-caption font-medium text-primary hover:underline">
+                  <span className="size-2 rounded-full bg-primary motion-safe:animate-pulse" aria-hidden="true" />
+                  {visitRows.filter((v) => !v.checkOutAt).length} rep
+                  {visitRows.filter((v) => !v.checkOutAt).length === 1 ? "" : "s"} in a shop now
+                </Link>
+              )}
             </div>
           </section>
 

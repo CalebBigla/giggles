@@ -7,7 +7,7 @@ import { MapPin } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { CornerLink } from "@/components/dashboards/owner-overview";
 import { Widget, WidgetState, pct } from "@/components/dashboards/widgets";
-import { outcomeLabel } from "@/components/visits/visit-panel";
+import { outcomeLabel } from "@/lib/visits";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth-context";
 import { useBusinessToday } from "@/hooks/use-global-filters";

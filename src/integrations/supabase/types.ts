@@ -991,7 +991,11 @@ export type Database = {
           check_in_at: string
           check_in_lat: number | null
           check_in_lng: number | null
+          auto_closed: boolean
+          check_in_device_at: string | null
           check_in_received_at: string
+          check_out_device_at: string | null
+          check_out_received_at: string | null
           check_out_at: string | null
           check_out_lat: number | null
           check_out_lng: number | null
@@ -1010,7 +1014,11 @@ export type Database = {
           check_in_at: string
           check_in_lat?: number | null
           check_in_lng?: number | null
+          auto_closed?: boolean
+          check_in_device_at?: string | null
           check_in_received_at?: string
+          check_out_device_at?: string | null
+          check_out_received_at?: string | null
           check_out_at?: string | null
           check_out_lat?: number | null
           check_out_lng?: number | null
@@ -1028,7 +1036,11 @@ export type Database = {
           check_in_at?: string
           check_in_lat?: number | null
           check_in_lng?: number | null
+          auto_closed?: boolean
+          check_in_device_at?: string | null
           check_in_received_at?: string
+          check_out_device_at?: string | null
+          check_out_received_at?: string | null
           check_out_at?: string | null
           check_out_lat?: number | null
           check_out_lng?: number | null
@@ -3846,6 +3858,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      close_stale_visits: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       check_in_visit: {
         Args: {
           p_accuracy: number
@@ -3861,7 +3877,11 @@ export type Database = {
           check_in_at: string
           check_in_lat: number | null
           check_in_lng: number | null
+          auto_closed: boolean
+          check_in_device_at: string | null
           check_in_received_at: string
+          check_out_device_at: string | null
+          check_out_received_at: string | null
           check_out_at: string | null
           check_out_lat: number | null
           check_out_lng: number | null
@@ -3896,7 +3916,11 @@ export type Database = {
           check_in_at: string
           check_in_lat: number | null
           check_in_lng: number | null
+          auto_closed: boolean
+          check_in_device_at: string | null
           check_in_received_at: string
+          check_out_device_at: string | null
+          check_out_received_at: string | null
           check_out_at: string | null
           check_out_lat: number | null
           check_out_lng: number | null
