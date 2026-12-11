@@ -1,16 +1,13 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
-  AlertTriangle,
   ArrowUpRight,
   Banknote,
   CalendarCheck,
   CircleCheck,
   Download,
-  Landmark,
   Loader2,
   PackageCheck,
-  Percent,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -24,6 +21,7 @@ import {
   type BulkItem,
 } from "@/components/dashboards/accountant-desk-panels";
 import { FilingCard } from "@/components/dashboards/filing-card";
+import { FEATURES } from "@/lib/features";
 import { MoneyInChart, MoneyInLegend, RepSalesChart } from "@/components/dashboards/money-in-chart";
 import { WalkInDecision } from "@/components/payments/walk-ins-panel";
 import { PaymentDrawer, type QuickAction } from "@/components/payments/payment-page";
@@ -35,13 +33,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import type { Db } from "@/data/mock-db";
 import { useLiveWorkspace } from "@/hooks/use-live-workspace";
 import { useUnallocatedTransfers } from "@/hooks/use-tax";
-import {
-  formatCompactNaira,
-  formatDate,
-  formatNaira,
-  formatNumber,
-  formatPercent,
-} from "@/lib/format";
+import { formatCompactNaira, formatDate, formatNaira, formatNumber } from "@/lib/format";
 import {
   getAgeing,
   getCashWithReps,
@@ -230,7 +222,6 @@ export function AccountantDashboard() {
   const overdue = ageing
     .filter((a) => a.key === "d61" || a.key === "d90")
     .reduce((s, a) => s + a.amount, 0);
-  const collection = pct(summary.paid.total, summary.supplied);
   const ageMax = Math.max(...ageing.map((a) => a.amount), 1);
   const selected = selectedId
     ? (getPaymentEntriesForScope(db, scope).find((e) => e.id === selectedId) ?? null)
@@ -419,7 +410,7 @@ export function AccountantDashboard() {
             </section>
           </div>
 
-          {/* ---- Confirmed today and this month, unallocated, exceptions (brief 4.6) ---- */}
+          {/* ---- Confirmed today and this month (brief 4.6), then the period ---- */}
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <MetricCard
               icon={CircleCheck}
@@ -436,51 +427,18 @@ export function AccountantDashboard() {
               detail={`${formatNumber(confirmedMonth.count)} item${confirmedMonth.count === 1 ? "" : "s"} since the 1st`}
             />
             <MetricCard
-              icon={Landmark}
-              tone="violet"
-              label="Unallocated transfers"
-              value={formatNaira(openUnallocated.reduce((t, x) => t + x.amount, 0))}
-              detail={openUnallocated.length ? `${openUnallocated.length} to match to a customer` : "Nothing to match"}
-            />
-            <MetricCard
-              icon={AlertTriangle}
-              tone={exceptions.length ? "danger" : "success"}
-              label="Exceptions"
-              value={formatNumber(exceptions.length)}
-              detail={exceptions.length ? exceptions[0]!.kind : "All in order"}
-            />
-          </div>
-
-          {/* ---- The period at a glance ---- */}
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            <MetricCard
               icon={PackageCheck}
-              tone="brand"
+              tone="violet"
               label="Goods supplied"
               value={formatNaira(summary.supplied)}
               detail={`To customers · ${rangeLabel}`}
             />
             <MetricCard
               icon={Banknote}
-              tone="success"
+              tone="warning"
               label="Paid by customers"
               value={formatNaira(summary.paid.total)}
               detail={`Cash ${formatCompactNaira(summary.paid.cash)} · Transfer ${formatCompactNaira(summary.paid.transfer)}`}
-            />
-            <MetricCard
-              icon={CircleCheck}
-              tone="violet"
-              label="Confirmed"
-              value={formatNaira(summary.confirmed.total)}
-              detail={`${formatNumber(summary.confirmed.count)} customer payment${summary.confirmed.count === 1 ? "" : "s"} · by accounts`}
-            />
-            <MetricCard
-              icon={Percent}
-              tone="warning"
-              label="Collection rate"
-              value={summary.supplied ? formatPercent(collection, 0) : "—"}
-              detail="Paid ÷ supplied in the period"
-              progress={summary.supplied ? collection : undefined}
             />
           </div>
 
@@ -538,12 +496,16 @@ export function AccountantDashboard() {
             </Card>
           </div>
 
-          {/* ---- Exceptions, transfers to match, tax and filing (brief 4.6, Phase 3d) ---- */}
-          <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-            <ExceptionsCard exceptions={exceptions} />
-            <UnallocatedCard db={db} scope={scope} />
-            <FilingCard db={db} className="lg:col-span-2 xl:col-span-1" />
-          </div>
+          {/* ---- Tax and filing; Exceptions and Unallocated are behind FEATURES (Phase 3d) ---- */}
+          {FEATURES.deskExceptions || FEATURES.deskUnallocated ? (
+            <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+              {FEATURES.deskExceptions && <ExceptionsCard exceptions={exceptions} />}
+              {FEATURES.deskUnallocated && <UnallocatedCard db={db} scope={scope} />}
+              <FilingCard db={db} />
+            </div>
+          ) : (
+            <FilingCard db={db} />
+          )}
 
           {/* ---- Confirmed sales by rep (Phase 3c) ---- */}
           <Card

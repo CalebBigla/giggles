@@ -30,6 +30,12 @@ export const FEATURES = {
    * for comparison. Branch targets are unchanged either way.
    */
   confirmedSalesTargets: true,
+  /**
+   * Money desk panels (Phase 3d), switched off to keep the desk clean: the Exceptions
+   * list and Unallocated transfers (record, match or void money with no clear customer).
+   */
+  deskExceptions: false,
+  deskUnallocated: false,
   /** TEST PHASE ONLY: MUST be false before go-live. Also gates all switch server functions. */
   demoRoleSwitcher: true,
 } as const;
