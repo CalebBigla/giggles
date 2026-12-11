@@ -15,6 +15,7 @@ import { AppShell } from "@/components/app-shell";
 import { CountUp } from "@/components/count-up";
 import {
   BulkConfirmDialog,
+  DeliveredOrders,
   ExceptionsCard,
   PendingByRep,
   UnallocatedCard,
@@ -32,6 +33,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { Db } from "@/data/mock-db";
 import { useLiveWorkspace } from "@/hooks/use-live-workspace";
+import { useCustomerOrders } from "@/hooks/use-orders";
 import { useUnallocatedTransfers } from "@/hooks/use-tax";
 import { formatCompactNaira, formatDate, formatNaira, formatNumber } from "@/lib/format";
 import {
@@ -39,6 +41,7 @@ import {
   getCashWithReps,
   getDailyMoneyIn,
   getDebtors,
+  getDeliveredPending,
   getMoneyRows,
   getMoneySummary,
   getPendingHandIns,
@@ -143,7 +146,8 @@ export function AccountantDashboard() {
   const [walkIn, setWalkIn] = useState<WalkIn | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [bulkOpen, setBulkOpen] = useState(false);
-  const [owesBy, setOwesBy] = useState<"customer" | "rep">("customer");
+  const [owesBy, setOwesBy] = useState<"order" | "customer" | "rep">("order");
+  const orderRecords = useCustomerOrders();
   const unallocated = useUnallocatedTransfers();
 
   const data = useMemo(() => {
@@ -198,6 +202,10 @@ export function AccountantDashboard() {
   }, [db, scope, range.from, range.to, today]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { summary, days, debtors, ageing, reps, repSales, queue } = data;
+  // Brief 4.1 step 5: every delivered order not yet paid, with where its money is.
+  const delivered = useMemo(() => getDeliveredPending(db, scope, today), [db, scope, today]);
+  const orderCode = new Map((orderRecords.data ?? []).map((o) => [o.id, o.code]));
+  const deliveredLeft = delivered.reduce((t, d) => t + d.left, 0);
   // Brief 4.6: confirmed today and this month (by the day it was confirmed), exceptions.
   const confirmedToday = useMemo(() => getConfirmedOn(db, today, today), [db, today]);
   const confirmedMonth = useMemo(() => getConfirmedOn(db, `${today.slice(0, 7)}-01`, today), [db, today]);
@@ -410,6 +418,214 @@ export function AccountantDashboard() {
             </section>
           </div>
 
+          {/* ---- What waits for you: money to confirm, and delivered orders pending payment (brief 4.1 step 5) ---- */}
+          <div className="grid gap-4 xl:grid-cols-12">
+            <Card
+              title="Waiting for confirmation"
+              meta={queue.length ? "Oldest first" : undefined}
+              className="xl:col-span-7"
+              action={
+                <div className="flex items-center gap-1.5">
+                  {bulkItems.length > 0 && (
+                    <Button size="sm" className="h-8" onClick={() => setBulkOpen(true)}>
+                      Confirm {bulkItems.length} selected
+                    </Button>
+                  )}
+                  <Corner
+                    to="/payment"
+                    search={{ tab: "customers", state: "pending" }}
+                    label="Open payments awaiting confirmation"
+                  />
+                </div>
+              }
+              bodyClassName="overflow-x-auto pb-2"
+            >
+              {queue.length ? (
+                <table className="w-full min-w-[560px] text-label">
+                  <thead>
+                    <tr className="text-left text-caption text-muted-foreground">
+                      <th className="w-10 py-2 pl-5 sm:pl-6">
+                        <Checkbox
+                          aria-label="Select all to confirm together"
+                          checked={bulkable.length > 0 && bulkable.slice(0, 6).every((q) => picked.has(q.id))}
+                          onCheckedChange={(v) =>
+                            setPicked(v ? new Set(bulkable.slice(0, 6).map((q) => q.id)) : new Set())
+                          }
+                        />
+                      </th>
+                      <th className="px-3 py-2 font-medium">From</th>
+                      <th className="px-3 py-2 font-medium">Method</th>
+                      <th className="px-3 py-2 text-right font-medium">Amount</th>
+                      <th className="px-5 py-2 text-right font-medium sm:px-6">
+                        <span className="sr-only">Action</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {queue.slice(0, 6).map((q) => (
+                      <tr key={q.id} className="border-t border-border">
+                        <td className="py-3 pl-5 sm:pl-6">
+                          {(q.kind === "walk_in" || q.by !== "Hand-in") && (
+                            <Checkbox
+                              aria-label={`Select ${q.from}`}
+                              checked={picked.has(q.id)}
+                              onCheckedChange={() => togglePick(q.id)}
+                            />
+                          )}
+                        </td>
+                        <td className="px-3 py-3">
+                          <p className="max-w-56 truncate font-medium">{q.from}</p>
+                          <p className="text-caption text-muted-foreground">
+                            {formatDate(q.date)} · {q.by}
+                          </p>
+                        </td>
+                        <td className="px-3 py-3">{q.method}</td>
+                        <td className="px-3 py-3 text-right font-semibold tabular-nums">
+                          {formatNaira(q.amount)}
+                        </td>
+                        <td className="px-5 py-3 text-right sm:px-6">
+                          <div className="flex justify-end gap-1.5">
+                            {q.kind === "walk_in" ? (
+                              <>
+                                <Button
+                                  size="sm"
+                                  className="h-8"
+                                  onClick={() => setWalkIn(q.walkIn)}
+                                >
+                                  Confirm
+                                </Button>
+                                <Button asChild size="sm" variant="ghost" className="h-8">
+                                  <Link
+                                    to="/payment"
+                                    search={{ tab: "walk-ins", state: "pending" } as never}
+                                  >
+                                    View
+                                  </Link>
+                                </Button>
+                              </>
+                            ) : (
+                              <>
+                                <Button
+                                  size="sm"
+                                  className="h-8"
+                                  onClick={() => {
+                                    setSelectedId(q.id);
+                                    setAction("confirm");
+                                  }}
+                                >
+                                  Confirm
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-8"
+                                  onClick={() => {
+                                    setSelectedId(q.id);
+                                    setAction(null);
+                                  }}
+                                >
+                                  View
+                                </Button>
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <p className="flex min-h-40 items-center justify-center px-5 text-caption text-muted-foreground">
+                  Nothing waits for you. New rep collections, walk-in sales and warehouse payments
+                  appear here.
+                </p>
+              )}
+              {queue.length > 6 && (
+                <p className="px-5 pt-2 text-caption text-muted-foreground sm:px-6">
+                  {queue.length - 6} more on{" "}
+                  <Link
+                    to="/payment"
+                    search={pendingSearch as never}
+                    className="font-medium text-primary hover:underline"
+                  >
+                    Payments
+                  </Link>
+                </p>
+              )}
+            </Card>
+
+            <Card
+              title="Delivered · pending payment"
+              meta={
+                delivered.length
+                  ? `${delivered.length} order${delivered.length === 1 ? "" : "s"} · ${debtors.length} customer${debtors.length === 1 ? "" : "s"} · ${formatCompactNaira(deliveredLeft)} owed`
+                  : undefined
+              }
+              className="xl:col-span-5"
+              action={
+                <div className="flex items-center gap-1">
+                  <div role="tablist" aria-label="Group by" className="flex rounded-md border border-border p-0.5 text-caption">
+                    {(["order", "customer", "rep"] as const).map((k) => (
+                      <button
+                        key={k}
+                        type="button"
+                        role="tab"
+                        aria-selected={owesBy === k}
+                        onClick={() => setOwesBy(k)}
+                        className={`rounded px-2 py-1 font-medium ${owesBy === k ? "bg-muted text-foreground" : "text-muted-foreground"}`}
+                      >
+                        By {k}
+                      </button>
+                    ))}
+                  </div>
+                  <Corner to="/customers" label="Open customers" />
+                </div>
+              }
+              bodyClassName="px-3 pb-3 sm:px-4"
+            >
+              {owesBy === "order" ? (
+                <DeliveredOrders rows={delivered} code={(id) => orderCode.get(id)} />
+              ) : owesBy === "rep" ? (
+                <PendingByRep debtors={debtors} />
+              ) : debtors.length ? (
+                <ul className="divide-y divide-border">
+                  {debtors.slice(0, 6).map((d) => (
+                    <li key={d.customerId}>
+                      <Link
+                        to="/customers/$customerId"
+                        params={{ customerId: d.customerId }}
+                        className="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-muted"
+                      >
+                        <UserAvatar name={d.name} size="sm" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-medium">{d.name}</span>
+                          <span className="block truncate text-caption text-muted-foreground">
+                            {d.repName} ·{" "}
+                            {d.lastPaid ? `paid ${formatDate(d.lastPaid)}` : "no payment yet"}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-right">
+                          <span className="block font-semibold tabular-nums text-destructive">
+                            {formatCompactNaira(d.owed)}
+                          </span>
+                          <span
+                            className={`block text-caption tabular-nums ${d.oldestDays > 60 ? "text-destructive" : "text-muted-foreground"}`}
+                          >
+                            {d.oldestDays} day{d.oldestDays === 1 ? "" : "s"}
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="flex min-h-40 items-center justify-center text-caption text-muted-foreground">
+                  No customer owes anything.
+                </p>
+              )}
+            </Card>
+          </div>
+
           {/* ---- Confirmed today and this month (brief 4.6), then the period ---- */}
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <MetricCard
@@ -565,211 +781,6 @@ export function AccountantDashboard() {
             )}
           </Card>
 
-          {/* ---- What waits, and who owes most ---- */}
-          <div className="grid gap-4 xl:grid-cols-12">
-            <Card
-              title="Waiting for confirmation"
-              meta={queue.length ? "Oldest first" : undefined}
-              className="xl:col-span-7"
-              action={
-                <div className="flex items-center gap-1.5">
-                  {bulkItems.length > 0 && (
-                    <Button size="sm" className="h-8" onClick={() => setBulkOpen(true)}>
-                      Confirm {bulkItems.length} selected
-                    </Button>
-                  )}
-                  <Corner
-                    to="/payment"
-                    search={{ tab: "customers", state: "pending" }}
-                    label="Open payments awaiting confirmation"
-                  />
-                </div>
-              }
-              bodyClassName="overflow-x-auto pb-2"
-            >
-              {queue.length ? (
-                <table className="w-full min-w-[560px] text-label">
-                  <thead>
-                    <tr className="text-left text-caption text-muted-foreground">
-                      <th className="w-10 py-2 pl-5 sm:pl-6">
-                        <Checkbox
-                          aria-label="Select all to confirm together"
-                          checked={bulkable.length > 0 && bulkable.slice(0, 6).every((q) => picked.has(q.id))}
-                          onCheckedChange={(v) =>
-                            setPicked(v ? new Set(bulkable.slice(0, 6).map((q) => q.id)) : new Set())
-                          }
-                        />
-                      </th>
-                      <th className="px-3 py-2 font-medium">From</th>
-                      <th className="px-3 py-2 font-medium">Method</th>
-                      <th className="px-3 py-2 text-right font-medium">Amount</th>
-                      <th className="px-5 py-2 text-right font-medium sm:px-6">
-                        <span className="sr-only">Action</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {queue.slice(0, 6).map((q) => (
-                      <tr key={q.id} className="border-t border-border">
-                        <td className="py-3 pl-5 sm:pl-6">
-                          {(q.kind === "walk_in" || q.by !== "Hand-in") && (
-                            <Checkbox
-                              aria-label={`Select ${q.from}`}
-                              checked={picked.has(q.id)}
-                              onCheckedChange={() => togglePick(q.id)}
-                            />
-                          )}
-                        </td>
-                        <td className="px-3 py-3">
-                          <p className="max-w-56 truncate font-medium">{q.from}</p>
-                          <p className="text-caption text-muted-foreground">
-                            {formatDate(q.date)} · {q.by}
-                          </p>
-                        </td>
-                        <td className="px-3 py-3">{q.method}</td>
-                        <td className="px-3 py-3 text-right font-semibold tabular-nums">
-                          {formatNaira(q.amount)}
-                        </td>
-                        <td className="px-5 py-3 text-right sm:px-6">
-                          <div className="flex justify-end gap-1.5">
-                            {q.kind === "walk_in" ? (
-                              <>
-                                <Button
-                                  size="sm"
-                                  className="h-8"
-                                  onClick={() => setWalkIn(q.walkIn)}
-                                >
-                                  Confirm
-                                </Button>
-                                <Button asChild size="sm" variant="ghost" className="h-8">
-                                  <Link
-                                    to="/payment"
-                                    search={{ tab: "walk-ins", state: "pending" } as never}
-                                  >
-                                    View
-                                  </Link>
-                                </Button>
-                              </>
-                            ) : (
-                              <>
-                                <Button
-                                  size="sm"
-                                  className="h-8"
-                                  onClick={() => {
-                                    setSelectedId(q.id);
-                                    setAction("confirm");
-                                  }}
-                                >
-                                  Confirm
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  className="h-8"
-                                  onClick={() => {
-                                    setSelectedId(q.id);
-                                    setAction(null);
-                                  }}
-                                >
-                                  View
-                                </Button>
-                              </>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              ) : (
-                <p className="flex min-h-40 items-center justify-center px-5 text-caption text-muted-foreground">
-                  Nothing waits for you. New rep collections, walk-in sales and warehouse payments
-                  appear here.
-                </p>
-              )}
-              {queue.length > 6 && (
-                <p className="px-5 pt-2 text-caption text-muted-foreground sm:px-6">
-                  {queue.length - 6} more on{" "}
-                  <Link
-                    to="/payment"
-                    search={pendingSearch as never}
-                    className="font-medium text-primary hover:underline"
-                  >
-                    Payments
-                  </Link>
-                </p>
-              )}
-            </Card>
-
-            <Card
-              title="Pending: supplied, not paid"
-              meta={
-                debtors.length
-                  ? `${debtors.length} customer${debtors.length === 1 ? "" : "s"} owing · ${formatCompactNaira(summary.debt.total)}`
-                  : undefined
-              }
-              className="xl:col-span-5"
-              action={
-                <div className="flex items-center gap-1">
-                  <div role="tablist" aria-label="Group by" className="flex rounded-md border border-border p-0.5 text-caption">
-                    {(["customer", "rep"] as const).map((k) => (
-                      <button
-                        key={k}
-                        type="button"
-                        role="tab"
-                        aria-selected={owesBy === k}
-                        onClick={() => setOwesBy(k)}
-                        className={`rounded px-2 py-1 font-medium ${owesBy === k ? "bg-muted text-foreground" : "text-muted-foreground"}`}
-                      >
-                        By {k}
-                      </button>
-                    ))}
-                  </div>
-                  <Corner to="/customers" label="Open customers" />
-                </div>
-              }
-              bodyClassName="px-3 pb-3 sm:px-4"
-            >
-              {owesBy === "rep" ? (
-                <PendingByRep debtors={debtors} />
-              ) : debtors.length ? (
-                <ul className="divide-y divide-border">
-                  {debtors.slice(0, 6).map((d) => (
-                    <li key={d.customerId}>
-                      <Link
-                        to="/customers/$customerId"
-                        params={{ customerId: d.customerId }}
-                        className="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-muted"
-                      >
-                        <UserAvatar name={d.name} size="sm" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate font-medium">{d.name}</span>
-                          <span className="block truncate text-caption text-muted-foreground">
-                            {d.repName} ·{" "}
-                            {d.lastPaid ? `paid ${formatDate(d.lastPaid)}` : "no payment yet"}
-                          </span>
-                        </span>
-                        <span className="shrink-0 text-right">
-                          <span className="block font-semibold tabular-nums text-destructive">
-                            {formatCompactNaira(d.owed)}
-                          </span>
-                          <span
-                            className={`block text-caption tabular-nums ${d.oldestDays > 60 ? "text-destructive" : "text-muted-foreground"}`}
-                          >
-                            {d.oldestDays} day{d.oldestDays === 1 ? "" : "s"}
-                          </span>
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="flex min-h-40 items-center justify-center text-caption text-muted-foreground">
-                  No customer owes anything.
-                </p>
-              )}
-            </Card>
-          </div>
         </div>
       </DataGate>
 

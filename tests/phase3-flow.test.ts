@@ -161,3 +161,21 @@ describe("Money desk exceptions", () => {
     expect(getConfirmedOn(db, "2026-11-01", "2026-11-30").total).toBe(0);
   });
 });
+
+// Brief 4.1 step 5: the Accountant sees each delivered order as Pending until it is paid.
+describe("delivered orders pending payment (Accountant)", async () => {
+  const { getDeliveredPending } = await import("../src/lib/money-desk");
+  test("O1 is listed with what is owed and where the money is; O2 (on the way) is not", () => {
+    const rows = getDeliveredPending(db, accScope, TODAY);
+    expect(rows.map((r) => r.orderId)).toEqual(["O1"]);
+    expect(rows[0]).toMatchObject({ total: 30000, paid: 10000, left: 20000, toConfirm: 7000, withRep: 5000, state: "to_confirm", deliveredOn: TODAY });
+  });
+  test("nothing waiting: awaiting payment", () => {
+    const plain = { ...db, customerPayments: [customerPayments[2]!] } as Db;
+    expect(getDeliveredPending(plain, accScope, TODAY)[0]?.state).toBe("awaiting_payment");
+  });
+  test("only cash with the rep", () => {
+    const held = { ...db, customerPayments: [customerPayments[0]!, customerPayments[2]!] } as Db;
+    expect(getDeliveredPending(held, accScope, TODAY)[0]).toMatchObject({ state: "with_rep", withRep: 5000, toConfirm: 0 });
+  });
+});

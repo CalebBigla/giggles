@@ -30,7 +30,7 @@ import {
 } from "@/hooks/use-tax";
 import { getCustomerSummary, getCustomersForScope } from "@/lib/customer-calculations";
 import { formatCompactNaira, formatDate, formatNaira } from "@/lib/format";
-import type { Debtor } from "@/lib/money-desk";
+import { deliveredStateLabel, type DeliveredPending, type Debtor } from "@/lib/money-desk";
 import type { Exception } from "@/lib/money-exceptions";
 import type { AccessScope } from "@/lib/session";
 import { fieldErrorsFrom } from "@/lib/supabase-helpers";
@@ -39,7 +39,6 @@ import { fieldErrorsFrom } from "@/lib/supabase-helpers";
  * Brief 4.6 on the Money desk: confirmed today and this month, pending by rep,
  * exceptions, unallocated transfers and bulk confirm. Phase 3d.
  */
-
 
 function Card({
   title,
@@ -545,5 +544,59 @@ export function BulkConfirmDialog({
         ))}
       </ul>
     </ConfirmDialog>
+  );
+}
+
+/**
+ * Delivered orders not yet paid, oldest first (brief 4.1 step 5): the customer, the rep,
+ * when it was delivered, what is still owed, and where the money is.
+ */
+export function DeliveredOrders({
+  rows,
+  code,
+}: {
+  rows: DeliveredPending[];
+  code: (orderId: string) => string | undefined;
+}) {
+  if (!rows.length)
+    return (
+      <p className="flex min-h-40 items-center justify-center text-caption text-muted-foreground">
+        No delivered order is waiting for payment.
+      </p>
+    );
+  const tone = { awaiting_payment: "neutral", with_rep: "info", to_confirm: "warning" } as const;
+  return (
+    <>
+      <ul className="divide-y divide-border">
+        {rows.slice(0, 8).map((d) => (
+          <li key={d.orderId}>
+            <Link
+              to="/customers/$customerId"
+              params={{ customerId: d.customerId }}
+              className="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-muted"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium">{d.customerName}</span>
+                <span className="block truncate text-caption text-muted-foreground">
+                  {code(d.orderId) ?? "Order"} · {d.repName} · delivered {formatDate(d.deliveredOn)}
+                  {d.days > 0 && ` · ${d.days} day${d.days === 1 ? "" : "s"}`}
+                  {d.paid > 0.004 &&
+                    ` · ${formatCompactNaira(d.paid)} of ${formatCompactNaira(d.total)} paid`}
+                </span>
+              </span>
+              <span className="flex shrink-0 flex-col items-end gap-1">
+                <span className="font-semibold tabular-nums">{formatCompactNaira(d.left)}</span>
+                <StatusBadge tone={tone[d.state]}>{deliveredStateLabel[d.state]}</StatusBadge>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {rows.length > 8 && (
+        <p className="px-2 pt-2 text-caption text-muted-foreground">
+          {rows.length - 8} more · open the customer to see each order.
+        </p>
+      )}
+    </>
   );
 }

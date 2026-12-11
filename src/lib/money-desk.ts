@@ -183,7 +183,8 @@ export const getRepCollected = (db: Db, repId: string) =>
   );
 /** Cash a rep holds: collections not remitted yet + old-flow collections not handed in. */
 export const getRepCashHeld = (db: Db, repId: string) =>
-  getRepCollected(db, repId).reduce((s, p) => s + p.amount, 0) + Math.max(getRepBalance(db, repId), 0);
+  getRepCollected(db, repId).reduce((s, p) => s + p.amount, 0) +
+  Math.max(getRepBalance(db, repId), 0);
 
 /** Hand-ins (rep pay-ins) waiting for the Accountant, any date. */
 export function getPendingHandIns(db: Db, scope: AccessScope) {
@@ -506,4 +507,86 @@ export function getSalesByRep(db: Db, scope: AccessScope, range: DateRange): Rep
     .sort(
       (a, b) => b.confirmed - a.confirmed || b.pending - a.pending || a.name.localeCompare(b.name),
     );
+}
+
+/**
+ * Where a delivered order's money is: nothing yet, cash with the rep, or money waiting
+ * for the Accountant to confirm (brief 4.1 step 5 and 4.4).
+ */
+export type DeliveredState = "awaiting_payment" | "with_rep" | "to_confirm";
+export const deliveredStateLabel: Record<DeliveredState, string> = {
+  awaiting_payment: "Awaiting payment",
+  with_rep: "Cash with rep",
+  to_confirm: "Payment to confirm",
+};
+export type DeliveredPending = {
+  orderId: string;
+  customerId: string;
+  customerName: string;
+  repId: string;
+  repName: string;
+  /** When the rep tapped Delivered (or the order date for older orders). */
+  deliveredOn: string;
+  days: number;
+  total: number;
+  /** Confirmed money allocated to it (oldest order first). */
+  paid: number;
+  left: number;
+  /** Unconfirmed money that would cover it, oldest order first. */
+  toConfirm: number;
+  withRep: number;
+  state: DeliveredState;
+};
+
+/**
+ * Every delivered order not yet fully paid, oldest first: the Accountant's "Pending"
+ * (brief 4.1 step 5). Confirmed money is allocated oldest order first (as on the
+ * customer's page); money still with the rep or waiting for the Accountant is shown
+ * against the same orders, in the same order, so each row says where its money is.
+ */
+export function getDeliveredPending(db: Db, scope: AccessScope, today: string): DeliveredPending[] {
+  const out: DeliveredPending[] = [];
+  for (const c of getCustomersForScope(db, scope)) {
+    const open = getCustomerOrders(db, c.id)
+      .filter((o) => o.total - o.paid > 0.004)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    if (!open.length) continue;
+    let pending = 0;
+    let held = 0;
+    for (const p of db.customerPayments) {
+      if (p.tenantId !== db.tenant.id || p.customerId !== c.id) continue;
+      const s = moneyStateOf(p);
+      if (s === "pending") pending += p.amount;
+      else if (s === "held") held += p.amount;
+    }
+    for (const o of open) {
+      const left = o.total - o.paid;
+      const toConfirm = Math.min(pending, left);
+      pending -= toConfirm;
+      const withRep = Math.min(held, left - toConfirm);
+      held -= withRep;
+      const delivered =
+        o.lines
+          .map((l) => l.deliveredAt?.slice(0, 10))
+          .filter(Boolean)
+          .sort()
+          .at(-1) ?? o.date;
+      out.push({
+        orderId: o.orderId,
+        customerId: c.id,
+        customerName: c.name,
+        repId: o.salesRepId,
+        repName: db.users.find((u) => u.id === o.salesRepId)?.name ?? "—",
+        deliveredOn: delivered,
+        days: Math.max(daysBetween(delivered, today), 0),
+        total: o.total,
+        paid: o.paid,
+        left,
+        toConfirm,
+        withRep,
+        state: toConfirm > 0.004 ? "to_confirm" : withRep > 0.004 ? "with_rep" : "awaiting_payment",
+      });
+    }
+  }
+  return out.sort((a, b) => a.deliveredOn.localeCompare(b.deliveredOn));
 }
