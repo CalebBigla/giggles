@@ -5,7 +5,7 @@ module.exports = async function customersSales(db, { ID, tenantA }) {
   const failures = [];
   const check = (name, cond, detail = "") => { if (cond) passed++; else failures.push(`${name}${detail ? " — " + detail : ""}`); };
 
-  async function as(userId, sql, params = []) {
+  async function asPlain(userId, sql, params = []) {
     try {
       return await db.transaction(async (tx) => {
         await tx.exec(`SET LOCAL ROLE authenticated`);
@@ -16,6 +16,7 @@ module.exports = async function customersSales(db, { ID, tenantA }) {
       return { error: { message: e.message, code: e.code, hint: e.hint } };
     }
   }
+  const as = require("./visit-helper.cjs").withVisit(db, asPlain);
   const ok = (name, r) => { check(name, !r.error, r.error && `${r.error.code} ${r.error.message}`); return r.rows?.[0]; };
   const err = (name, r, { code, hint, includes } = {}) => {
     const e = r.error;
@@ -56,6 +57,9 @@ module.exports = async function customersSales(db, { ID, tenantA }) {
     if (placed.error) return placed;
     const done = await as(keeper, `SELECT * FROM public.fulfil_customer_order($1)`, [placed.rows[0].id]);
     if (done.error) return done;
+    // Phase 3 flow (0066): the rep confirms delivery; only then is it supplied (a debt).
+    const delivered = await as(repId, `SELECT * FROM public.acknowledge_customer_order($1)`, [placed.rows[0].id]);
+    if (delivered.error) return delivered;
     return { rows: (await db.query(`SELECT * FROM public.sales WHERE order_id=$1 ORDER BY created_at`, [placed.rows[0].id])).rows };
   };
   const shop = ok("setup: a customer for repA1", await as(ID.repA1,
@@ -228,6 +232,8 @@ module.exports = async function customersSales(db, { ID, tenantA }) {
   check("prices: the Owner sees the audit entry", (await auditSeen(ID.owner)) >= 1);
   const balanceBefore = Number((await one(`SELECT public.get_customer_balance($1) b`, [shop.id])).b);
   ok("prices: fulfilled", await as(ID.skA1, `SELECT * FROM public.fulfil_customer_order($1)`, [priced?.id]));
+  check("prices: on the way, not yet owed (0066)", close(Number((await one(`SELECT public.get_customer_balance($1) b`, [shop.id])).b) - balanceBefore, 0));
+  ok("prices: the rep confirms delivery", await as(ID.repA1, `SELECT * FROM public.acknowledge_customer_order($1)`, [priced?.id]));
   check("prices: the customer owes the new total", close(Number((await one(`SELECT public.get_customer_balance($1) b`, [shop.id])).b) - balanceBefore, 3600));
   ok("prices: the Owner lowers it after fulfilment", await reprice(ID.owner, 800, "Price match"));
   check("prices: after fulfilment the debt follows", close(Number((await one(`SELECT public.get_customer_balance($1) b`, [shop.id])).b) - balanceBefore, 3200));
@@ -306,7 +312,10 @@ module.exports = async function customersSales(db, { ID, tenantA }) {
   check("customer sale: recorded with discount", close((await one(`SELECT line_total FROM public.sales WHERE id=$1`, [oldSale.rows?.[0]?.id])).line_total, 9000), oldSale.error?.message);
   const pay = ok("customer payment by old rep", await as(ID.repA1,
     `SELECT * FROM public.record_customer_payment($1,4000,'cash',null,CURRENT_DATE,null,null,null)`, [c1.id]));
-  check("customer payment credited at once", pay?.status === "confirmed");
+  check("customer payment stays with the rep until remitted (0066)", pay?.status === "collected");
+  ok("customer payment: the rep remits it", await as(ID.repA1, `SELECT public.remit_cash_to_accountant($1,null)`, [[pay?.id]]));
+  check("balance: a waiting payment does not reduce the debt", close((await one(`SELECT public.get_customer_balance($1) b`, [c1.id])).b, 9000));
+  ok("customer payment: the Owner confirms it", await as(ID.owner, `SELECT * FROM public.confirm_customer_payment($1)`, [pay?.id]));
   check("balance: counts the discounted order", close((await one(`SELECT public.get_customer_balance($1) b`, [c1.id])).b, 5000));
 
   const repOwnSales = async (userId) => (await as(userId, `SELECT COALESCE(sum(line_total),0)::numeric n FROM public.sales`)).rows[0].n;
@@ -368,7 +377,9 @@ module.exports = async function customersSales(db, { ID, tenantA }) {
     `SELECT * FROM public.record_customer_payment($1,1000,'cash',null,CURRENT_DATE,null,null,null)`, [c1.id]));
   check("collection: recorded against the new rep", newPay?.received_by === repA3);
   const targetAfterSale = await achieved(target.id);
-  check("collection: credited at once", newPay?.status === "confirmed");
+  check("collection: stays with the rep until remitted (0066)", newPay?.status === "collected");
+  ok("collection: the rep remits it", await as(repA3, `SELECT public.remit_cash_to_accountant($1,null)`, [[newPay?.id]]));
+  ok("collection: the Owner confirms it", await as(ID.owner, `SELECT * FROM public.confirm_customer_payment($1)`, [newPay?.id]));
   check("collection: does not count toward the sales target", close(await achieved(target.id), targetAfterSale));
   check("collection: reduces the customer's balance", close((await one(`SELECT public.get_customer_balance($1) b`, [c1.id])).b, 9000));
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { showBranches } from "@/lib/features";
+import { FEATURES, showBranches } from "@/lib/features";
 import { Link } from "@tanstack/react-router";
 import { Area, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts";
 import { ArrowLeft, Pencil } from "lucide-react";
@@ -87,7 +87,7 @@ export function TargetDetailPage({ targetId }: { targetId: string }) {
         )}
       </div>
 
-      <Panel className="mt-5 overflow-hidden" title="Sales breakdown" subtitle={`${sales.length} completed sales count toward this target`}>
+      <Panel className="mt-5 overflow-hidden" title={FEATURES.confirmedSalesTargets ? "Goods supplied this month" : "Sales breakdown"} subtitle={FEATURES.confirmedSalesTargets ? `${sales.length} supplies · each counts toward the target once its money is confirmed by the accountant` : `${sales.length} completed sales count toward this target`}>
         {sales.length ? <>
           <div className="hidden overflow-x-auto sm:block"><table className="w-full min-w-[560px] text-left">
             <thead><tr className="text-caption uppercase text-muted-foreground"><th className="px-5 py-3">Date</th><th className="px-5 py-3">Sale</th><th className="px-5 py-3">Product</th>{isBranch && <th className="px-5 py-3">Sales rep</th>}<th className="px-5 py-3 text-right">Quantity</th><th className="px-5 py-3 text-right">Revenue</th></tr></thead>

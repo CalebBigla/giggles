@@ -17,6 +17,7 @@ import { getRepBalance, getRepTotalSales, isValidPaymentPeriod } from "@/lib/pay
 import { fieldErrorsFrom } from "@/lib/supabase-helpers";
 import { canReviewApproval } from "@/lib/approvals";
 import { findInventory, getAvailable } from "@/lib/inventory-calculations";
+import { getCustomerOrders } from "@/lib/customer-calculations";
 import type { AccessScope } from "@/lib/session";
 
 export const FIELD_NAMES = [
@@ -64,6 +65,7 @@ export const FIELD_NAMES = [
   "reference",
   "payeeType",
   "customerId",
+  "orderId",
   "walkInName",
   "contactPerson",
   "creditLimit",
@@ -248,8 +250,32 @@ export function validateCustomerPayment(db: Db, scope: AccessScope, input: Custo
   if (!Number.isFinite(input.amount) || input.amount <= 0) errors.amount = "Amount must be greater than zero";
   if (input.method !== "cash" && input.method !== "transfer") errors.method = "Choose a method";
   if (input.method === "transfer" && !input.reference?.trim()) errors.reference = "A transfer reference is required";
+  // Phase 3 flow (0066): transfers go straight into the company account; the accountant records them.
+  if (scope.user.role === "sales_rep" && input.method === "transfer")
+    errors.method = "Transfers go straight into the company account. The accountant records them";
   if (!isValidDate(input.paymentDate) || input.paymentDate > db.tenant.referenceDate) errors.paymentDate = "Enter a valid date (not in the future)";
   if (!db.branches.find((b) => b.id === scope.user.branchId)?.managerId) errors.form = "A branch manager must be assigned first";
+  return hasErrors(errors) ? errors : null;
+}
+
+/** Phase 3c: the Accountant or Owner records money received in the company account. */
+export function validateReceivedPayment(db: Db, scope: AccessScope, input: CustomerPaymentInput): FieldErrors | null {
+  if (!isActiveActor(db, scope) || !scope.canConfirmPayments)
+    return { form: "Only the accountant or the owner records money received in the company account" };
+  const errors: FieldErrors = {};
+  if (!db.customers.some((c) => c.id === input.customerId && c.tenantId === db.tenant.id)) errors.customerId = "Choose a customer";
+  if (!Number.isFinite(input.amount) || input.amount <= 0) errors.amount = "Amount must be greater than zero";
+  if (input.method !== "cash" && input.method !== "transfer") errors.method = "Choose a method";
+  if (input.method === "transfer" && !input.reference?.trim()) errors.reference = "A bank reference is required for a transfer";
+  if (!isValidDate(input.paymentDate) || input.paymentDate > db.tenant.referenceDate) errors.paymentDate = "Enter a valid date (not in the future)";
+  // Migration 0070: an instalment against a delivered order, never more than is left on it.
+  if (input.orderId && !errors.customerId) {
+    const order = getCustomerOrders(db, input.customerId).find((o) => o.orderId === input.orderId);
+    const left = order ? order.total - order.paid : 0;
+    if (!order) errors.orderId = "Choose one of this customer's delivered orders";
+    else if (left <= 0.004) errors.orderId = "This order is already paid";
+    else if (!errors.amount && input.amount > left + 0.004) errors.amount = `More than is left on this order (₦${left.toLocaleString("en-NG")})`;
+  }
   return hasErrors(errors) ? errors : null;
 }
 
@@ -293,66 +319,45 @@ export function validatePaymentSubmission(db: Db, scope: AccessScope, input: Pay
   return hasErrors(errors) ? errors : null;
 }
 
-type ChainPayment = (Payment | CustomerPayment) & { status: Payment["status"] };
+type ChainPayment = Payment | CustomerPayment;
 
-/** Who may act on a payment: the assigned branch manager, or the owner. */
-function paymentScopeError(db: Db, scope: AccessScope, payment: ChainPayment, role: "manager" | "owner"): string | null {
+/**
+ * Who may act on a payment (Phase 3, migration 0063): only the Accountant or the
+ * Owner confirms, declines or voids money, cash or transfer, in the whole business.
+ */
+function paymentScopeError(db: Db, scope: AccessScope, payment: ChainPayment): string | null {
   if (scope.user.tenantId !== db.tenant.id || payment.tenantId !== db.tenant.id) return "This payment is outside your organization";
   if (scope.user.status !== "active") return "Your account is inactive";
-  if (role === "manager" && (!scope.canAcknowledgePayments || payment.managerId !== scope.user.id || !scope.branchIds?.includes(payment.branchId)))
-    return "This payment is outside your branch scope";
-  if (role === "owner" && !scope.canConfirmPayments) return "Only the business owner can confirm payments";
+  if (!scope.canConfirmPayments) return "Only the accountant or the owner can confirm money";
   return null;
 }
 
-/** Cash-only payments are settled by the branch manager; anything with a transfer goes to the owner. */
-const isCashOnly = (payment: ChainPayment) =>
-  "transferAmount" in payment ? payment.transferAmount <= 0 : payment.method === "cash";
-
-/** Step 2 (transfers only): the assigned manager acknowledges; the transfer needs its reference. */
-export function validateAcknowledgePayment(db: Db, scope: AccessScope, payment: ChainPayment, existingReference: string | undefined, details: PaymentAcknowledgement): FieldErrors | null {
-  const denied = paymentScopeError(db, scope, payment, "manager");
-  if (denied) return { form: denied };
-  if (isCashOnly(payment)) return { form: "Cash payments are confirmed by the manager, not acknowledged" };
-  if (payment.status !== "submitted") return { form: "Only submitted payments can be acknowledged" };
-  if (!(details.transferReference?.trim() || existingReference))
-    return { transferReference: "Enter the transfer reference before acknowledging" };
-  return null;
+/** The acknowledge step is retired: payments go straight to the Accountant. */
+export function validateAcknowledgePayment(_db: Db, _scope: AccessScope, _payment: ChainPayment, _existingReference: string | undefined, _details: PaymentAcknowledgement): FieldErrors | null {
+  return { form: "Payments now go straight to the accountant, who confirms them" };
 }
 
-/** Final step: the manager confirms cash, the owner confirms transfers (submitted or acknowledged). */
+/** The Accountant or the Owner confirms a pending payment. */
 export function validateConfirmPayment(db: Db, scope: AccessScope, payment: ChainPayment): FieldErrors | null {
-  const cash = isCashOnly(payment);
-  if (cash && scope.user.role !== "manager") return { form: "Cash payments are confirmed by the branch manager" };
-  if (!cash && scope.user.role !== "owner") return { form: "Only the business owner can confirm transfers" };
-  const denied = paymentScopeError(db, scope, payment, cash ? "manager" : "owner");
+  const denied = paymentScopeError(db, scope, payment);
   if (denied) return { form: denied };
   if (payment.status !== "acknowledged" && payment.status !== "submitted") return { form: "Only pending payments can be confirmed" };
   return null;
 }
 
-/**
- * Cash: the manager declines while pending. Transfer: the manager while submitted,
- * the owner while submitted or acknowledged.
- */
+/** The Accountant or the Owner declines a pending payment, with a reason. */
 export function validateDeclinePayment(db: Db, scope: AccessScope, payment: ChainPayment, reason: string): FieldErrors | null {
-  const role = scope.canConfirmPayments ? "owner" : "manager";
-  if (scope.user.role !== "manager" && scope.user.role !== "owner") return { form: "You cannot decline this payment" };
-  const cash = isCashOnly(payment);
-  if (cash && role === "owner") return { form: "Cash payments are declined by the branch manager" };
-  const denied = paymentScopeError(db, scope, payment, role);
+  const denied = paymentScopeError(db, scope, payment);
   if (denied) return { form: denied };
-  const pending = payment.status === "acknowledged" || payment.status === "submitted";
-  if (role === "manager" && !cash && payment.status !== "submitted") return { form: "Only submitted payments can be declined by a manager" };
-  if (!pending) return { form: "Only pending payments can be declined" };
+  if (payment.status !== "acknowledged" && payment.status !== "submitted") return { form: "Only pending payments can be declined" };
   if (!reason.trim()) return { reason: "A decline reason is required" };
   return null;
 }
 
-/** The owner voids a confirmed payment; it then stops counting as received. */
+/** The Accountant or the Owner voids a confirmed payment; it then stops counting as received. */
 export function validateVoidPayment(db: Db, scope: AccessScope, payment: ChainPayment, reason: string): FieldErrors | null {
-  const denied = paymentScopeError(db, scope, payment, "owner");
-  if (denied || scope.user.role !== "owner") return { form: denied ?? "Only the business owner can void a payment" };
+  const denied = paymentScopeError(db, scope, payment);
+  if (denied) return { form: denied };
   if (payment.status !== "confirmed") return { form: "Only confirmed payments can be voided" };
   if (!reason.trim()) return { reason: "A reason is required" };
   return null;

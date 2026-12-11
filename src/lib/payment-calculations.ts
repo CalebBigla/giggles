@@ -1,12 +1,13 @@
 import type {
   CustomerPayment,
+  CustomerPaymentStatus,
   Db,
   ManagerRemittance,
   Payment,
   PaymentStatus,
 } from "@/data/mock-db";
 import type { AccessScope } from "@/lib/session";
-import { getSalesRevenue, saleTotal } from "@/lib/calculations";
+import { countsAsSale, getSalesRevenue, saleTotal } from "@/lib/calculations";
 import { daysInMonth } from "@/lib/dates";
 
 export type PaymentBreakdown = Pick<Payment, "cashAmount" | "transferAmount">;
@@ -62,7 +63,7 @@ export function getRepSalesForPeriod(db: Db, repId: string, period: string) {
       sale.salesRepId === repId &&
       !sale.customerId &&
       !sale.isPromo &&
-      sale.status === "completed" &&
+      countsAsSale(sale) &&
       sale.saleDate >= from &&
       sale.saleDate <= to,
   );
@@ -297,7 +298,7 @@ export type PaymentEntry = {
   reference?: string | undefined;
   proofName?: string | undefined;
   note?: string | undefined;
-  status: PaymentStatus;
+  status: CustomerPaymentStatus;
   /** the last person who acted on the payment */
   handledBy: string;
   declineReason?: string | undefined;
@@ -307,9 +308,10 @@ export type PaymentEntry = {
   cashOnly: boolean;
   trail: PaymentTrailStep[];
 };
-export const paymentStatusLabel: Record<PaymentStatus, string> = {
-  submitted: "Awaiting manager",
-  acknowledged: "Awaiting owner confirmation",
+export const paymentStatusLabel: Record<CustomerPaymentStatus, string> = {
+  collected: "With rep",
+  submitted: "Awaiting confirmation",
+  acknowledged: "Awaiting confirmation",
   confirmed: "Confirmed",
   declined: "Declined",
 };
@@ -408,19 +410,20 @@ export function toCustomerPaymentEntry(payment: CustomerPayment): PaymentEntry {
 }
 
 /**
- * What the caller may do with a payment. Cash: the branch manager confirms or
- * declines it. Transfer: the manager acknowledges (or declines while submitted),
- * the owner confirms or declines. The owner can void any confirmed payment.
+ * What the caller may do with a payment (Phase 3, migration 0063). Money goes
+ * straight to the Accountant: the Accountant or the Owner confirms or declines any
+ * pending payment, cash or transfer, and voids a confirmed one. There is no
+ * manager step any more.
  */
 export function getPaymentActions(scope: AccessScope, entry: PaymentEntry) {
   const pending = entry.status === "submitted" || entry.status === "acknowledged";
-  const isManager = scope.canAcknowledgePayments && entry.managerId === scope.user.id;
-  const isOwner = scope.canConfirmPayments;
-  const acknowledge = isManager && !entry.cashOnly && entry.status === "submitted";
-  const confirm = pending && (entry.cashOnly ? isManager : isOwner);
-  const decline = pending && (entry.cashOnly ? isManager : isOwner || acknowledge);
-  const voidable = isOwner && entry.status === "confirmed";
-  return { acknowledge, confirm, decline, void: voidable };
+  const confirmer = scope.canConfirmPayments;
+  return {
+    acknowledge: false,
+    confirm: confirmer && pending,
+    decline: confirmer && pending,
+    void: confirmer && entry.status === "confirmed",
+  };
 }
 
 export type PaymentEntryFilters = PaymentFilters & {
@@ -435,6 +438,7 @@ function inPaymentScope(
   if (row.tenantId !== scope.user.tenantId) return false;
   switch (scope.user.role) {
     case "owner":
+    case "accountant":
       return true;
     case "manager":
       return !!scope.branchIds?.includes(row.branchId);

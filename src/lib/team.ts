@@ -4,6 +4,8 @@
  */
 import type { Db, Role, User, UserStatus } from "@/data/mock-db";
 import type { AccessScope } from "@/lib/session";
+import { FEATURES, isEnabled } from "@/lib/features";
+import { getConfirmedSales } from "@/lib/confirmed-sales";
 import { filterSales, saleTotal } from "@/lib/calculations";
 import { findRepTarget, getTargetProgress } from "@/lib/catalog-calculations";
 
@@ -40,11 +42,16 @@ export function getTeamMember(db: Db, scope: AccessScope, id: string) {
 
 /** Roles the caller may assign. Owners are never created through the Team form. */
 export function assignableRoles(scope: AccessScope): Role[] {
-  if (scope.user.role === "owner") return ["manager", "storekeeper", "sales_rep", "supervisor"];
+  // Switched-off modules drop out of the role options (src/lib/features.ts).
+  if (scope.user.role === "owner")
+    return (["manager", "storekeeper", "sales_rep", "supervisor", "accountant"] as Role[]).filter(
+      (r) => r !== "supervisor" || isEnabled("supervisor"),
+    );
   if (scope.user.role === "manager") return ["storekeeper", "sales_rep"];
   return [];
 }
-export const roleNeedsBranch = (role: Role) => role === "manager" || role === "storekeeper" || role === "sales_rep" || role === "supervisor";
+export const roleNeedsBranch = (role: Role) =>
+  role === "manager" || role === "storekeeper" || role === "sales_rep" || role === "supervisor" || role === "accountant";
 
 /** Latest timestamp the user authored anything: sales, requests, reviews, stock movements or logged activities. */
 export function getLastActivity(db: Db, userId: string): string | null {
@@ -75,7 +82,10 @@ export function getRepPerformance(db: Db, repId: string, month: string, range: {
   const target = findRepTarget(db, repId, month);
   const progress = target ? getTargetProgress(db, target) : null;
   const sales = filterSales(db, { repId, range });
-  return { target, progress, salesCount: sales.length, revenue: sales.reduce((s, x) => s + saleTotal(x), 0) };
+  const supplied = sales.reduce((s, x) => s + saleTotal(x), 0);
+  // Sales = money the Accountant confirmed; supplied = goods delivered (brief 4.2).
+  const revenue = FEATURES.salesAreConfirmed ? getConfirmedSales(db, { repId, range }) : supplied;
+  return { target, progress, salesCount: sales.length, revenue, supplied };
 }
 
 export function getStorekeeperActivity(db: Db, userId: string) {
@@ -96,7 +106,7 @@ export function getManagerTeam(db: Db, manager: User) {
 }
 
 export type TeamSortKey = "name" | "role" | "joined" | "activity";
-const roleOrder: Record<Role, number> = { owner: 0, manager: 1, storekeeper: 2, sales_rep: 3, supervisor: 4 };
+const roleOrder: Record<Role, number> = { owner: 0, accountant: 1, manager: 2, storekeeper: 3, sales_rep: 4, supervisor: 5 };
 export function sortTeam(db: Db, list: User[], key: TeamSortKey, dir: "asc" | "desc") {
   const m = dir === "asc" ? 1 : -1;
   const act = new Map(list.map((u) => [u.id, getLastActivity(db, u.id) ?? ""]));

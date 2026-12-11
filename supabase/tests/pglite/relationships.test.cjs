@@ -8,7 +8,7 @@ module.exports = async function relationships(db, { ID, tenantA }) {
   const failures = [];
   const check = (name, cond, detail = "") => { if (cond) passed++; else failures.push(`${name}${detail ? " — " + detail : ""}`); };
 
-  async function as(userId, sql, params = []) {
+  async function asPlain(userId, sql, params = []) {
     try {
       return await db.transaction(async (tx) => {
         await tx.exec(`SET LOCAL ROLE authenticated`);
@@ -20,6 +20,7 @@ module.exports = async function relationships(db, { ID, tenantA }) {
       return { error: { message: e.message, code: e.code, hint: e.hint } };
     }
   }
+  const as = require("./visit-helper.cjs").withVisit(db, asPlain);
   const ok = (name, r) => { check(name, !r.error, r.error && `${r.error.code} ${r.error.message}`); return r.rows?.[0]; };
   const one = async (sql, params) => (await db.query(sql, params)).rows[0];
   const sees = async (userId, table, id) => ((await as(userId, `SELECT 1 FROM public.${table} WHERE id = $1`, [id])).rows ?? []).length === 1;
@@ -106,7 +107,9 @@ module.exports = async function relationships(db, { ID, tenantA }) {
   check("fulfil: the line becomes a completed sale", sold?.status === "completed" && sold?.f === 0, JSON.stringify(sold));
   check("fulfil: one stock movement for the line",
     (await one(`SELECT count(*)::int n, sum(quantity)::int q FROM public.inventory_movements WHERE reference_type='sale' AND reference_id=$1`, [sold.id])).q === -12);
-  check("fulfil: now on the customer's ledger", Number((await one(`SELECT public.get_customer_balance($1) b`, [buyer.id])).b) === 6000);
+  // Phase 3 flow (0066): fulfilled goods are on the way; the debt starts at delivery.
+  check("fulfil: on the way, not yet owed", Number((await one(`SELECT public.get_customer_balance($1) b`, [buyer.id])).b) === 0);
+  check("fulfil: the line waits for delivery", (await one(`SELECT awaiting_delivery a FROM public.sales WHERE id=$1`, [sold.id])).a === true);
   check("fulfil: the rep is notified", (await notified(ID.repA1, order.id)) > 0);
   err("fulfil: not twice", await as(ID.skA1, `SELECT public.fulfil_customer_order($1)`, [order.id]), { includes: "already fulfilled" });
   check("fulfil: a second attempt deducts nothing", (await onHand(product.id)) === 88);
@@ -117,9 +120,13 @@ module.exports = async function relationships(db, { ID, tenantA }) {
   err("acknowledge: the Owner can't", await as(ID.owner, `SELECT public.acknowledge_customer_order($1)`, [order.id]), DENY);
   const acked = ok("rep: acknowledges", await as(ID.repA1, `SELECT * FROM public.acknowledge_customer_order($1)`, [order.id]));
   check("acknowledge: recorded with who and when", acked?.status === "acknowledged" && acked?.acknowledged_by === ID.repA1 && !!acked?.acknowledged_at);
-  err("acknowledge: not twice", await as(ID.repA1, `SELECT public.acknowledge_customer_order($1)`, [order.id]), { includes: "already acknowledged" });
+  check("delivered: now on the customer's ledger", Number((await one(`SELECT public.get_customer_balance($1) b`, [buyer.id])).b) === 6000);
+  const line = await one(`SELECT awaiting_delivery a, delivered_at d FROM public.sales WHERE id=$1`, [sold.id]);
+  check("delivered: the line is supplied, with the time", line.a === false && !!line.d, JSON.stringify(line));
+  check("delivered: the accountant (here the Owner) is told", (await one(`SELECT count(*)::int n FROM public.notifications WHERE type='order_delivered' AND entity_id=$1 AND recipient_id=$2`, [order.id, ID.owner])).n === 1);
+  err("acknowledge: not twice", await as(ID.repA1, `SELECT public.acknowledge_customer_order($1)`, [order.id]), { includes: "already delivered" });
   const trail = (await db.query(`SELECT action FROM public.activities WHERE entity='order' AND entity_id=$1 ORDER BY created_at`, [order.id])).rows.map((r) => r.action);
-  check("audit: raised, fulfilled and acknowledged are on record", ["Order raised", "Order fulfilled", "Order acknowledged"].every((a) => trail.includes(a)), trail.join(", "));
+  check("audit: raised, fulfilled and acknowledged are on record", ["Order raised", "Order fulfilled", "Order delivered"].every((a) => trail.includes(a)), trail.join(", "));
   const sale = sold;
 
   // ---------------- storekeeper -> manager -> Owner ----------------
@@ -229,7 +236,9 @@ module.exports = async function relationships(db, { ID, tenantA }) {
   const before = await balanceOf();
   const mistake = ok("void: an order raised by mistake", await vOrder(8));
   ok("void: fulfilled", await as(ID.skA1, `SELECT public.fulfil_customer_order($1)`, [mistake.id]));
-  check("void: fulfilment took the stock and charged the customer", (await vHand()).q === 32 && (await vLot()) === 32 && (await balanceOf()) === before + 8000);
+  check("void: fulfilment took the stock; not owed until delivered (0066)", (await vHand()).q === 32 && (await vLot()) === 32 && (await balanceOf()) === before);
+  ok("void: the rep confirms delivery", await as(ID.repA1, `SELECT public.acknowledge_customer_order($1)`, [mistake.id]));
+  check("void: delivered, so the customer is charged", (await balanceOf()) === before + 8000);
   err("void: the rep can't", await as(ID.repA1, `SELECT public.void_customer_order($1,'x')`, [mistake.id]), DENY);
   err("void: the storekeeper can't", await as(ID.skA1, `SELECT public.void_customer_order($1,'x')`, [mistake.id]), DENY);
   err("void: the manager can't", await as(ID.mgrA1, `SELECT public.void_customer_order($1,'x')`, [mistake.id]), DENY);

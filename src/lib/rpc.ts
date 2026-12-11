@@ -481,7 +481,7 @@ export type PlannedRpcs = {
   request_team_member: {
     p_name: string;
     p_email: string;
-    p_role: "owner" | "manager" | "storekeeper" | "sales_rep" | "supervisor";
+    p_role: "owner" | "manager" | "storekeeper" | "sales_rep" | "supervisor" | "accountant";
     p_branch_id: string | null;
   };
   /**
@@ -495,7 +495,7 @@ export type PlannedRpcs = {
     p_user_id: string;
     p_first_name: string;
     p_last_name: string;
-    p_role: "owner" | "manager" | "storekeeper" | "sales_rep" | "supervisor";
+    p_role: "owner" | "manager" | "storekeeper" | "sales_rep" | "supervisor" | "accountant";
     p_branch_id: string | null;
     p_status: "active" | "inactive" | "pending";
   };
@@ -531,7 +531,38 @@ export type PlannedRpcs = {
     p_items: { product_id: string; quantity: number }[];
     p_idempotency_key: string;
   };
-  /** Storekeeper takes a customer payment; waits for the manager (cash) or Owner (transfer). */
+  /** Phase 3c: the Accountant or Owner confirms the takings of a walk-in sale (all its lines). */
+  confirm_walk_in_sale: {
+    p_order_id: string;
+    p_idempotency_key: string;
+  };
+  /** Phase 3c: the Accountant or Owner declines walk-in takings, with a reason. */
+  decline_walk_in_sale: {
+    p_order_id: string;
+    p_reason: string;
+  };
+  /**
+   * Phase 3 flow (0066): the rep hands cash to the Accountant. The chosen collections
+   * (all of the rep's cash when null) move from "with the rep" to awaiting confirmation.
+   * Returns { count, total }.
+   */
+  remit_cash_to_accountant: {
+    p_payment_ids: string[] | null;
+    p_idempotency_key: string;
+  };
+  /** Phase 3c: the Accountant or Owner records money received in the company account (confirmed at once). */
+  record_received_payment: {
+    p_customer_id: string;
+    p_amount: number;
+    p_method: "cash" | "transfer";
+    p_reference: string | null;
+    p_payment_date: string;
+    p_note: string | null;
+    p_idempotency_key: string;
+    /** Migration 0070: a delivered order to record it against (an instalment). */
+    p_order_id?: string | null;
+  };
+  /** Storekeeper takes a customer payment; waits for the Accountant (or Owner). */
   record_warehouse_payment: {
     p_customer_id: string;
     p_amount: number;
@@ -552,6 +583,8 @@ export type PlannedRpcs = {
   };
   revoke_team_invite: { p_invite_id: string };
   /** Rep checks in at one of their customers (device time and GPS). */
+  /** Visits left open on an earlier day: closed at the end of that day and flagged (0068). */
+  close_stale_visits: Record<string, never>;
   check_in_visit: {
     p_customer_id: string;
     p_lat: number | null;
@@ -571,10 +604,64 @@ export type PlannedRpcs = {
   };
   get_sales_report: ReportFilterArgs;
   get_product_report: ReportFilterArgs;
+
+  // ---- Phase 3d/3e (migration 0067): tax, payroll, unallocated transfers, bulk confirm ----
+  /** Accountant or Owner: change tax and statutory rates (camelCase keys; omitted keys stay). */
+  save_tax_settings: { p_settings: Record<string, unknown> };
+  /** Accountant or Owner: figures for the yearly tax computation the books do not hold. */
+  save_tax_year_inputs: {
+    p_year: number;
+    p_fixed_assets: number;
+    p_capital_allowances: number;
+    p_other_income: number;
+    p_addbacks: number;
+    p_other_deductions: number;
+    p_wht_credits: number;
+    p_note: string | null;
+  };
+  /** Accountant or Owner: input VAT, WHT and deductibility of one expense. */
+  classify_expense_tax: {
+    p_expense_id: string;
+    p_vat_amount: number;
+    p_wht_rate: number;
+    p_payee_name: string | null;
+    p_payee_tin: string | null;
+    p_deductible: boolean;
+  };
+  /** Accountant or Owner: a staff member's pay; blanks fill from their onboarding form. */
+  save_employee_pay: { p_user_id: string; p_profile: Record<string, unknown> };
+  /** Accountant or Owner: prepare (or work out again) the draft payroll for a month. */
+  prepare_payroll_run: { p_period: string; p_idempotency_key: string };
+  /** Accountant or Owner: send the draft to the Owner for approval. */
+  submit_payroll_run: { p_run_id: string };
+  /** Owner only. */
+  approve_payroll_run: { p_run_id: string };
+  /** Accountant or Owner, after approval: staff were paid; each gets their payslip. */
+  mark_payroll_paid: { p_run_id: string; p_payment_date: string; p_reference: string | null };
+  /** Accountant or Owner (a paid run: Owner only), with a reason. */
+  void_payroll_run: { p_run_id: string; p_reason: string };
+  /** Accountant or Owner: money in the company account with no clear customer. */
+  record_unallocated_transfer: {
+    p_amount: number;
+    p_received_date: string;
+    p_payer_name: string | null;
+    p_reference: string;
+    p_note: string | null;
+    p_idempotency_key: string;
+  };
+  /** Accountant or Owner: match it to a customer (a confirmed transfer on their account). */
+  match_unallocated_transfer: { p_transfer_id: string; p_customer_id: string };
+  void_unallocated_transfer: { p_transfer_id: string; p_reason: string };
+  /** Accountant or Owner: confirm several items in one step, all or nothing. Returns { count, total }. */
+  confirm_money_batch: {
+    p_payment_ids: string[] | null;
+    p_walk_in_order_ids: string[] | null;
+    p_idempotency_key: string;
+  };
 };
 
 export type CustomerChannel = "modern_trade" | "general_trade";
-export type VisitOutcome = "order_taken" | "no_order" | "follow_up";
+export type VisitOutcome = "order_taken" | "no_order" | "follow_up" | "cash_only";
 export type ReportFilterArgs = {
   p_from: string;
   p_to: string;

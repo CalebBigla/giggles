@@ -3,17 +3,22 @@
  * so the same rule gives the same number on every screen.
  */
 import type { Customer, CustomerPayment, InventoryRecord, Payment, Product, Sale } from "@/data/mock-db";
+import { countsAsSale } from "@/lib/calculations";
 
 /** What a sale line earns: units kept × price − discount (promo and voided lines earn nothing). Same rule as get_sales_report. */
-export function saleValue(s: Pick<Sale, "quantity" | "quantityReturned" | "unitPrice" | "discountAmount" | "isPromo" | "status">) {
-  if (s.status !== "completed" || s.isPromo) return 0;
+export function saleValue(s: Pick<Sale, "quantity" | "quantityReturned" | "unitPrice" | "discountAmount" | "isPromo" | "status" | "customerId" | "moneyStatus">) {
+  if (!countsAsSale(s) || s.isPromo) return 0;
   return (s.quantity - (s.quantityReturned ?? 0)) * s.unitPrice - (s.discountAmount ?? 0);
 }
 export const saleUnits = (s: Pick<Sale, "quantity" | "quantityReturned" | "isPromo" | "status">) =>
   s.status !== "completed" || s.isPromo ? 0 : s.quantity - (s.quantityReturned ?? 0);
 
-/** A payment counts toward a balance unless it was declined (or voided, which is recorded as declined). */
-export const paymentCounts = (p: Pick<CustomerPayment, "status">) => p.status !== "declined";
+/**
+ * A payment counts toward a balance once confirmed (Phase 3c). Before, anything not
+ * declined counted, so money still waiting for the Accountant lowered the debt on
+ * dashboards but not on the customer page (finding F1). Now both agree.
+ */
+export const paymentCounts = (p: Pick<CustomerPayment, "status">) => p.status === "confirmed";
 
 /** Each customer's balance: completed sales − payments that count. Positive = they owe. */
 export function customerBalances(sales: Sale[], payments: CustomerPayment[]) {
@@ -30,9 +35,13 @@ export function receivables(balances: Map<string, number>, customers: Customer[]
   return total;
 }
 
-/** Customer money a rep collected and has not yet paid in to the manager (declined pay-ins give it back). */
+/**
+ * Customer money a rep collected under the old flow (credited at once, confirmed by the
+ * rep) and has not yet handed in; declined hand-ins give it back. Same rule as
+ * app_private.rep_balance. Since Phase 3c a collection waits for the Accountant instead.
+ */
 export function repToRemit(repId: string, payments: CustomerPayment[], payIns: Payment[]) {
-  const collected = payments.filter((p) => p.receivedBy === repId && paymentCounts(p)).reduce((s, p) => s + p.amount, 0);
+  const collected = payments.filter((p) => p.receivedBy === repId && p.status === "confirmed" && p.confirmedBy === p.receivedBy).reduce((s, p) => s + p.amount, 0);
   const paidIn = payIns.filter((p) => p.salesRepId === repId && p.status !== "declined").reduce((s, p) => s + p.cashAmount + p.transferAmount, 0);
   return Math.max(0, collected - paidIn);
 }

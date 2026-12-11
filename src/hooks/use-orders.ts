@@ -1,6 +1,7 @@
 /**
  * Customer orders (migration 20261116100000): a rep raises an order from the
- * customer's order book, the branch storekeeper fulfils it, the rep acknowledges.
+ * customer's order book (inside a visit), the branch storekeeper fulfils it, and the
+ * rep confirms delivery (acknowledge_customer_order), which makes it supplied (owed).
  * Raising reserves the stock; fulfilling deducts it once. Every step is an RPC.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -65,8 +66,9 @@ export const orderTotal = (o: CustomerOrderRecord) =>
 
 export const orderStatusView: Record<OrderStatus, { label: string; tone: string }> = {
   pending: { label: "Waiting for fulfilment", tone: "status-warning" },
-  fulfilled: { label: "Fulfilled · rep to acknowledge", tone: "status-violet" },
-  acknowledged: { label: "Completed", tone: "status-success" },
+  // Phase 3 flow (0066): fulfilled = on the way; the rep's "Delivered" makes it supplied (owed).
+  fulfilled: { label: "On the way · rep to confirm delivery", tone: "status-violet" },
+  acknowledged: { label: "Delivered", tone: "status-success" },
   cancelled: { label: "Cancelled", tone: "status-danger" },
   voided: { label: "Voided", tone: "status-danger" },
 };

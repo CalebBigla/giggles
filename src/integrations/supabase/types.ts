@@ -14,6 +14,495 @@ export type Database = {
   }
   public: {
     Tables: {
+      tax_settings: {
+        Row: {
+          cit_rate: number
+          dev_levy_rate: number
+          itf_applies: boolean
+          itf_rate: number
+          minimum_wage_monthly: number
+          nhf_rate: number
+          nsitf_rate: number
+          paye_bands: Json
+          paye_state: string
+          pension_employee_rate: number
+          pension_employer_rate: number
+          prices_include_vat: boolean
+          rc_number: string | null
+          rent_relief_cap: number
+          rent_relief_rate: number
+          small_assets_limit: number
+          small_turnover_limit: number
+          tax_office: string | null
+          tenant_id: string
+          tin: string | null
+          updated_at: string
+          updated_by: string | null
+          vat_rate: number
+          vat_registered: boolean
+          year_end_month: number
+        }
+        Insert: {
+          cit_rate?: number
+          dev_levy_rate?: number
+          itf_applies?: boolean
+          itf_rate?: number
+          minimum_wage_monthly?: number
+          nhf_rate?: number
+          nsitf_rate?: number
+          paye_bands?: Json
+          paye_state?: string
+          pension_employee_rate?: number
+          pension_employer_rate?: number
+          prices_include_vat?: boolean
+          rc_number?: string | null
+          rent_relief_cap?: number
+          rent_relief_rate?: number
+          small_assets_limit?: number
+          small_turnover_limit?: number
+          tax_office?: string | null
+          tenant_id: string
+          tin?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          vat_rate?: number
+          vat_registered?: boolean
+          year_end_month?: number
+        }
+        Update: {
+          cit_rate?: number
+          dev_levy_rate?: number
+          itf_applies?: boolean
+          itf_rate?: number
+          minimum_wage_monthly?: number
+          nhf_rate?: number
+          nsitf_rate?: number
+          paye_bands?: Json
+          paye_state?: string
+          pension_employee_rate?: number
+          pension_employer_rate?: number
+          prices_include_vat?: boolean
+          rc_number?: string | null
+          rent_relief_cap?: number
+          rent_relief_rate?: number
+          small_assets_limit?: number
+          small_turnover_limit?: number
+          tax_office?: string | null
+          tenant_id?: string
+          tin?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          vat_rate?: number
+          vat_registered?: boolean
+          year_end_month?: number
+        }
+        Relationships: []
+      }
+      tax_year_inputs: {
+        Row: {
+          addbacks: number
+          capital_allowances: number
+          fixed_assets: number
+          note: string | null
+          other_deductions: number
+          other_income: number
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          wht_credits: number
+          year: number
+        }
+        Insert: {
+          addbacks?: number
+          capital_allowances?: number
+          fixed_assets?: number
+          note?: string | null
+          other_deductions?: number
+          other_income?: number
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          wht_credits?: number
+          year: number
+        }
+        Update: {
+          addbacks?: number
+          capital_allowances?: number
+          fixed_assets?: number
+          note?: string | null
+          other_deductions?: number
+          other_income?: number
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          wht_credits?: number
+          year?: number
+        }
+        Relationships: []
+      }
+      expense_tax: {
+        Row: {
+          deductible: boolean
+          expense_id: string
+          payee_name: string | null
+          payee_tin: string | null
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          vat_amount: number
+          wht_amount: number
+          wht_rate: number
+        }
+        Insert: {
+          deductible?: boolean
+          expense_id: string
+          payee_name?: string | null
+          payee_tin?: string | null
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          vat_amount?: number
+          wht_amount?: number
+          wht_rate?: number
+        }
+        Update: {
+          deductible?: boolean
+          expense_id?: string
+          payee_name?: string | null
+          payee_tin?: string | null
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          vat_amount?: number
+          wht_amount?: number
+          wht_rate?: number
+        }
+        Relationships: []
+      }
+      employee_pay: {
+        Row: {
+          account_number: string | null
+          active: boolean
+          annual_rent: number
+          bank_name: string | null
+          basic: number
+          employee_number: string | null
+          housing: number
+          job_title: string | null
+          nhf_enabled: boolean
+          nhf_number: string | null
+          other_allowances: number
+          other_reliefs: number
+          pension_enabled: boolean
+          pension_pfa: string | null
+          rsa_pin: string | null
+          start_date: string | null
+          tenant_id: string
+          tin: string | null
+          transport: number
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+        }
+        Insert: {
+          account_number?: string | null
+          active?: boolean
+          annual_rent?: number
+          bank_name?: string | null
+          basic?: number
+          employee_number?: string | null
+          housing?: number
+          job_title?: string | null
+          nhf_enabled?: boolean
+          nhf_number?: string | null
+          other_allowances?: number
+          other_reliefs?: number
+          pension_enabled?: boolean
+          pension_pfa?: string | null
+          rsa_pin?: string | null
+          start_date?: string | null
+          tenant_id: string
+          tin?: string | null
+          transport?: number
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+        }
+        Update: {
+          account_number?: string | null
+          active?: boolean
+          annual_rent?: number
+          bank_name?: string | null
+          basic?: number
+          employee_number?: string | null
+          housing?: number
+          job_title?: string | null
+          nhf_enabled?: boolean
+          nhf_number?: string | null
+          other_allowances?: number
+          other_reliefs?: number
+          pension_enabled?: boolean
+          pension_pfa?: string | null
+          rsa_pin?: string | null
+          start_date?: string | null
+          tenant_id?: string
+          tin?: string | null
+          transport?: number
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      payroll_runs: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          employees: number
+          gross: number
+          id: string
+          itf: number
+          net: number
+          nhf: number
+          nsitf: number
+          paid_at: string | null
+          paid_by: string | null
+          paye: number
+          payment_date: string | null
+          payment_reference: string | null
+          pension_employee: number
+          pension_employer: number
+          period: string
+          prepared_at: string
+          prepared_by: string | null
+          settings: Json
+          status: string
+          submitted_at: string | null
+          tenant_id: string
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          employees?: number
+          gross?: number
+          id?: string
+          itf?: number
+          net?: number
+          nhf?: number
+          nsitf?: number
+          paid_at?: string | null
+          paid_by?: string | null
+          paye?: number
+          payment_date?: string | null
+          payment_reference?: string | null
+          pension_employee?: number
+          pension_employer?: number
+          period: string
+          prepared_at?: string
+          prepared_by?: string | null
+          settings?: Json
+          status?: string
+          submitted_at?: string | null
+          tenant_id: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          employees?: number
+          gross?: number
+          id?: string
+          itf?: number
+          net?: number
+          nhf?: number
+          nsitf?: number
+          paid_at?: string | null
+          paid_by?: string | null
+          paye?: number
+          payment_date?: string | null
+          payment_reference?: string | null
+          pension_employee?: number
+          pension_employer?: number
+          period?: string
+          prepared_at?: string
+          prepared_by?: string | null
+          settings?: Json
+          status?: string
+          submitted_at?: string | null
+          tenant_id?: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Relationships: []
+      }
+      payroll_lines: {
+        Row: {
+          account_number: string | null
+          annual_chargeable: number
+          annual_tax: number
+          bank_name: string | null
+          basic: number
+          employee_number: string | null
+          gross: number
+          housing: number
+          id: string
+          itf: number
+          job_title: string | null
+          name: string
+          net: number
+          nhf: number
+          nhf_enabled: boolean
+          nhf_number: string | null
+          nsitf: number
+          other_allowances: number
+          other_reliefs: number
+          paye: number
+          pension_employee: number
+          pension_employer: number
+          pension_enabled: boolean
+          pension_pfa: string | null
+          rent_relief: number
+          role: string
+          rsa_pin: string | null
+          run_id: string
+          tenant_id: string
+          tin: string | null
+          transport: number
+          user_id: string
+        }
+        Insert: {
+          account_number?: string | null
+          annual_chargeable: number
+          annual_tax: number
+          bank_name?: string | null
+          basic: number
+          employee_number?: string | null
+          gross: number
+          housing: number
+          id?: string
+          itf: number
+          job_title?: string | null
+          name: string
+          net: number
+          nhf: number
+          nhf_enabled: boolean
+          nhf_number?: string | null
+          nsitf: number
+          other_allowances: number
+          other_reliefs: number
+          paye: number
+          pension_employee: number
+          pension_employer: number
+          pension_enabled: boolean
+          pension_pfa?: string | null
+          rent_relief: number
+          role: string
+          rsa_pin?: string | null
+          run_id: string
+          tenant_id: string
+          tin?: string | null
+          transport: number
+          user_id: string
+        }
+        Update: {
+          account_number?: string | null
+          annual_chargeable?: number
+          annual_tax?: number
+          bank_name?: string | null
+          basic?: number
+          employee_number?: string | null
+          gross?: number
+          housing?: number
+          id?: string
+          itf?: number
+          job_title?: string | null
+          name?: string
+          net?: number
+          nhf?: number
+          nhf_enabled?: boolean
+          nhf_number?: string | null
+          nsitf?: number
+          other_allowances?: number
+          other_reliefs?: number
+          paye?: number
+          pension_employee?: number
+          pension_employer?: number
+          pension_enabled?: boolean
+          pension_pfa?: string | null
+          rent_relief?: number
+          role?: string
+          rsa_pin?: string | null
+          run_id?: string
+          tenant_id?: string
+          tin?: string | null
+          transport?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      unallocated_transfers: {
+        Row: {
+          amount: number
+          customer_id: string | null
+          id: string
+          note: string | null
+          payer_name: string | null
+          payment_id: string | null
+          received_date: string
+          recorded_at: string
+          recorded_by: string | null
+          reference: string
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+          tenant_id: string
+          void_reason: string | null
+        }
+        Insert: {
+          amount: number
+          customer_id?: string | null
+          id?: string
+          note?: string | null
+          payer_name?: string | null
+          payment_id?: string | null
+          received_date: string
+          recorded_at?: string
+          recorded_by?: string | null
+          reference: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          tenant_id: string
+          void_reason?: string | null
+        }
+        Update: {
+          amount?: number
+          customer_id?: string | null
+          id?: string
+          note?: string | null
+          payer_name?: string | null
+          payment_id?: string | null
+          received_date?: string
+          recorded_at?: string
+          recorded_by?: string | null
+          reference?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          tenant_id?: string
+          void_reason?: string | null
+        }
+        Relationships: []
+      }
       activities: {
         Row: {
           action: string
@@ -241,6 +730,7 @@ export type Database = {
       }
       customer_orders: {
         Row: {
+          visit_id: string | null
           acknowledged_at: string | null
           acknowledged_by: string | null
           branch_id: string
@@ -261,6 +751,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          visit_id?: string | null
           acknowledged_at?: string | null
           acknowledged_by?: string | null
           branch_id: string
@@ -280,6 +771,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          visit_id?: string | null
           acknowledged_at?: string | null
           acknowledged_by?: string | null
           branch_id?: string
@@ -352,6 +844,7 @@ export type Database = {
       }
       customer_payments: {
         Row: {
+          remitted_at: string | null
           acknowledged_at: string | null
           acknowledged_by: string | null
           amount: number
@@ -379,6 +872,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          remitted_at?: string | null
           acknowledged_at?: string | null
           acknowledged_by?: string | null
           amount: number
@@ -405,6 +899,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          remitted_at?: string | null
           acknowledged_at?: string | null
           acknowledged_by?: string | null
           amount?: number
@@ -496,7 +991,11 @@ export type Database = {
           check_in_at: string
           check_in_lat: number | null
           check_in_lng: number | null
+          auto_closed: boolean
+          check_in_device_at: string | null
           check_in_received_at: string
+          check_out_device_at: string | null
+          check_out_received_at: string | null
           check_out_at: string | null
           check_out_lat: number | null
           check_out_lng: number | null
@@ -515,7 +1014,11 @@ export type Database = {
           check_in_at: string
           check_in_lat?: number | null
           check_in_lng?: number | null
+          auto_closed?: boolean
+          check_in_device_at?: string | null
           check_in_received_at?: string
+          check_out_device_at?: string | null
+          check_out_received_at?: string | null
           check_out_at?: string | null
           check_out_lat?: number | null
           check_out_lng?: number | null
@@ -533,7 +1036,11 @@ export type Database = {
           check_in_at?: string
           check_in_lat?: number | null
           check_in_lng?: number | null
+          auto_closed?: boolean
+          check_in_device_at?: string | null
           check_in_received_at?: string
+          check_out_device_at?: string | null
+          check_out_received_at?: string | null
           check_out_at?: string | null
           check_out_lat?: number | null
           check_out_lng?: number | null
@@ -1737,6 +2244,8 @@ export type Database = {
       }
       sales: {
         Row: {
+          awaiting_delivery: boolean
+          delivered_at: string | null
           branch_id: string
           code: string
           created_at: string
@@ -1748,6 +2257,10 @@ export type Database = {
           id: string
           is_promo: boolean
           line_total: number | null
+          money_confirmed_at: string | null
+          money_confirmed_by: string | null
+          money_decline_reason: string | null
+          money_status: string | null
           order_id: string | null
           product_id: string
           quantity: number
@@ -1764,6 +2277,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          awaiting_delivery?: boolean
+          delivered_at?: string | null
           branch_id: string
           code: string
           created_at?: string
@@ -1775,6 +2290,10 @@ export type Database = {
           id?: string
           is_promo?: boolean
           line_total?: never
+          money_confirmed_at?: string | null
+          money_confirmed_by?: string | null
+          money_decline_reason?: string | null
+          money_status?: string | null
           order_id?: string | null
           product_id: string
           quantity: number
@@ -1790,6 +2309,8 @@ export type Database = {
           walk_in_phone?: string | null
         }
         Update: {
+          awaiting_delivery?: boolean
+          delivered_at?: string | null
           branch_id?: string
           code?: string
           created_at?: string
@@ -1801,6 +2322,10 @@ export type Database = {
           id?: string
           is_promo?: boolean
           line_total?: never
+          money_confirmed_at?: string | null
+          money_confirmed_by?: string | null
+          money_decline_reason?: string | null
+          money_status?: string | null
           order_id?: string | null
           product_id?: string
           quantity?: number
@@ -2599,6 +3124,326 @@ export type Database = {
       }
     }
     Functions: {
+      save_tax_settings: {
+        Args: { p_settings: Json }
+        Returns: {
+          cit_rate: number
+          dev_levy_rate: number
+          itf_applies: boolean
+          itf_rate: number
+          minimum_wage_monthly: number
+          nhf_rate: number
+          nsitf_rate: number
+          paye_bands: Json
+          paye_state: string
+          pension_employee_rate: number
+          pension_employer_rate: number
+          prices_include_vat: boolean
+          rc_number: string | null
+          rent_relief_cap: number
+          rent_relief_rate: number
+          small_assets_limit: number
+          small_turnover_limit: number
+          tax_office: string | null
+          tenant_id: string
+          tin: string | null
+          updated_at: string
+          updated_by: string | null
+          vat_rate: number
+          vat_registered: boolean
+          year_end_month: number
+        }
+      }
+      save_tax_year_inputs: {
+        Args: { p_year: number; p_fixed_assets: number; p_capital_allowances: number; p_other_income: number; p_addbacks: number; p_other_deductions: number; p_wht_credits: number; p_note: string }
+        Returns: {
+          addbacks: number
+          capital_allowances: number
+          fixed_assets: number
+          note: string | null
+          other_deductions: number
+          other_income: number
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          wht_credits: number
+          year: number
+        }
+      }
+      classify_expense_tax: {
+        Args: { p_expense_id: string; p_vat_amount: number; p_wht_rate: number; p_payee_name: string; p_payee_tin: string; p_deductible: boolean }
+        Returns: {
+          deductible: boolean
+          expense_id: string
+          payee_name: string | null
+          payee_tin: string | null
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          vat_amount: number
+          wht_amount: number
+          wht_rate: number
+        }
+      }
+      save_employee_pay: {
+        Args: { p_user_id: string; p_profile: Json }
+        Returns: {
+          account_number: string | null
+          active: boolean
+          annual_rent: number
+          bank_name: string | null
+          basic: number
+          employee_number: string | null
+          housing: number
+          job_title: string | null
+          nhf_enabled: boolean
+          nhf_number: string | null
+          other_allowances: number
+          other_reliefs: number
+          pension_enabled: boolean
+          pension_pfa: string | null
+          rsa_pin: string | null
+          start_date: string | null
+          tenant_id: string
+          tin: string | null
+          transport: number
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+        }
+      }
+      prepare_payroll_run: {
+        Args: { p_period: string; p_idempotency_key?: string }
+        Returns: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          employees: number
+          gross: number
+          id: string
+          itf: number
+          net: number
+          nhf: number
+          nsitf: number
+          paid_at: string | null
+          paid_by: string | null
+          paye: number
+          payment_date: string | null
+          payment_reference: string | null
+          pension_employee: number
+          pension_employer: number
+          period: string
+          prepared_at: string
+          prepared_by: string | null
+          settings: Json
+          status: string
+          submitted_at: string | null
+          tenant_id: string
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
+        }
+      }
+      submit_payroll_run: {
+        Args: { p_run_id: string }
+        Returns: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          employees: number
+          gross: number
+          id: string
+          itf: number
+          net: number
+          nhf: number
+          nsitf: number
+          paid_at: string | null
+          paid_by: string | null
+          paye: number
+          payment_date: string | null
+          payment_reference: string | null
+          pension_employee: number
+          pension_employer: number
+          period: string
+          prepared_at: string
+          prepared_by: string | null
+          settings: Json
+          status: string
+          submitted_at: string | null
+          tenant_id: string
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
+        }
+      }
+      approve_payroll_run: {
+        Args: { p_run_id: string }
+        Returns: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          employees: number
+          gross: number
+          id: string
+          itf: number
+          net: number
+          nhf: number
+          nsitf: number
+          paid_at: string | null
+          paid_by: string | null
+          paye: number
+          payment_date: string | null
+          payment_reference: string | null
+          pension_employee: number
+          pension_employer: number
+          period: string
+          prepared_at: string
+          prepared_by: string | null
+          settings: Json
+          status: string
+          submitted_at: string | null
+          tenant_id: string
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
+        }
+      }
+      mark_payroll_paid: {
+        Args: { p_run_id: string; p_payment_date: string; p_reference: string }
+        Returns: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          employees: number
+          gross: number
+          id: string
+          itf: number
+          net: number
+          nhf: number
+          nsitf: number
+          paid_at: string | null
+          paid_by: string | null
+          paye: number
+          payment_date: string | null
+          payment_reference: string | null
+          pension_employee: number
+          pension_employer: number
+          period: string
+          prepared_at: string
+          prepared_by: string | null
+          settings: Json
+          status: string
+          submitted_at: string | null
+          tenant_id: string
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
+        }
+      }
+      void_payroll_run: {
+        Args: { p_run_id: string; p_reason: string }
+        Returns: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          employees: number
+          gross: number
+          id: string
+          itf: number
+          net: number
+          nhf: number
+          nsitf: number
+          paid_at: string | null
+          paid_by: string | null
+          paye: number
+          payment_date: string | null
+          payment_reference: string | null
+          pension_employee: number
+          pension_employer: number
+          period: string
+          prepared_at: string
+          prepared_by: string | null
+          settings: Json
+          status: string
+          submitted_at: string | null
+          tenant_id: string
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
+        }
+      }
+      record_unallocated_transfer: {
+        Args: { p_amount: number; p_received_date: string; p_payer_name: string; p_reference: string; p_note: string; p_idempotency_key?: string }
+        Returns: {
+          amount: number
+          customer_id: string | null
+          id: string
+          note: string | null
+          payer_name: string | null
+          payment_id: string | null
+          received_date: string
+          recorded_at: string
+          recorded_by: string | null
+          reference: string
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+          tenant_id: string
+          void_reason: string | null
+        }
+      }
+      match_unallocated_transfer: {
+        Args: { p_transfer_id: string; p_customer_id: string }
+        Returns: {
+          amount: number
+          customer_id: string | null
+          id: string
+          note: string | null
+          payer_name: string | null
+          payment_id: string | null
+          received_date: string
+          recorded_at: string
+          recorded_by: string | null
+          reference: string
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+          tenant_id: string
+          void_reason: string | null
+        }
+      }
+      void_unallocated_transfer: {
+        Args: { p_transfer_id: string; p_reason: string }
+        Returns: {
+          amount: number
+          customer_id: string | null
+          id: string
+          note: string | null
+          payer_name: string | null
+          payment_id: string | null
+          received_date: string
+          recorded_at: string
+          recorded_by: string | null
+          reference: string
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+          tenant_id: string
+          void_reason: string | null
+        }
+      }
+      confirm_money_batch: {
+        Args: { p_payment_ids: string[] | null; p_walk_in_order_ids: string[] | null; p_idempotency_key?: string }
+        Returns: Json
+      }
+      payroll_run_is_paid: {
+        Args: { p_run_id: string }
+        Returns: boolean
+      }
+      has_own_payslip: {
+        Args: { p_run_id: string }
+        Returns: boolean
+      }
       acknowledge_customer_order: {
         Args: { p_order_id: string }
         Returns: {
@@ -3013,6 +3858,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      close_stale_visits: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       check_in_visit: {
         Args: {
           p_accuracy: number
@@ -3028,7 +3877,11 @@ export type Database = {
           check_in_at: string
           check_in_lat: number | null
           check_in_lng: number | null
+          auto_closed: boolean
+          check_in_device_at: string | null
           check_in_received_at: string
+          check_out_device_at: string | null
+          check_out_received_at: string | null
           check_out_at: string | null
           check_out_lat: number | null
           check_out_lng: number | null
@@ -3063,7 +3916,11 @@ export type Database = {
           check_in_at: string
           check_in_lat: number | null
           check_in_lng: number | null
+          auto_closed: boolean
+          check_in_device_at: string | null
           check_in_received_at: string
+          check_out_device_at: string | null
+          check_out_received_at: string | null
           check_out_at: string | null
           check_out_lat: number | null
           check_out_lng: number | null
@@ -3089,6 +3946,80 @@ export type Database = {
       complete_demo_account_switch: {
         Args: { p_idempotency_key: string }
         Returns: undefined
+      }
+      confirm_walk_in_sale: {
+        Args: { p_idempotency_key?: string; p_order_id: string }
+        Returns: {
+          branch_id: string
+          code: string
+          created_at: string
+          customer_id: string | null
+          discount_amount: number
+          discount_type: string | null
+          discount_value: number | null
+          exchange_id: string | null
+          id: string
+          is_promo: boolean
+          line_total: number | null
+          order_id: string | null
+          product_id: string
+          quantity: number
+          quantity_from_rep_stock: number
+          quantity_returned: number
+          sale_date: string
+          sales_rep_id: string
+          status: string
+          tenant_id: string
+          unit_price: number
+          updated_at: string
+          walk_in_name: string | null
+          walk_in_phone: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "sales"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      remit_cash_to_accountant: {
+        Args: { p_idempotency_key?: string; p_payment_ids: string[] | null }
+        Returns: Json
+      }
+      decline_walk_in_sale: {
+        Args: { p_order_id: string; p_reason: string }
+        Returns: {
+          branch_id: string
+          code: string
+          created_at: string
+          customer_id: string | null
+          discount_amount: number
+          discount_type: string | null
+          discount_value: number | null
+          exchange_id: string | null
+          id: string
+          is_promo: boolean
+          line_total: number | null
+          order_id: string | null
+          product_id: string
+          quantity: number
+          quantity_from_rep_stock: number
+          quantity_returned: number
+          sale_date: string
+          sales_rep_id: string
+          status: string
+          tenant_id: string
+          unit_price: number
+          updated_at: string
+          walk_in_name: string | null
+          walk_in_phone: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "sales"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       confirm_customer_payment: {
         Args: { p_payment_id: string }
@@ -3946,6 +4877,50 @@ export type Database = {
           p_idempotency_key?: string
           p_method: string
           p_note: string
+          p_payment_date: string
+          p_reference: string
+        }
+        Returns: {
+          acknowledged_at: string | null
+          acknowledged_by: string | null
+          amount: number
+          branch_id: string
+          confirmed_at: string | null
+          confirmed_by: string | null
+          created_at: string
+          customer_id: string
+          decline_reason: string | null
+          declined_at: string | null
+          declined_by: string | null
+          id: string
+          manager_id: string
+          method: string
+          note: string | null
+          order_id: string | null
+          payment_date: string
+          proof_name: string | null
+          received_by: string
+          reference: string | null
+          status: string
+          submitted_at: string
+          tenant_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "customer_payments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      record_received_payment: {
+        Args: {
+          p_amount: number
+          p_customer_id: string
+          p_idempotency_key?: string
+          p_method: string
+          p_note: string
+          p_order_id?: string
           p_payment_date: string
           p_reference: string
         }

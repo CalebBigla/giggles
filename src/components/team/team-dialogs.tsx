@@ -31,7 +31,7 @@ import { onboardingService } from "@/services/onboarding-service";
 import { BRAND_NAME } from "@/lib/brand";
 
 const NONE = "none";
-const roleTone: Record<Role, string> = { owner: "status-violet", manager: "status-brand", storekeeper: "status-warning", sales_rep: "status-success", supervisor: "status-muted" };
+const roleTone: Record<Role, string> = { owner: "status-violet", manager: "status-brand", storekeeper: "status-warning", sales_rep: "status-success", supervisor: "status-muted", accountant: "status-violet" };
 export function RoleBadge({ role }: { role: Role }) {
   return <span className={`status whitespace-nowrap ${roleTone[role]}`}>{role === "owner" ? "Business Owner" : roleLabel[role]}</span>;
 }

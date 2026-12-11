@@ -1,7 +1,9 @@
 import { useMemo, useRef, useState } from "react";
 import { useRowMotion } from "@/hooks/use-motion";
 import { IconMorph } from "@/components/icon-morph";
-import { needsBranchPicker, showBranches } from "@/lib/features";
+import { FEATURES, needsBranchPicker, showBranches } from "@/lib/features";
+import { getAwaitingConfirmation, getConfirmedSales } from "@/lib/confirmed-sales";
+import { getOwedOnDeliveries } from "@/lib/customer-calculations";
 import { getRouteApi } from "@tanstack/react-router";
 import {
   Banknote,
@@ -14,6 +16,8 @@ import {
   X,
   Target,
   UserRound,
+  Truck,
+  Hourglass,
 } from "lucide-react";
 
 import { AppShell, RestrictedNotice } from "@/components/app-shell";
@@ -59,6 +63,20 @@ const statusClass = {
 } as const;
 /** An order's lines wait for the storekeeper (pending) or were cancelled with it (voided). */
 const statusLabel = { completed: "Completed", pending: "Awaiting fulfilment", voided: "Cancelled" } as const;
+/** Phase 3c: a walk-in's money waits for the Accountant, or was declined; otherwise the line's own status. */
+function saleStatusView(s: Sale) {
+  if (s.status === "completed" && !s.customerId && s.moneyStatus === "pending")
+    return { label: "Awaiting confirmation", className: "status-warning" };
+  if (s.status === "completed" && !s.customerId && s.moneyStatus === "declined")
+    return { label: "Declined", className: "status-danger" };
+  // Phase 3 flow (0066): a customer's order line is on the way until the rep delivers it,
+  // then supplied (owed). It counts as a sale once the Accountant confirms the money.
+  if (s.status === "completed" && s.customerId)
+    return s.awaitingDelivery
+      ? { label: "On the way", className: "status-warning" }
+      : { label: "Supplied", className: "status-success" };
+  return { label: statusLabel[s.status], className: statusClass[s.status] };
+}
 const PAGE = 25;
 
 export function SalesPage() {
@@ -130,8 +148,37 @@ export function SalesPage() {
     customerId,
     saleType,
   };
+  // Sales = money the Accountant confirmed (brief 4.2). Money is not split by product,
+  // so with a product filter the page shows goods supplied instead.
+  const confirmedMode = FEATURES.salesAreConfirmed && !productId;
   const data = useMemo(() => {
-    const revenue = getSalesRevenue(db, filters);
+    const cf = { range, branchId, branchIds: scope.branchIds, repId, customerId, saleType };
+    const supplied = getSalesRevenue(db, filters);
+    const confirmed = confirmedMode ? getConfirmedSales(db, cf) : 0;
+    // 0070: with the Accountant recording the money, what waits is everything still owed
+    // on delivered orders, plus walk-in takings to confirm.
+    const awaiting = !confirmedMode
+      ? { total: 0, count: 0 }
+      : FEATURES.repRecordsCash
+        ? getAwaitingConfirmation(db, { ...cf, range: undefined })
+        : (() => {
+            const owed =
+              saleType === "walk_in"
+                ? { total: 0, count: 0 }
+                : getOwedOnDeliveries(db, {
+                    repId,
+                    branchId,
+                    branchIds: scope.branchIds,
+                    customerId,
+                  });
+            const walkIns = getAwaitingConfirmation(db, {
+              ...cf,
+              range: undefined,
+              saleType: "walk_in",
+            });
+            return { total: owed.total + walkIns.total, count: owed.count + walkIns.count };
+          })();
+    const revenue = confirmedMode ? confirmed : supplied;
     const count = getSalesCount(db, filters);
     const target =
       scope.user.role === "manager"
@@ -144,14 +191,19 @@ export function SalesPage() {
     const rows = filterSales(db, { ...filters, includeNonCompleted: true, includePromo: true }).sort((a, b) =>
       b.createdAt.localeCompare(a.createdAt),
     );
+    const buckets = getRevenueSeries(db, range, filters);
     return {
       revenue,
+      supplied,
+      awaiting,
       count,
       avg: count ? revenue / count : 0,
       target,
       achievement: target ? (revenue / target) * 100 : 0,
       rows,
-      series: getRevenueSeries(db, range, filters),
+      series: confirmedMode
+        ? buckets.map((b) => ({ ...b, revenue: getConfirmedSales(db, { ...cf, range: { from: b.from, to: b.to } }) }))
+        : buckets,
     };
   }, [
     db,
@@ -164,6 +216,7 @@ export function SalesPage() {
     saleType,
     scope.branchIds,
     scope.user.role,
+    confirmedMode,
   ]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const repProgress = scope.repId ? getRepTargetProgress(db, scope.repId, monthOf(today)) : null;
@@ -246,7 +299,11 @@ export function SalesPage() {
   return (
     <AppShell
       title={scope.repId ? "My sales" : "Sales"}
-      subtitle={scope.repId ? `Only sales you recorded · ${rangeLabel}` : rangeLabel}
+      subtitle={
+        scope.repId
+          ? `Goods supplied to your customers · they count as sales once the accountant confirms the money · ${rangeLabel}`
+          : rangeLabel
+      }
       showSubtitle
       headerExtra={
         <PeriodFilter
@@ -281,11 +338,40 @@ export function SalesPage() {
       <section
         className={`grid grid-cols-2 gap-3 sm:gap-4 ${showTargets ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}
       >
+        {confirmedMode ? (
+          <>
+            <HeroMetricCard
+              icon={Banknote}
+              label="Confirmed sales"
+              value={formatNaira(data.revenue)}
+              detail="Money the accountant confirmed"
+            />
+            <MetricCard
+              icon={Truck}
+              tone="brand"
+              label="Goods supplied"
+              value={formatNaira(data.supplied)}
+              detail="Delivered · a sale once paid and confirmed"
+            />
+            <MetricCard
+              icon={Hourglass}
+              tone="violet"
+              label="Awaiting confirmation"
+              value={formatNaira(data.awaiting.total)}
+              detail={
+                FEATURES.repRecordsCash
+                  ? `${data.awaiting.count} payment${data.awaiting.count === 1 ? "" : "s"} with reps or the accountant`
+                  : `${data.awaiting.count} delivered order${data.awaiting.count === 1 ? "" : "s"} or walk-in sale${data.awaiting.count === 1 ? "" : "s"} not yet paid`
+              }
+            />
+          </>
+        ) : (
+        <>
         <HeroMetricCard
           icon={Banknote}
-          label="Total revenue"
+          label={productId && FEATURES.salesAreConfirmed ? "Goods supplied" : "Total revenue"}
           value={formatNaira(data.revenue)}
-          detail="Completed sales in period"
+          detail={productId && FEATURES.salesAreConfirmed ? "Money is not split by product" : "Completed sales in period"}
         />
         {scope.user.role === "owner" ? (
           <MetricCard
@@ -311,6 +397,8 @@ export function SalesPage() {
           value={formatNaira(Math.round(data.avg))}
           detail={`Revenue ÷ ${data.count} completed sale${data.count === 1 ? "" : "s"}`}
         />
+        </>
+        )}
         {showTargets && (
           <MetricCard
             icon={Target}
@@ -331,7 +419,8 @@ export function SalesPage() {
               Target <strong>{formatNaira(repProgress.target)}</strong>
             </span>
             <span>
-              Sales <strong>{formatNaira(repProgress.revenue)}</strong>
+              {FEATURES.confirmedSalesTargets ? "Confirmed sales" : "Sales"}{" "}
+              <strong>{formatNaira(repProgress.revenue)}</strong>
             </span>
             <span>
               Remaining <strong>{formatNaira(repProgress.remaining)}</strong>
@@ -345,11 +434,10 @@ export function SalesPage() {
 
       <Panel
         className="mt-5"
-        title="Revenue over time"
+        title={confirmedMode ? "Confirmed sales over time" : "Revenue over time"}
         subtitle={
-          data.series.length > 1 && data.series[0]?.to !== data.series[0]?.from
-            ? "Weekly completed revenue"
-            : "Daily completed revenue"
+          (data.series.length > 1 && data.series[0]?.to !== data.series[0]?.from ? "Weekly " : "Daily ") +
+          (confirmedMode ? "money the accountant confirmed" : "completed revenue")
         }
         action={peak ? <span className="status status-brand self-start sm:self-auto">Peak: {formatShortDate(peak.from)}</span> : undefined}
       >
@@ -387,8 +475,12 @@ export function SalesPage() {
 
       <Panel
         className="mt-5 overflow-hidden"
-        title="Sales records"
-        subtitle={`${data.rows.length} records`}
+        title={confirmedMode ? "Goods supplied" : "Sales records"}
+        subtitle={
+          confirmedMode
+            ? `${data.rows.length} records · goods out to customers; each becomes a sale when its money is confirmed`
+            : `${data.rows.length} records`
+        }
         action={
           <>
             <div className="hidden lg:block">{filterControls}</div>
@@ -477,7 +569,7 @@ export function SalesPage() {
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`status ${statusClass[s.status]}`}>{statusLabel[s.status]}</span>
+                    <span className={`status ${saleStatusView(s).className}`}>{saleStatusView(s).label}</span>
                   </td>
                   <td className="px-4 py-2 text-right">
                     <Button variant="ghost" size="icon" aria-label={`View sale ${s.code}`}>
@@ -521,7 +613,7 @@ export function SalesPage() {
               </div>
               <div className="text-right">
                 <p className="text-xs font-bold">{formatNaira(saleTotal(s))}</p>
-                <span className={`status mt-1 ${statusClass[s.status]}`}>{statusLabel[s.status]}</span>
+                <span className={`status mt-1 ${saleStatusView(s).className}`}>{saleStatusView(s).label}</span>
               </div>
             </button>
             </div>

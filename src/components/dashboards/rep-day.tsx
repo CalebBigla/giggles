@@ -7,7 +7,7 @@ import { MapPin } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { CornerLink } from "@/components/dashboards/owner-overview";
 import { Widget, WidgetState, pct } from "@/components/dashboards/widgets";
-import { outcomeLabel } from "@/components/visits/visit-panel";
+import { outcomeLabel } from "@/lib/visits";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth-context";
 import { useBusinessToday } from "@/hooks/use-global-filters";
@@ -94,7 +94,7 @@ export function RepDay() {
           <Widget label="Cash to pay in" action={<CornerLink to="/payment" />}>
             <p className={`text-2xl font-bold tabular-nums ${remit > 0 ? "text-warning" : ""}`}>{formatNaira(remit)}</p>
             <p className="mt-1 text-caption text-muted-foreground">Collected from customers, not yet paid to your manager.</p>
-            {toAck > 0 && <Link to="/orders" className="mt-3 block rounded-lg bg-muted px-3 py-2 text-label font-semibold">{toAck} fulfilled order{toAck > 1 ? "s" : ""} to acknowledge →</Link>}
+            {toAck > 0 && <Link to="/orders" className="mt-3 block rounded-lg bg-muted px-3 py-2 text-label font-semibold">{toAck} order{toAck > 1 ? "s" : ""} on the way: confirm delivery →</Link>}
           </Widget>
         </div>
 

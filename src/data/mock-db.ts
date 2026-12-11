@@ -7,7 +7,7 @@ import type { OwnerRemittance } from "./remittances";
  * they are computed in src/lib/calculations.ts.
  */
 
-export type Role = "owner" | "manager" | "storekeeper" | "sales_rep" | "supervisor";
+export type Role = "owner" | "manager" | "storekeeper" | "sales_rep" | "supervisor" | "accountant";
 export type BranchStatus = "active" | "inactive";
 export type SaleStatus = "completed" | "pending" | "voided";
 
@@ -132,9 +132,26 @@ export type Sale = {
   /** Groups the lines of one multi-item order; defaults to the sale id when absent. */
   orderId?: string;
   walkInName?: string;
+  /**
+   * Walk-in takings (Phase 3c): pending until the Accountant or Owner confirms them.
+   * Absent on customer orders and on walk-ins recorded before Phase 3c (they count).
+   */
+  moneyStatus?: "pending" | "confirmed" | "declined";
+  moneyConfirmedAt?: string;
+  moneyConfirmedBy?: string;
+  moneyDeclineReason?: string;
   walkInPhone?: string;
+  /**
+   * Phase 3 flow (0066): an order line the storekeeper fulfilled that the rep has not
+   * delivered yet. On the way: not supplied, not a debt, not a sale.
+   */
+  awaitingDelivery?: boolean;
+  /** When the rep confirmed delivery of this order line. */
+  deliveredAt?: string;
 };
 export type PaymentStatus = "submitted" | "acknowledged" | "declined" | "confirmed";
+/** A customer payment also has "collected": cash still with the rep, not yet remitted (0066). */
+export type CustomerPaymentStatus = PaymentStatus | "collected";
 /** Cash and transfer are submitted values; total sales and outstanding are always derived. */
 export type Payment = {
   id: string;
@@ -199,8 +216,10 @@ export type CustomerPayment = {
   receivedBy: string;
   orderId?: string;
   paymentDate: string;
-  status: PaymentStatus;
+  status: CustomerPaymentStatus;
   submittedAt: string;
+  /** When the rep handed this cash to the Accountant (0066). */
+  remittedAt?: string;
   acknowledgedAt?: string;
   acknowledgedBy?: string;
   confirmedAt?: string;
@@ -245,14 +264,15 @@ export type NotificationType =
   | "order_cancelled"
   | "order_voided"
   /** order prices (20261127100000) */
-  | "order_price_changed";
+  | "order_price_changed"
+  | "order_delivered";
 /** Notifications-ready rows for the next approver; delivery is added later. */
 export type AppNotification = {
   id: string;
   tenantId: string;
   recipientId: string;
   type: NotificationType;
-  entityType: "payment" | "customer_payment" | "onboarding" | "stock_request" | "approval_request" | "report_request" | "stock_exchange" | "customer_order";
+  entityType: "payment" | "customer_payment" | "onboarding" | "stock_request" | "approval_request" | "report_request" | "stock_exchange" | "customer_order" | "walk_in_sale";
   entityId: string;
   message: string;
   createdAt: string;

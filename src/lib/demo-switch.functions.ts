@@ -17,7 +17,7 @@ export const getDemoSwitchStatus = createServerFn({ method: "GET" })
     if (!authorized) return { ...disabledStatus, enabled: true };
     const { owner, caller, supabaseAdmin } = authorized;
     const result = await supabaseAdmin.from("users").select("email, role").eq("tenant_id", owner.tenant_id)
-      .eq("status", "active").in("email", DEMO_ACCOUNTS.map((account) => account.email)).limit(5);
+      .eq("status", "active").in("email", DEMO_ACCOUNTS.map((account) => account.email)).limit(DEMO_ACCOUNTS.length);
     const accounts = [{ email: owner.email, label: "Owner" }, ...DEMO_ACCOUNTS.filter((account) => result.data?.some((row) => row.email === account.email && row.role === account.role)).map(({ email, label }) => ({ email, label }))];
     return { enabled: true, canSwitch: true, testing: caller.id !== owner.id, currentLabel: demoAccountLabel(caller.email, owner.email), ownerEmail: owner.email, accounts };
   });

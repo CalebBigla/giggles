@@ -72,9 +72,9 @@ module.exports = async function giggles(db, { ID, tenantA }) {
   const out = ok("visit: rep checks out with outcome", await as(ID.repA1,
     `SELECT * FROM public.check_out_visit($1,6.5,3.3,'order_taken','ok',null,null)`, [v.id]));
   check("visit: outcome stored", out?.outcome === "order_taken" && out?.check_out_at);
-  const mgrSees = await as(ID.mgrA1, `SELECT count(*)::int n FROM public.customer_visits`);
+  const mgrSees = await as(ID.mgrA1, `SELECT count(*)::int n FROM public.customer_visits WHERE note IS DISTINCT FROM 'test setup'`);
   check("visit: manager sees visits", mgrSees.rows?.[0]?.n === 1);
-  const otherRep = await as(ID.repA2, `SELECT count(*)::int n FROM public.customer_visits`);
+  const otherRep = await as(ID.repA2, `SELECT count(*)::int n FROM public.customer_visits WHERE note IS DISTINCT FROM 'test setup'`);
   check("visit: other rep sees none", otherRep.rows?.[0]?.n === 0);
 
   // Storekeeper warehouse sale and payment
@@ -95,7 +95,8 @@ module.exports = async function giggles(db, { ID, tenantA }) {
   const pay = ok("warehouse payment: storekeeper records", await as(ID.skA1,
     `SELECT * FROM public.record_warehouse_payment($1,20000,'cash',null,CURRENT_DATE,null,null)`, [wh.id]));
   check("warehouse payment: waits for confirmation", pay?.status === "submitted");
-  ok("warehouse payment: manager confirms cash", await as(ID.mgrA1, `SELECT * FROM public.confirm_customer_payment($1)`, [pay.id]));
+  err("warehouse payment: manager can no longer confirm cash", await as(ID.mgrA1, `SELECT * FROM public.confirm_customer_payment($1)`, [pay.id]), DENY);
+  ok("warehouse payment: owner confirms cash", await as(ID.owner, `SELECT * FROM public.confirm_customer_payment($1)`, [pay.id]));
 
   // Reports
   const rep = ok("sales report: owner", await as(ID.owner, `SELECT public.get_sales_report(CURRENT_DATE - 1, CURRENT_DATE, null, 'Medium', null) r`))?.r;

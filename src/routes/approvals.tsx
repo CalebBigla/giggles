@@ -14,5 +14,5 @@ export const Route = createFileRoute("/approvals")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: () => <RoleGate allow={(s) => s.user.role !== "sales_rep"} title="Approvals" message="Approvals are not part of your role."><ApprovalsPage /></RoleGate>,
+  component: () => <RoleGate allow={(s) => s.user.role !== "sales_rep" && s.user.role !== "accountant"} title="Approvals" message="Approvals are not part of your role."><ApprovalsPage /></RoleGate>,
 });

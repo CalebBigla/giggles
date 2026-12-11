@@ -262,4 +262,20 @@ export const queryKeys = {
     files: (onboardingId: string) =>
       ["onboardings", onboardingId, "files"] as const,
   },
+
+  // Phase 3d/3e: tax and payroll (Owner and Accountant; employees read their own payslips)
+  tax: {
+    root: () => ["tax"] as const,
+    settings: (tenantId: string) => ["tax", tenantId, "settings"] as const,
+    yearInputs: (tenantId: string, year: number) => ["tax", tenantId, "year", year] as const,
+    expenses: (tenantId: string) => ["tax", tenantId, "expenses"] as const,
+    costs: (tenantId: string) => ["tax", tenantId, "costs"] as const,
+    unallocated: (tenantId: string) => ["tax", tenantId, "unallocated"] as const,
+  },
+  payroll: {
+    root: () => ["payroll"] as const,
+    profiles: (tenantId: string) => ["payroll", tenantId, "profiles"] as const,
+    runs: (tenantId: string) => ["payroll", tenantId, "runs"] as const,
+    lines: (tenantId: string) => ["payroll", tenantId, "lines"] as const,
+  },
 } as const;

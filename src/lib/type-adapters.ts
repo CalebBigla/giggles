@@ -71,6 +71,8 @@ export interface CustomerPaymentMigrationRow {
   confirmed_at: string | null; confirmed_by: string | null; declined_at: string | null;
   declined_by: string | null; decline_reason: string | null; reference: string | null;
   note: string | null; created_at: string; updated_at: string;
+  /** 0066: when the rep remitted the cash (absent on rows from before it). */
+  remitted_at?: string | null;
 }
 /** Column shape follows 20260114160000_create_financial_workflows.sql. */
 export interface PaymentMigrationRow {
@@ -403,6 +405,12 @@ export function transformSale(dbRow: Row<"sales">): Sale {
     status:      dbRow['status'] as Sale['status'],
     ...(dbRow['walk_in_name'] ? { walkInName: dbRow['walk_in_name'] } : {}),
     ...(dbRow['walk_in_phone'] ? { walkInPhone: dbRow['walk_in_phone'] } : {}),
+    ...(dbRow['money_status'] ? { moneyStatus: dbRow['money_status'] as NonNullable<Sale['moneyStatus']> } : {}),
+    ...(dbRow['money_confirmed_at'] ? { moneyConfirmedAt: dbRow['money_confirmed_at'] } : {}),
+    ...(dbRow['money_confirmed_by'] ? { moneyConfirmedBy: dbRow['money_confirmed_by'] } : {}),
+    ...(dbRow['money_decline_reason'] ? { moneyDeclineReason: dbRow['money_decline_reason'] } : {}),
+    ...(dbRow['awaiting_delivery'] ? { awaitingDelivery: true } : {}),
+    ...(dbRow['delivered_at'] ? { deliveredAt: dbRow['delivered_at'] } : {}),
   };
 }
 
@@ -479,6 +487,7 @@ export function transformCustomerPayment(dbRow: CustomerPaymentMigrationRow): Cu
     ...(dbRow['order_id'] ? { orderId: dbRow['order_id'] } : {}),
     status:        dbRow['status'],
     submittedAt:   dbRow['submitted_at'],
+    ...(dbRow['remitted_at'] ? { remittedAt: dbRow['remitted_at'] } : {}),
     ...(dbRow['acknowledged_at'] ? { acknowledgedAt: dbRow['acknowledged_at'] } : {}),
     ...(dbRow['acknowledged_by'] ? { acknowledgedBy: dbRow['acknowledged_by'] } : {}),
     ...(dbRow['confirmed_at'] ? { confirmedAt: dbRow['confirmed_at'] } : {}),

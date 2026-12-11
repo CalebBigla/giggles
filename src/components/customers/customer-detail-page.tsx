@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { showBranches } from "@/lib/features";
+import { FEATURES, showBranches } from "@/lib/features";
 import { ChannelBadge } from "@/components/customers/channel-badge";
 import { WarehouseSaleDialog } from "@/components/customers/warehouse-sale-dialog";
 import { VisitPanel } from "@/components/visits/visit-panel";
@@ -185,9 +185,10 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
               New sale
             </Button>
           )}
-          {canAct && (
+          {((canAct && (FEATURES.repRecordsCash || scope.user.role !== "sales_rep")) ||
+            (scope.canConfirmPayments && customer.status === "active")) && (
             <Button size="sm" variant="secondary" onClick={() => setDialog("payment")}>
-              Record payment
+              {scope.canConfirmPayments ? "Record payment received" : "Record payment"}
             </Button>
           )}
           {scope.canManageCustomers && (
@@ -313,7 +314,7 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
             <Panel
               className="mb-4"
               title="Orders in progress"
-              subtitle="Raised by the rep, fulfilled by the storekeeper, then acknowledged by the rep"
+              subtitle="Raised by the rep, fulfilled by the storekeeper, then delivered by the rep (owed from delivery)"
             >
               <ul className="divide-y divide-border">
                 {inProgress.map((o) => (
@@ -371,7 +372,7 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
         <TabsContent value="payments">
           <Panel
             title="Payments"
-            subtitle="Credited to the account as soon as the rep records them"
+            subtitle="Credited to the account once the accountant confirms them"
           >
             {payments.length ? (
               <Table
@@ -459,7 +460,8 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
           branchId={scope.user.branchId ?? ""}
         />
       )}
-      {canAct && (
+      {((canAct && (FEATURES.repRecordsCash || scope.user.role !== "sales_rep")) ||
+        (scope.canConfirmPayments && customer.status === "active")) && (
         <RecordCustomerPaymentDialog
           open={dialog === "payment"}
           onOpenChange={(o) => setDialog(o ? "payment" : null)}

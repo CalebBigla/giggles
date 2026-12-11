@@ -6,6 +6,7 @@ import { describe, expect, test } from "bun:test";
 import type { Customer, CustomerPayment, Db, Payment, Sale, Target } from "../src/data/mock-db";
 import {
   filterSales,
+  getRepAchieved,
   getRepTargetProgress,
   getSalesRevenue,
   saleTotal,
@@ -157,14 +158,31 @@ describe("sales figures", () => {
     expect(sales.map(saleValue)).toEqual([50000, 25000, 27000, 0, 5000]);
   });
   test("all completed sales (voided O3 left out)", () => expect(getSalesRevenue(db)).toBe(107000));
-  test("rep's sales and target progress count orders, not the counter sale (F2)", () => {
+  test("rep's supplied sales count orders, not the counter sale (F2)", () => {
     expect(getSalesRevenue(db, { repId: REP })).toBe(102000);
     expect(getSalesRevenue(db, { repId: SK })).toBe(5000);
+  });
+  test("target progress, old rule (flag off): goods supplied on the rep's orders", () => {
+    const month = { from: `${MONTH}-01`, to: DAY };
+    expect(getRepAchieved(db, REP, month, { confirmedSalesTargets: false })).toBe(102000);
+  });
+  test("target progress, new rule (Phase 3c): only money the Accountant confirmed", () => {
+    // The ₦50,000 was credited at once under the old flow (confirmed by the rep), so
+    // the Accountant never confirmed it: it does not count yet.
     const p = getRepTargetProgress(db, REP, MONTH);
-    expect(p.revenue).toBe(102000);
+    expect(p.revenue).toBe(0);
     expect(p.target).toBe(200000);
-    expect(p.achievement).toBe(51);
     expect(p.band).toBe("behind");
+    // Once the Accountant confirms it, it counts for the rep: 50,000 of 200,000.
+    const confirmed = {
+      ...db,
+      customerPayments: customerPayments.map((p) => (p.confirmedBy === REP ? { ...p, confirmedBy: "acc1" } : p)),
+    } as Db;
+    const q = getRepTargetProgress(confirmed, REP, MONTH);
+    expect(q.revenue).toBe(50000);
+    expect(q.achievement).toBe(25);
+    // A warehouse transfer still waiting does not count.
+    expect(getRepAchieved(confirmed, REP, { from: `${MONTH}-01`, to: DAY })).toBe(50000);
   });
   test("customer-sale filter", () =>
     expect(filterSales(db, { saleType: "customer" }).length).toBe(4));
@@ -172,7 +190,7 @@ describe("sales figures", () => {
     expect(getRepTotalSales(db, REP, MONTH)).toBe(0));
 });
 
-describe("customer ledger (two rules today, F1)", () => {
+describe("customer ledger (one rule since Phase 3c, F1 fixed)", () => {
   test("customer page: debits − confirmed payments", () => {
     const s = getCustomerSummary(db, customer);
     expect(s.debits).toBe(107000);
@@ -182,10 +200,10 @@ describe("customer ledger (two rules today, F1)", () => {
     expect(s.orders).toBe(3);
     expect(getCustomerBalance(db, C)).toBe(-57000);
   });
-  test("dashboards: debits − payments not declined", () => {
+  test("dashboards: debits − confirmed payments (old: − payments not declined = 52,000)", () => {
     const b = customerBalances(sales, customerPayments);
-    expect(b.get(C)).toBe(52000);
-    expect(receivables(b, [customer])).toBe(52000);
+    expect(b.get(C)).toBe(57000);
+    expect(receivables(b, [customer])).toBe(57000);
   });
   test("orders and FIFO payment status", () => {
     const o = getCustomerOrders(db, C);
@@ -211,8 +229,10 @@ describe("rep cash", () => {
     const s = getRepPaymentSummary(db, REP, MONTH);
     expect([s.cash, s.transfer, s.confirmed, s.outstanding]).toEqual([20000, 0, 20000, 30000]);
   });
-  test("manager dashboard: collected (not declined) − paid in", () => {
+  test("manager dashboard: old-flow collections − paid in (same rule as rep screens)", () => {
     expect(repToRemit(REP, customerPayments, payments)).toBe(30000);
-    expect(repToRemit(SK, customerPayments, payments)).toBe(5000);
+    // Old: 5,000 (the storekeeper's transfer waiting for confirmation). New: it waits
+    // for the Accountant, so nothing is owed as a hand-in.
+    expect(repToRemit(SK, customerPayments, payments)).toBe(0);
   });
 });

@@ -39,7 +39,7 @@ import { fieldErrorsFrom } from "@/lib/supabase-helpers";
 
 const ALL = "all";
 
-/** Customer orders: the rep raises, the branch storekeeper fulfils, the rep acknowledges. */
+/** Customer orders: the rep raises (inside a visit), the storekeeper fulfils, the rep confirms delivery. */
 export function OrdersPage({ initialStatus }: { initialStatus?: OrderStatus | undefined }) {
   const { db, isLoading, error } = useLiveWorkspace();
   const { data: orders = [], isLoading: loadingOrders, error: ordersError } = useCustomerOrders();
@@ -122,8 +122,8 @@ export function OrdersPage({ initialStatus }: { initialStatus?: OrderStatus | un
       <DataGate isLoading={isLoading || loadingOrders} error={error ?? ordersError}>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatTile label="To fulfil" value={formatNumber(count("pending"))} tone="warning" />
-          <StatTile label="To acknowledge" value={formatNumber(count("fulfilled"))} tone="violet" />
-          <StatTile label="Completed" value={formatNumber(count("acknowledged"))} tone="success" />
+          <StatTile label="On the way" value={formatNumber(count("fulfilled"))} tone="violet" />
+          <StatTile label="Delivered" value={formatNumber(count("acknowledged"))} tone="success" />
           <StatTile label="Cancelled or voided" value={formatNumber(count("cancelled") + count("voided"))} tone="danger" />
         </div>
         <Panel
@@ -233,7 +233,7 @@ export function OrderRow({ o, db, scope }: { o: CustomerOrderRecord; db: Db; sco
 
   const history = [
     o.fulfilledAt && `Fulfilled by ${person(o.fulfilledBy)} · ${formatDayTime(o.fulfilledAt, today)}`,
-    o.acknowledgedAt && `Acknowledged by ${person(o.acknowledgedBy)} · ${formatDayTime(o.acknowledgedAt, today)}`,
+    o.acknowledgedAt && `Delivered by ${person(o.acknowledgedBy)} · ${formatDayTime(o.acknowledgedAt, today)}`,
   ].filter(Boolean) as string[];
 
   return (
@@ -281,8 +281,8 @@ export function OrderRow({ o, db, scope }: { o: CustomerOrderRecord; db: Db; sco
               </Button>
             )}
             {isRaiser && scope.canRaiseOrders && o.status === "fulfilled" && (
-              <Button size="sm" disabled={busy} onClick={() => void run(`${o.code} acknowledged`, () => acknowledge.mutateAsync({ p_order_id: o.id }))}>
-                {acknowledge.isPending ? <Loader2 className="animate-spin" /> : <CheckCheck />}Acknowledge
+              <Button size="sm" disabled={busy} onClick={() => void run(`${o.code} delivered · now owed by ${o.customerName}`, () => acknowledge.mutateAsync({ p_order_id: o.id }))}>
+                {acknowledge.isPending ? <Loader2 className="animate-spin" /> : <CheckCheck />}Delivered
               </Button>
             )}
             <RowActions

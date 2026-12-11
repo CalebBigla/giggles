@@ -6,6 +6,7 @@ import { ManagerCommand } from "@/components/dashboards/manager-command";
 import { StorekeeperDashboard } from "@/components/dashboards/storekeeper-dashboard";
 import { validateGlobalSearch } from "@/lib/dashboard-filters";
 import { SupervisorReportsPage } from "@/components/reports/supervisor-reports-page";
+import { AccountantDashboard } from "@/components/dashboards/accountant-dashboard";
 import { Button } from "@/components/ui/button";
 import { useAuth, type ProfileStatus } from "@/contexts/auth-context";
 import { BRAND_NAME } from "@/lib/brand";
@@ -62,6 +63,7 @@ function dashboardFor(name: LandingDashboard) {
     case "StorekeeperDashboard": return <StorekeeperDashboard />;
     case "RepDashboard": return <RepDashboard />;
     case "SupervisorReports": return <SupervisorReportsPage />;
+    case "AccountantDashboard": return <AccountantDashboard />;
   }
 }
 

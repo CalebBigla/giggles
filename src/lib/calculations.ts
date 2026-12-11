@@ -4,6 +4,8 @@
  */
 import type { Branch, Db, Sale, User } from "@/data/mock-db";
 import { addDays, daysBetween, daysInMonth, isoWeek, monthOf, type DateRange } from "@/lib/dates";
+import { getConfirmedSales, getConfirmedSalesForRep } from "@/lib/confirmed-sales";
+import { FEATURES } from "@/lib/features";
 
 export type SalesFilters = {
   range?: DateRange | undefined;
@@ -16,6 +18,11 @@ export type SalesFilters = {
   /** walk_in = no customerId, customer = account order */
   saleType?: "walk_in" | "customer" | undefined;
   includeNonCompleted?: boolean;
+  /**
+   * Lines that are not counted yet: walk-in takings waiting for (or declined by) the
+   * Accountant (Phase 3c) and order lines still on the way (0066). Left out by default.
+   */
+  includeUnconfirmed?: boolean;
   /** Free promo lines are not sales, so counts and unit totals leave them out by default. */
   includePromo?: boolean;
 };
@@ -35,6 +42,25 @@ export const saleTotal = (sale: Pick<Sale, "quantity" | "unitPrice" | "discountA
 };
 export const saleGross = (sale: Pick<Sale, "quantity" | "unitPrice"> & Returned) =>
   keptQuantity(sale) * sale.unitPrice;
+/**
+ * Phase 3c: a walk-in sale whose takings the Accountant (or Owner) has not confirmed,
+ * or has declined. The goods left stock, but it is not a sale yet. Walk-ins recorded
+ * before Phase 3c have no money status and count as they always did.
+ */
+export const isUnconfirmedWalkIn = (sale: Pick<Sale, "customerId" | "moneyStatus">) =>
+  !sale.customerId && (sale.moneyStatus === "pending" || sale.moneyStatus === "declined");
+/**
+ * Phase 3 flow (0066): an order line the storekeeper fulfilled that the rep has not
+ * delivered yet. The goods are on the way: not supplied, not a debt, not a sale.
+ */
+export const isAwaitingDelivery = (sale: Pick<Sale, "status" | "awaitingDelivery">) =>
+  sale.status === "completed" && !!sale.awaitingDelivery;
+/**
+ * A completed line that counts as supplied (a sale line on the customer's account):
+ * every completed line except unconfirmed walk-ins and goods still on the way.
+ */
+export const countsAsSale = (sale: Pick<Sale, "status" | "customerId" | "moneyStatus" | "awaitingDelivery">) =>
+  sale.status === "completed" && !isUnconfirmedWalkIn(sale) && !sale.awaitingDelivery;
 export const inRange = (date: string, range?: DateRange) =>
   !range || (date >= range.from && date <= range.to);
 
@@ -42,7 +68,8 @@ export function filterSales(db: Db, f: SalesFilters = {}): Sale[] {
   return db.sales.filter(
     (s) =>
       s.tenantId === db.tenant.id &&
-      (f.includeNonCompleted || s.status === "completed") &&
+      (f.includeNonCompleted ||
+        (s.status === "completed" && (f.includeUnconfirmed || (!isUnconfirmedWalkIn(s) && !s.awaitingDelivery)))) &&
       (f.includePromo || !s.isPromo) &&
       inRange(s.saleDate, f.range) &&
       (!f.branchId || s.branchId === f.branchId) &&
@@ -118,14 +145,24 @@ function progress(revenue: number, target: number) {
 }
 /** Monthly Target Remaining = Target − Cumulative Sales (PRD). */
 export function getBranchPerformance(db: Db, branchId: string, month: string) {
+  const range = monthRange(month, db.tenant.referenceDate);
   return progress(
-    getBranchRevenue(db, branchId, monthRange(month, db.tenant.referenceDate)),
+    // Confirmed sales, as for reps (FEATURES.confirmedSalesTargets); off = goods supplied.
+    FEATURES.confirmedSalesTargets ? getConfirmedSales(db, { branchId, range }) : getBranchRevenue(db, branchId, range),
     getBranchTarget(db, branchId, month),
   );
 }
+/**
+ * What a rep has achieved toward their target in a month. Phase 3c: confirmed sales
+ * (money the Accountant confirmed); with FEATURES.confirmedSalesTargets off, goods
+ * supplied on their orders (the old calculation).
+ */
+export function getRepAchieved(db: Db, repId: string, range: DateRange, flags: { confirmedSalesTargets: boolean } = FEATURES) {
+  return flags.confirmedSalesTargets ? getConfirmedSalesForRep(db, repId, range) : getRepRevenue(db, repId, { range });
+}
 export function getRepTargetProgress(db: Db, repId: string, month: string) {
   return progress(
-    getRepRevenue(db, repId, { range: monthRange(month, db.tenant.referenceDate) }),
+    getRepAchieved(db, repId, monthRange(month, db.tenant.referenceDate)),
     getRepTarget(db, repId, month),
   );
 }

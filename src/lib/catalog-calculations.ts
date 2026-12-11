@@ -4,8 +4,10 @@
  */
 import type { Db, Product, Target } from "@/data/mock-db";
 import { addDays, daysInMonth } from "@/lib/dates";
-import { filterSales, getRepTarget, keptQuantity, saleTotal } from "@/lib/calculations";
+import { filterSales, getRepAchieved, getRepTarget, keptQuantity, saleTotal } from "@/lib/calculations";
 import { getInventoryMovements, resolveInventory } from "@/lib/inventory-calculations";
+import { getConfirmedSales } from "@/lib/confirmed-sales";
+import { FEATURES } from "@/lib/features";
 
 // ---------- products ----------
 export const getProduct = (db: Db, id: string) => db.products.find((p) => p.id === id) ?? null;
@@ -56,11 +58,11 @@ export { getRepTarget };
 
 const monthBounds = (month: string) => ({ from: `${month}-01`, to: `${month}-${String(daysInMonth(month)).padStart(2, "0")}` });
 
-/** Sum of the rep's completed sales in the target month, up to the reference date. */
+/** The rep's achievement in the target month, up to the reference date (confirmed sales; see getRepAchieved). */
 export function getRepAchievedSales(db: Db, repId: string, month: string) {
   const { from, to } = monthBounds(month);
   const today = db.tenant.referenceDate;
-  return filterSales(db, { repId, range: { from, to: to < today ? to : today } }).reduce((s, x) => s + saleTotal(x), 0);
+  return getRepAchieved(db, repId, { from, to: to < today ? to : today });
 }
 export const getTargetRemaining = (db: Db, repId: string, month: string) => Math.max(getRepTarget(db, repId, month) - getRepAchievedSales(db, repId, month), 0);
 
@@ -78,11 +80,16 @@ export type TargetProgress = {
   /** capped at 100 for bars */ progress: number; /** raw ratio, may exceed 100 */ achievement: number;
   expected: number; status: TargetStatus;
 };
-/** Sum of the branch's completed sales in the target month, up to the reference date. */
+/**
+ * The branch's sales in the target month, up to the reference date: confirmed sales
+ * (FEATURES.confirmedSalesTargets, as for reps), or goods supplied with the flag off.
+ */
 export function getBranchAchievedSales(db: Db, branchId: string, month: string) {
   const { from, to } = monthBounds(month);
   const today = db.tenant.referenceDate;
-  return filterSales(db, { branchId, range: { from, to: to < today ? to : today } }).reduce((s, x) => s + saleTotal(x), 0);
+  const range = { from, to: to < today ? to : today };
+  if (FEATURES.confirmedSalesTargets) return getConfirmedSales(db, { branchId, range });
+  return filterSales(db, { branchId, range }).reduce((s, x) => s + saleTotal(x), 0);
 }
 
 /** Progress for a rep target (their sales) or a branch target (all the branch's sales). */

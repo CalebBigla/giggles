@@ -3,6 +3,9 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Contact,
   ArrowLeftRight,
+  FileText,
+  HandCoins,
+  Scale,
   BadgeCheck,
   BarChart3,
   Boxes,
@@ -67,6 +70,7 @@ import { BRAND_NAME } from "@/lib/brand";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { DemoAccountBanner, DemoAccountMenu } from "@/components/demo-account-switcher";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
+import { OpenVisitBar } from "@/components/visits/visit-flow";
 
 /**
  * Phone bottom bar: the 4 places each role uses most. "More" opens the rest.
@@ -97,6 +101,12 @@ const mobileTabs: Record<string, { label: string; icon: LucideIcon; to: NavTo }[
     { label: "Stock", icon: Boxes, to: "/inventory" },
     { label: "Customers", icon: Contact, to: "/customers" },
   ],
+  accountant: [
+    { label: "Money desk", icon: LayoutDashboard, to: "/" },
+    { label: "Payments", icon: Wallet, to: "/payment" },
+    { label: "Customers", icon: Contact, to: "/customers" },
+    { label: "Reports", icon: BarChart3, to: "/reports" },
+  ],
   supervisor: [
     { label: "Reports", icon: BarChart3, to: "/" },
     { label: "Settings", icon: Settings, to: "/settings" },
@@ -106,7 +116,8 @@ const mobileTabs: Record<string, { label: string; icon: LucideIcon; to: NavTo }[
 type NavTo =
   | "/" | "/visits" | "/branches" | "/sales" | "/payment" | "/expenses" | "/remittance" | "/owner/remittance"
   | "/inventory" | "/orders" | "/products" | "/targets" | "/stock-movements" | "/audit-log" | "/team"
-  | "/reports" | "/settings" | "/approvals" | "/customers" | "/manager-remittances" | "/exchanges";
+  | "/reports" | "/settings" | "/approvals" | "/customers" | "/manager-remittances" | "/exchanges"
+  | "/tax" | "/payroll" | "/payslips";
 type NavItem = {
   label: string;
   icon: LucideIcon;
@@ -135,9 +146,11 @@ const ownerSections: NavSection[] = [
   ] },
   { title: "Money", items: [
     { label: "Payments", icon: Wallet, to: "/payment" },
-    { label: "Manager remittances", icon: Landmark, to: "/manager-remittances" },
+    { label: "Manager remittances", icon: Landmark, to: "/manager-remittances", feature: "managerRemittances" },
     { label: "Payouts", icon: Landmark, to: "/owner/remittance" },
     { label: "Expenses", icon: Receipt, to: "/expenses" },
+    { label: "Payroll", icon: HandCoins, to: "/payroll" },
+    { label: "Tax & filing", icon: Scale, to: "/tax" },
   ] },
   { title: "Admin", items: [
     { label: "Team", icon: Users, to: "/team" },
@@ -160,12 +173,13 @@ const managerSections: NavSection[] = [
   { title: "Money", items: [
     { label: "Payments", icon: Wallet, to: "/payment" },
     { label: "Expenses", icon: Receipt, to: "/expenses" },
-    { label: "Remittance", icon: Landmark, to: "/remittance" },
+    { label: "Remittance", icon: Landmark, to: "/remittance", feature: "managerRemittances" },
   ] },
   { title: "Admin", items: [
     { label: "Team", icon: Users, to: "/team" },
     { label: "Branches", icon: Store, to: "/branches", needsBranches: true, feature: "multiBranch" },
     { label: "Audit log", icon: ClipboardCheck, to: "/audit-log" },
+    { label: "My payslips", icon: FileText, to: "/payslips" },
     { label: "Settings", icon: Settings, to: "/settings" },
   ] },
 ];
@@ -178,7 +192,7 @@ const repSections: NavSection[] = [
   ] },
   { title: "Customers", items: [{ label: "Customers", icon: Contact, to: "/customers" }, { label: "Visits", icon: MapPin, to: "/visits" }] },
   { title: "Money", items: [{ label: "Payments", icon: Wallet, to: "/payment" }] },
-  { title: "Admin", items: [{ label: "My activity", icon: ClipboardCheck, to: "/audit-log" }, { label: "Settings", icon: Settings, to: "/settings" }] },
+  { title: "Admin", items: [{ label: "My activity", icon: ClipboardCheck, to: "/audit-log" }, { label: "My payslips", icon: FileText, to: "/payslips" }, { label: "Settings", icon: Settings, to: "/settings" }] },
 ];
 const storekeeperSections: NavSection[] = [
   { title: "Overview", items: [{ label: "Warehouse", icon: LayoutDashboard, to: "/" }] },
@@ -193,7 +207,20 @@ const storekeeperSections: NavSection[] = [
     { label: "Stock movements", icon: ArrowLeftRight, to: "/stock-movements" },
     { label: "My approvals", icon: BadgeCheck, to: "/approvals" },
   ] },
-  { title: "Admin", items: [{ label: "Audit log", icon: ClipboardCheck, to: "/audit-log" }, { label: "Settings", icon: Settings, to: "/settings" }] },
+  { title: "Admin", items: [{ label: "Audit log", icon: ClipboardCheck, to: "/audit-log" }, { label: "My payslips", icon: FileText, to: "/payslips" }, { label: "Settings", icon: Settings, to: "/settings" }] },
+];
+/** The Accountant reads the whole business and confirms money; home is the Money desk. */
+const accountantSections: NavSection[] = [
+  { title: "Overview", items: [{ label: "Money desk", icon: LayoutDashboard, to: "/" }, { label: "Reports", icon: BarChart3, to: "/reports" }] },
+  { title: "Sales", items: [{ label: "Sales", icon: ShoppingCart, to: "/sales" }, { label: "Orders", icon: ClipboardList, to: "/orders" }] },
+  { title: "Customers", items: [{ label: "Customers", icon: Contact, to: "/customers" }] },
+  { title: "Stock", items: [{ label: "Inventory", icon: Boxes, to: "/inventory" }, { label: "Stock movements", icon: ArrowLeftRight, to: "/stock-movements" }] },
+  { title: "Money", items: [
+    { label: "Payments", icon: Wallet, to: "/payment" },
+    { label: "Payroll", icon: HandCoins, to: "/payroll" },
+    { label: "Tax & filing", icon: Scale, to: "/tax" },
+  ] },
+  { title: "Admin", items: [{ label: "My activity", icon: ClipboardCheck, to: "/audit-log" }, { label: "My payslips", icon: FileText, to: "/payslips" }, { label: "Settings", icon: Settings, to: "/settings" }] },
 ];
 /** Supervisors work from their Reports page (home) and their own settings. */
 const supervisorSections: NavSection[] = [
@@ -219,7 +246,9 @@ function visibleSections(scope: AccessScope): NavSection[] {
 }
 
 const sectionsFor = (role: string) =>
-  role === "supervisor"
+  role === "accountant"
+    ? accountantSections
+    : role === "supervisor"
     ? supervisorSections
     : role === "sales_rep"
     ? repSections
@@ -295,7 +324,13 @@ export function AppShell({
   // Screens update on their own when others change things (no manual refresh).
   useLiveUpdates();
   const [moreOpen, setMoreOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(sidebarCollapsedPreference ?? false);
+  const [sidebarCollapsed, setSidebarCollapsedState] = useState(sidebarCollapsedPreference ?? false);
+  // Width and padding glide only when the user toggles, never on page load.
+  const [sidebarAnimated, setSidebarAnimated] = useState(false);
+  const setSidebarCollapsed = (v: boolean) => {
+    setSidebarAnimated(true);
+    setSidebarCollapsedState(v);
+  };
   const [sidebarPreferenceReady, setSidebarPreferenceReady] = useState(sidebarCollapsedPreference !== null);
   useEffect(() => {
     if (sidebarCollapsedPreference !== null) return;
@@ -304,7 +339,7 @@ export function AppShell({
     } catch {
       sidebarCollapsedPreference = false;
     }
-    setSidebarCollapsed(sidebarCollapsedPreference);
+    setSidebarCollapsedState(sidebarCollapsedPreference);
     setSidebarPreferenceReady(true);
   }, []);
   useEffect(() => {
@@ -355,6 +390,7 @@ export function AppShell({
     section.items.some((i) => i.to && (i.to === "/" ? pathname === "/" : pathname.startsWith(i.to))),
   )?.title;
   const collapsedLg = sidebarCollapsed;
+  const sidebarMotion = sidebarAnimated ? "sidebar-glide" : "";
   const roleName = roleLabel[scope.user.role];
 
   return (
@@ -362,7 +398,7 @@ export function AppShell({
       {/* Inset sidebar: a rounded panel floating on the canvas. Tablet = icon rail; desktop follows the saved preference. */}
       <aside
         aria-label="Main navigation"
-        className={`fixed inset-y-3 left-3 z-40 hidden w-16 flex-col rounded-2xl border border-sidebar-border bg-sidebar text-sidebar-foreground shadow-panel md:flex ${collapsedLg ? "" : "lg:w-64"}`}
+        className={`fixed inset-y-3 left-3 z-40 hidden w-16 flex-col rounded-2xl border border-sidebar-border bg-sidebar text-sidebar-foreground shadow-panel md:flex ${collapsedLg ? "" : "lg:w-64"} ${sidebarMotion}`}
       >
         <div className={`flex h-16 shrink-0 items-center gap-2 px-4 ${collapsedLg ? "justify-center px-0" : "justify-center lg:justify-between"}`}>
           <Wordmark compact={collapsedLg} />
@@ -415,7 +451,7 @@ export function AppShell({
         </div>
       </aside>
 
-      <div className={`md:pl-[5.5rem] ${collapsedLg ? "" : "lg:pl-[17.5rem]"}`}>
+      <div className={`md:pl-[5.5rem] ${collapsedLg ? "" : "lg:pl-[17.5rem]"} ${sidebarMotion}`}>
         {/* Header bar on every page: breadcrumb + title on the left, page actions and account on the right; the filter bar below when the page has one. */}
         <header className="sticky top-0 z-30 border-b border-border bg-background px-4 sm:px-6 lg:px-8">
           <div className="flex min-h-16 items-center gap-3 py-2.5">
@@ -453,6 +489,7 @@ export function AppShell({
           ) : (
             <>
               {(headerExtra || actions) && <div className="mb-5 flex flex-wrap items-center gap-2 lg:hidden">{headerExtra}{actions}</div>}
+              {scope.user.role === "sales_rep" && <OpenVisitBar />}
               <div className={`page-enter ${enterFrom}`}>{children}</div>
             </>
           )}

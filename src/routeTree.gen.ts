@@ -19,12 +19,15 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as ManagerRemittancesRouteImport } from './routes/manager-remittances'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as PaymentRouteImport } from './routes/payment'
+import { Route as PayrollRouteImport } from './routes/payroll'
+import { Route as PayslipsRouteImport } from './routes/payslips'
 import { Route as RemittanceRouteImport } from './routes/remittance'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SalesRouteImport } from './routes/sales'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StockMovementsRouteImport } from './routes/stock-movements'
+import { Route as TaxRouteImport } from './routes/tax'
 import { Route as VisitsRouteImport } from './routes/visits'
 import { Route as BranchesIndexRouteImport } from './routes/branches.index'
 import { Route as BranchesBranchIdRouteImport } from './routes/branches.$branchId'
@@ -93,6 +96,16 @@ const PaymentRoute = PaymentRouteImport.update({
   path: '/payment',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PayrollRoute = PayrollRouteImport.update({
+  id: '/payroll',
+  path: '/payroll',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PayslipsRoute = PayslipsRouteImport.update({
+  id: '/payslips',
+  path: '/payslips',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RemittanceRoute = RemittanceRouteImport.update({
   id: '/remittance',
   path: '/remittance',
@@ -121,6 +134,11 @@ const SettingsRoute = SettingsRouteImport.update({
 const StockMovementsRoute = StockMovementsRouteImport.update({
   id: '/stock-movements',
   path: '/stock-movements',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TaxRoute = TaxRouteImport.update({
+  id: '/tax',
+  path: '/tax',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VisitsRoute = VisitsRouteImport.update({
@@ -221,12 +239,15 @@ export interface FileRoutesByFullPath {
   '/manager-remittances': typeof ManagerRemittancesRoute
   '/orders': typeof OrdersRoute
   '/payment': typeof PaymentRoute
+  '/payroll': typeof PayrollRoute
+  '/payslips': typeof PayslipsRoute
   '/remittance': typeof RemittanceRoute
   '/reports': typeof ReportsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sales': typeof SalesRoute
   '/settings': typeof SettingsRoute
   '/stock-movements': typeof StockMovementsRoute
+  '/tax': typeof TaxRoute
   '/visits': typeof VisitsRoute
   '/branches/$branchId': typeof BranchesBranchIdRoute
   '/customers/$customerId': typeof CustomersCustomerIdRoute
@@ -256,12 +277,15 @@ export interface FileRoutesByTo {
   '/manager-remittances': typeof ManagerRemittancesRoute
   '/orders': typeof OrdersRoute
   '/payment': typeof PaymentRoute
+  '/payroll': typeof PayrollRoute
+  '/payslips': typeof PayslipsRoute
   '/remittance': typeof RemittanceRoute
   '/reports': typeof ReportsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sales': typeof SalesRoute
   '/settings': typeof SettingsRoute
   '/stock-movements': typeof StockMovementsRoute
+  '/tax': typeof TaxRoute
   '/visits': typeof VisitsRoute
   '/branches/$branchId': typeof BranchesBranchIdRoute
   '/customers/$customerId': typeof CustomersCustomerIdRoute
@@ -292,12 +316,15 @@ export interface FileRoutesById {
   '/manager-remittances': typeof ManagerRemittancesRoute
   '/orders': typeof OrdersRoute
   '/payment': typeof PaymentRoute
+  '/payroll': typeof PayrollRoute
+  '/payslips': typeof PayslipsRoute
   '/remittance': typeof RemittanceRoute
   '/reports': typeof ReportsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sales': typeof SalesRoute
   '/settings': typeof SettingsRoute
   '/stock-movements': typeof StockMovementsRoute
+  '/tax': typeof TaxRoute
   '/visits': typeof VisitsRoute
   '/branches/$branchId': typeof BranchesBranchIdRoute
   '/customers/$customerId': typeof CustomersCustomerIdRoute
@@ -329,12 +356,15 @@ export interface FileRouteTypes {
     | '/manager-remittances'
     | '/orders'
     | '/payment'
+    | '/payroll'
+    | '/payslips'
     | '/remittance'
     | '/reports'
     | '/reset-password'
     | '/sales'
     | '/settings'
     | '/stock-movements'
+    | '/tax'
     | '/visits'
     | '/branches/$branchId'
     | '/customers/$customerId'
@@ -364,12 +394,15 @@ export interface FileRouteTypes {
     | '/manager-remittances'
     | '/orders'
     | '/payment'
+    | '/payroll'
+    | '/payslips'
     | '/remittance'
     | '/reports'
     | '/reset-password'
     | '/sales'
     | '/settings'
     | '/stock-movements'
+    | '/tax'
     | '/visits'
     | '/branches/$branchId'
     | '/customers/$customerId'
@@ -399,12 +432,15 @@ export interface FileRouteTypes {
     | '/manager-remittances'
     | '/orders'
     | '/payment'
+    | '/payroll'
+    | '/payslips'
     | '/remittance'
     | '/reports'
     | '/reset-password'
     | '/sales'
     | '/settings'
     | '/stock-movements'
+    | '/tax'
     | '/visits'
     | '/branches/$branchId'
     | '/customers/$customerId'
@@ -435,12 +471,15 @@ export interface RootRouteChildren {
   ManagerRemittancesRoute: typeof ManagerRemittancesRoute
   OrdersRoute: typeof OrdersRoute
   PaymentRoute: typeof PaymentRoute
+  PayrollRoute: typeof PayrollRoute
+  PayslipsRoute: typeof PayslipsRoute
   RemittanceRoute: typeof RemittanceRoute
   ReportsRoute: typeof ReportsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SalesRoute: typeof SalesRoute
   SettingsRoute: typeof SettingsRoute
   StockMovementsRoute: typeof StockMovementsRoute
+  TaxRoute: typeof TaxRoute
   VisitsRoute: typeof VisitsRoute
   BranchesBranchIdRoute: typeof BranchesBranchIdRoute
   CustomersCustomerIdRoute: typeof CustomersCustomerIdRoute
@@ -532,6 +571,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PaymentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/payroll': {
+      id: '/payroll'
+      path: '/payroll'
+      fullPath: '/payroll'
+      preLoaderRoute: typeof PayrollRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/payslips': {
+      id: '/payslips'
+      path: '/payslips'
+      fullPath: '/payslips'
+      preLoaderRoute: typeof PayslipsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/remittance': {
       id: '/remittance'
       path: '/remittance'
@@ -572,6 +625,13 @@ declare module '@tanstack/react-router' {
       path: '/stock-movements'
       fullPath: '/stock-movements'
       preLoaderRoute: typeof StockMovementsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tax': {
+      id: '/tax'
+      path: '/tax'
+      fullPath: '/tax'
+      preLoaderRoute: typeof TaxRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/visits': {
@@ -707,12 +767,15 @@ const rootRouteChildren: RootRouteChildren = {
   ManagerRemittancesRoute: ManagerRemittancesRoute,
   OrdersRoute: OrdersRoute,
   PaymentRoute: PaymentRoute,
+  PayrollRoute: PayrollRoute,
+  PayslipsRoute: PayslipsRoute,
   RemittanceRoute: RemittanceRoute,
   ReportsRoute: ReportsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SalesRoute: SalesRoute,
   SettingsRoute: SettingsRoute,
   StockMovementsRoute: StockMovementsRoute,
+  TaxRoute: TaxRoute,
   VisitsRoute: VisitsRoute,
   BranchesBranchIdRoute: BranchesBranchIdRoute,
   CustomersCustomerIdRoute: CustomersCustomerIdRoute,

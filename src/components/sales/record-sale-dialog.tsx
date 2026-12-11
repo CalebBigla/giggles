@@ -199,7 +199,7 @@ export function RecordSaleDialog({
     }
     setSaving(false);
     toast.success(`${lines.length} sale item${lines.length === 1 ? "" : "s"} recorded`, {
-      description: `${formatNaira(total)} added to revenue`,
+      description: `${formatNaira(total)} counts as sales once the accountant confirms the money`,
     });
     onOpenChange(false);
   }

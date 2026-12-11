@@ -24,6 +24,8 @@ export const employeeFieldKeys = [
   "ecLastName", "ecFirstName", "ecMiddleInitial", "ecAddress", "ecPhone", "ecAltPhone", "ecRelationship", "ecOccupation",
   "ec2LastName", "ec2FirstName", "ec2MiddleInitial", "ec2Address", "ec2Phone", "ec2AltPhone", "ec2Relationship", "ec2Occupation",
   "nin", "bankName", "accountNumber",
+  // Payroll (Phase 3e), optional: copied into the employee's pay record.
+  "tin", "pensionPfa", "rsaPin", "nhfNumber",
   "guarantorFirstName", "guarantorSurname", "guarantorAddress", "guarantorEmail", "guarantorPhone",
   "declarationAccepted", "signature", "signedDate",
 ] as const;

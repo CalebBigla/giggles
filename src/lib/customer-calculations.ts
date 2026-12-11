@@ -52,7 +52,8 @@ export function getCustomersForScope(db: Db, scope: AccessScope) {
 
 export const getCustomerOrderLines = (db: Db, customerId: string) =>
   db.sales.filter(
-    (s) => s.tenantId === db.tenant.id && s.customerId === customerId && s.status === "completed",
+    // Supplied lines only: goods still on the way are not owed yet (0066).
+    (s) => s.tenantId === db.tenant.id && s.customerId === customerId && s.status === "completed" && !s.awaitingDelivery,
   );
 
 export const getCustomerPayments = (db: Db, customerId: string) =>
@@ -152,6 +153,32 @@ export function getCustomerOrders(db: Db, customerId: string): CustomerOrder[] {
       return { ...o, paid, paymentStatus };
     })
     .reverse();
+}
+
+/**
+ * What is still owed on delivered orders (migration 0070: every delivered order is
+ * pending payment until the Accountant records the money). By the order's rep, so a
+ * rep's figure is "what I owe on my deliveries"; it drops as the Accountant records
+ * the cash they hand in, or a transfer the customer makes.
+ */
+export function getOwedOnDeliveries(
+  db: Db,
+  f: { repId?: string | undefined; branchId?: string | undefined; branchIds?: string[] | null | undefined; customerId?: string | undefined } = {},
+): { total: number; count: number } {
+  let total = 0;
+  let count = 0;
+  for (const c of db.customers) {
+    if (c.tenantId !== db.tenant.id || (f.customerId && c.id !== f.customerId)) continue;
+    if (f.branchId && c.branchId !== f.branchId) continue;
+    if (f.branchIds && (c.branchId === null || !f.branchIds.includes(c.branchId))) continue;
+    for (const o of getCustomerOrders(db, c.id)) {
+      const left = o.total - o.paid;
+      if (left <= 0.004 || (f.repId && o.salesRepId !== f.repId)) continue;
+      total += left;
+      count += 1;
+    }
+  }
+  return { total, count };
 }
 
 export type LedgerRow = {

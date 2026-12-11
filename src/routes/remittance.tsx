@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { RoleGate } from "@/components/app-shell";
+import { isEnabled } from "@/lib/features";
 import { RemittancePage } from "@/components/remittances/remittance-page";
 import { BRAND_NAME } from "@/lib/brand";
 
@@ -16,9 +17,15 @@ export const Route = createFileRoute("/remittance")({
   }),
   component: () => (
     <RoleGate
-      allow={(scope) => scope.user.role === "manager" || scope.user.role === "owner"}
+      allow={(scope) =>
+        isEnabled("managerRemittances") && (scope.user.role === "manager" || scope.user.role === "owner")
+      }
       title="Remittance"
-      message="Manager remittances are not part of your role."
+      message={
+        isEnabled("managerRemittances")
+          ? "Manager remittances are not part of your role."
+          : "Manager remittances are switched off. Money now goes straight to the accountant."
+      }
     >
       <RemittancePage />
     </RoleGate>

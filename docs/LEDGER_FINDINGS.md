@@ -39,7 +39,10 @@ The ledger itself is not stored. The customer page computes it in the browser
 
 ## 2. Findings
 
-### F1 — Two different rules for "what the customer owes" *(visible today)*
+### F1 — Two different rules for "what the customer owes" *(fixed in Phase 3c)*
+> Phase 3c: `customerBalances` now counts confirmed payments only, the same rule as the
+> customer page. In the test story both say **₦57,000**.
+
 - **Customer page and customer list** (`getCustomerSummary`): debits − **confirmed** payments.
 - **Manager, owner and storekeeper dashboards** (`customerBalances` in `src/lib/dashboard-metrics.ts`): debits − payments **not declined**, so payments still waiting for approval count too.
 

@@ -13,7 +13,7 @@ module.exports = async function characterisation(db, { ID }) {
   };
   const eq = (name, got, want) =>
     check(name, Number(got) === Number(want), `got ${got}, want ${want}`);
-  async function as(userId, sql, params = []) {
+  async function asPlain(userId, sql, params = []) {
     try {
       return await db.transaction(async (tx) => {
         await tx.exec(`SET LOCAL ROLE authenticated`);
@@ -24,6 +24,7 @@ module.exports = async function characterisation(db, { ID }) {
       return { error: { message: e.message, code: e.code, hint: e.hint } };
     }
   }
+  const as = require("./visit-helper.cjs").withVisit(db, asPlain);
   const ok = (name, r) => {
     check(name, !r.error, r.error && `${r.error.code} ${r.error.message}`);
     return r.rows?.[0];
@@ -168,8 +169,8 @@ module.exports = async function characterisation(db, { ID }) {
       [today, c.id, items([[p2, 2]])],
     ),
   );
-  ok(
-    "rep records ₦50,000 cash from C (credited at once)",
+  const collected = ok(
+    "rep records ₦50,000 cash from C (Phase 3c: waits for the Accountant)",
     await as(
       REP,
       `SELECT * FROM public.record_customer_payment($1,50000,'cash',null,$2::date,$3,null,null)`,
@@ -184,13 +185,19 @@ module.exports = async function characterisation(db, { ID }) {
       [c.id, today],
     ),
   );
-  const payIn = ok(
-    "rep pays in ₦20,000 cash to the manager",
-    await as(REP, `SELECT * FROM public.submit_payment($1::date,20000,0,null,null,null)`, [today]),
+  // Old: the rep then paid ₦20,000 in, leaving ₦30,000 with the rep. New (Phase 3c): a
+  // collection is not handed in separately; the Accountant (here the Owner) confirms it.
+  const early = await as(REP, `SELECT * FROM public.submit_payment($1::date,20000,0,null,null,null)`, [today]);
+  check("rep cannot hand in a collection still waiting for confirmation", !!early.error, "was allowed");
+  // Phase 3 flow (0066): the cash stays with the rep until they remit it.
+  check("rep's ₦50,000 is with the rep (0066)", collected.status === "collected", collected.status);
+  ok(
+    "rep remits the ₦50,000 to the accountant (0066)",
+    await as(REP, `SELECT public.remit_cash_to_accountant($1,null)`, [[collected.id]]),
   );
   ok(
-    "manager confirms the cash pay-in",
-    await as(ID.mgrA1, `SELECT * FROM public.confirm_payment($1)`, [payIn.id]),
+    "owner confirms the ₦50,000 collection",
+    await as(ID.owner, `SELECT * FROM public.confirm_customer_payment($1)`, [collected.id]),
   );
 
   // ---- sales ----
@@ -252,8 +259,10 @@ module.exports = async function characterisation(db, { ID }) {
       p1.id,
     ])
   ).rows?.[0]?.r;
-  eq("report: P1 sales value today (50,000 + 27,000)", rep?.total, 77000);
-  eq("report: P1 units today", rep?.units, 8);
+  // Changed on purpose (0069, finding F3 fixed): O2 is on the way, not delivered, so the
+  // report's supplied figure leaves it out. Was 77,000 / 8 units.
+  eq("report: P1 supplied value today (50,000; O2's 27,000 is still on the way)", rep?.total, 50000);
+  eq("report: P1 units today (was 8)", rep?.units, 5);
   const rep2 = (
     await as(ID.owner, `SELECT public.get_sales_report($1::date,$1::date,$2,null,null) r`, [
       today,
@@ -285,7 +294,7 @@ module.exports = async function characterisation(db, { ID }) {
     FROM public.customer_payments WHERE customer_id=$1`,
     [c.id],
   );
-  eq("payments: confirmed (rep cash is confirmed at once)", pay.confirmed, 50000);
+  eq("payments: confirmed (rep cash, once the Owner confirmed it)", pay.confirmed, 50000);
   eq("payments: warehouse transfer still waiting", pay.waiting, 5000);
   // Two balance rules in the app today (finding F1). Customer page: debits − confirmed payments.
   eq(
@@ -301,25 +310,22 @@ module.exports = async function characterisation(db, { ID }) {
   );
 
   // ---- rep cash ----
+  // Old: collected 50,000, paid in 20,000, 30,000 still with the rep. New (Phase 3c): the
+  // collection was confirmed by the Owner, so nothing is left for a hand-in.
   eq(
-    "rep cash: collected under the current flow",
+    "rep cash: collected under the old flow (Phase 3c: none)",
     (await one(`SELECT app_private.rep_collected($1,$2) v`, [tenant, REP])).v,
-    50000,
+    0,
   );
   eq(
     "rep cash: paid in",
     (await one(`SELECT app_private.rep_paid_in($1,$2) v`, [tenant, REP])).v,
-    20000,
+    0,
   );
   eq(
-    "rep cash: still with the rep",
+    "rep cash: still to hand in",
     (await one(`SELECT app_private.rep_balance($1,$2) v`, [tenant, REP])).v,
-    30000,
-  );
-  check(
-    "rep cash: cash pay-in confirmed by the manager",
-    (await one(`SELECT status FROM public.payments WHERE id=$1`, [payIn.id])).status ===
-      "confirmed",
+    0,
   );
 
   // ---- stock ----

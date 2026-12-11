@@ -1,12 +1,13 @@
 # Demo data
 
-The demo business ("Giggles") has an Owner plus five staff accounts:
+The demo business ("Giggles") has an Owner plus six staff accounts:
 
 | Account | Role |
 |---|---|
 | akin.manager@giggles.demo | Manager |
 | damaris.store@giggles.demo | Storekeeper |
 | tunde.rep@giggles.demo, ngozi.rep@giggles.demo, ibrahim.rep@giggles.demo | Sales reps |
+| nnaemaka.accounts@giggles.demo | Accountant (Phase 3; add once with `npm run demo:accountant`) |
 
 Every row is created through the app's own database functions, signed in as the right
 person, so stock, money and approvals follow the same rules as real use.
@@ -21,7 +22,7 @@ This adds **today's** activity, so every role opens the app to a realistic day:
 
 - Reps visit customers, raise orders and record customer payments.
 - The storekeeper fulfils most of today's orders (some are left waiting) and makes a counter sale.
-- One rep hands in cash to the manager, left for the manager to confirm.
+- One rep hands in cash, left for the Accountant (Nnaemaka) to confirm.
 - The Owner tops up products that are running low and sets this month's rep targets if they are missing (copied from last month).
 
 It is safe to run twice: if today already has demo activity it stops. Use
