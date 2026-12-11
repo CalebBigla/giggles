@@ -42,6 +42,13 @@ export const FEATURES = {
    */
   deskExceptions: false,
   deskUnallocated: false,
+  /**
+   * Reps recording the cash they collect, then remitting it (0066). Off since 11 Dec 2026:
+   * every delivered order is pending payment, the rep hands cash to the Accountant, and
+   * she records it against the order (migration 0070). Reps see what they owe on their
+   * deliveries instead of "Cash with you". On: the rep's record-cash and remit buttons return.
+   */
+  repRecordsCash: false,
   /** TEST PHASE ONLY: MUST be false before go-live. Also gates all switch server functions. */
   demoRoleSwitcher: true,
 } as const;

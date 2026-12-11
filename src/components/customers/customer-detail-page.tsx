@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { showBranches } from "@/lib/features";
+import { FEATURES, showBranches } from "@/lib/features";
 import { ChannelBadge } from "@/components/customers/channel-badge";
 import { WarehouseSaleDialog } from "@/components/customers/warehouse-sale-dialog";
 import { VisitPanel } from "@/components/visits/visit-panel";
@@ -185,7 +185,8 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
               New sale
             </Button>
           )}
-          {(canAct || (scope.canConfirmPayments && customer.status === "active")) && (
+          {((canAct && (FEATURES.repRecordsCash || scope.user.role !== "sales_rep")) ||
+            (scope.canConfirmPayments && customer.status === "active")) && (
             <Button size="sm" variant="secondary" onClick={() => setDialog("payment")}>
               {scope.canConfirmPayments ? "Record payment received" : "Record payment"}
             </Button>
@@ -459,7 +460,8 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
           branchId={scope.user.branchId ?? ""}
         />
       )}
-      {(canAct || (scope.canConfirmPayments && customer.status === "active")) && (
+      {((canAct && (FEATURES.repRecordsCash || scope.user.role !== "sales_rep")) ||
+        (scope.canConfirmPayments && customer.status === "active")) && (
         <RecordCustomerPaymentDialog
           open={dialog === "payment"}
           onOpenChange={(o) => setDialog(o ? "payment" : null)}

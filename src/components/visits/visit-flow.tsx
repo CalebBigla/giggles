@@ -31,6 +31,7 @@ import {
 import { getCustomersForScope } from "@/lib/customer-calculations";
 import { formatNaira } from "@/lib/format";
 import type { VisitOutcome } from "@/lib/rpc";
+import { FEATURES } from "@/lib/features";
 import { getAccessScope, useCurrentUserId, type AccessScope } from "@/lib/session";
 import {
   CHECKOUT_OUTCOMES,
@@ -297,15 +298,18 @@ export function OpenVisitCard({ db, scope, visit }: { db: Db; scope: AccessScope
           <Plus />
           Raise order
         </Button>
-        <Button
-          variant="secondary"
-          className="min-h-12 sm:min-h-10"
-          onClick={() => open("cash")}
-          disabled={!customer}
-        >
-          <Banknote />
-          Cash collected
-        </Button>
+        {/* 0070: the Accountant records cash the rep hands in (FEATURES.repRecordsCash). */}
+        {FEATURES.repRecordsCash && (
+          <Button
+            variant="secondary"
+            className="min-h-12 sm:min-h-10"
+            onClick={() => open("cash")}
+            disabled={!customer}
+          >
+            <Banknote />
+            Cash collected
+          </Button>
+        )}
         <Button variant="outline" className="min-h-12 sm:min-h-10" onClick={() => open("out")}>
           <LogOut />
           Check out

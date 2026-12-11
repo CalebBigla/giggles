@@ -25,6 +25,7 @@ import { FilingCard } from "@/components/dashboards/filing-card";
 import { FEATURES } from "@/lib/features";
 import { MoneyInChart, MoneyInLegend, RepSalesChart } from "@/components/dashboards/money-in-chart";
 import { WalkInDecision } from "@/components/payments/walk-ins-panel";
+import { RecordCustomerPaymentDialog } from "@/components/customers/customer-dialogs";
 import { PaymentDrawer, type QuickAction } from "@/components/payments/payment-page";
 import { PeriodFilter, usePeriodFilter } from "@/components/period-filter";
 import { DataGate, MetricCard, UserAvatar } from "@/components/shared";
@@ -41,6 +42,7 @@ import {
   getCashWithReps,
   getDailyMoneyIn,
   getDebtors,
+  deliveredStateLabel,
   getDeliveredPending,
   getMoneyRows,
   getMoneySummary,
@@ -146,7 +148,10 @@ export function AccountantDashboard() {
   const [walkIn, setWalkIn] = useState<WalkIn | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [bulkOpen, setBulkOpen] = useState(false);
-  const [owesBy, setOwesBy] = useState<"order" | "customer" | "rep">("order");
+  const [owesBy, setOwesBy] = useState<"order" | "customer" | "rep">(
+    FEATURES.repRecordsCash ? "order" : "rep",
+  );
+  const [payFor, setPayFor] = useState<{ customerId: string; orderId: string } | null>(null);
   const orderRecords = useCustomerOrders();
   const unallocated = useUnallocatedTransfers();
 
@@ -206,9 +211,41 @@ export function AccountantDashboard() {
   const delivered = useMemo(() => getDeliveredPending(db, scope, today), [db, scope, today]);
   const orderCode = new Map((orderRecords.data ?? []).map((o) => [o.id, o.code]));
   const deliveredLeft = delivered.reduce((t, d) => t + d.left, 0);
+  // Migration 0070 (11 Dec 2026): every delivered order is pending payment and the
+  // Accountant records the money against it. "Awaiting your confirmation" is then what
+  // is still owed on delivered orders, plus walk-in takings to confirm.
+  const byAccountant = !FEATURES.repRecordsCash;
+  const unpaidLeft = delivered.filter((d) => d.paid <= 0.004).reduce((t, d) => t + d.left, 0);
+  const awaiting = byAccountant
+    ? {
+        total: deliveredLeft + summary.pending.walkIns.total,
+        count: delivered.length + summary.pending.walkIns.count,
+      }
+    : { total: summary.pending.total, count: summary.pending.count };
+  const split = byAccountant
+    ? [
+        { label: "Not paid", value: unpaidLeft },
+        { label: "Part-paid", value: deliveredLeft - unpaidLeft },
+      ]
+    : [
+        { label: "Cash", value: summary.pending.cash },
+        { label: "Transfer", value: summary.pending.transfer },
+      ];
+  const splitTotal = split[0]!.value + split[1]!.value;
+  // The list under it: delivered orders first (oldest first), then money to confirm.
+  const orderRows = byAccountant ? delivered : [];
+  const shownOrders = orderRows.slice(0, 6);
+  const shownQueue = queue.slice(0, Math.max(0, 6 - shownOrders.length));
+  const moreWaiting = orderRows.length + queue.length - shownOrders.length - shownQueue.length;
+  const payCustomer = payFor
+    ? (db.customers.find((c) => c.id === payFor.customerId) ?? null)
+    : null;
   // Brief 4.6: confirmed today and this month (by the day it was confirmed), exceptions.
   const confirmedToday = useMemo(() => getConfirmedOn(db, today, today), [db, today]);
-  const confirmedMonth = useMemo(() => getConfirmedOn(db, `${today.slice(0, 7)}-01`, today), [db, today]);
+  const confirmedMonth = useMemo(
+    () => getConfirmedOn(db, `${today.slice(0, 7)}-01`, today),
+    [db, today],
+  );
   const openUnallocated = (unallocated.data ?? []).filter((t) => t.status === "open");
   const exceptions = useMemo(
     () => getExceptions(db, scope, today, openUnallocated),
@@ -296,42 +333,50 @@ export function AccountantDashboard() {
                   <p className="text-label font-medium text-muted-foreground">
                     Awaiting your confirmation
                   </p>
-                  <StatusBadge tone={summary.pending.count ? "warning" : "success"}>
-                    {summary.pending.count
-                      ? `${formatNumber(summary.pending.count)} item${summary.pending.count === 1 ? "" : "s"}`
+                  <StatusBadge tone={awaiting.count ? "warning" : "success"}>
+                    {awaiting.count
+                      ? `${formatNumber(awaiting.count)} item${awaiting.count === 1 ? "" : "s"}`
                       : "All clear"}
                   </StatusBadge>
                 </div>
                 <p className="mt-3 text-[2.25rem] font-extrabold leading-none tracking-tight tabular-nums sm:text-[2.75rem]">
-                  <CountUp text={formatNaira(summary.pending.total)} />
+                  <CountUp text={formatNaira(awaiting.total)} />
                 </p>
-                <p className="mt-2 text-caption text-muted-foreground">
-                  Customer payments {formatNaira(summary.pending.payments.total)} (
-                  {summary.pending.payments.count}) · Walk-in sales{" "}
-                  {formatNaira(summary.pending.walkIns.total)} ({summary.pending.walkIns.count})
-                  {summary.pending.handIns.count > 0 && (
-                    <>
-                      {" "}
-                      · Hand-ins {formatNaira(summary.pending.handIns.total)} (
-                      {summary.pending.handIns.count})
-                    </>
-                  )}
-                </p>
+                {byAccountant ? (
+                  <p className="mt-2 text-caption text-muted-foreground">
+                    Delivered orders not yet paid {formatNaira(deliveredLeft)} ({delivered.length})
+                    · Walk-in sales {formatNaira(summary.pending.walkIns.total)} (
+                    {summary.pending.walkIns.count})
+                  </p>
+                ) : (
+                  <p className="mt-2 text-caption text-muted-foreground">
+                    Customer payments {formatNaira(summary.pending.payments.total)} (
+                    {summary.pending.payments.count}) · Walk-in sales{" "}
+                    {formatNaira(summary.pending.walkIns.total)} ({summary.pending.walkIns.count})
+                    {summary.pending.handIns.count > 0 && (
+                      <>
+                        {" "}
+                        · Hand-ins {formatNaira(summary.pending.handIns.total)} (
+                        {summary.pending.handIns.count})
+                      </>
+                    )}
+                  </p>
+                )}
               </div>
               <div>
                 <div className="mb-2 flex items-center justify-between gap-3 text-caption">
                   <span className="flex items-center gap-1.5 text-muted-foreground">
                     <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-chart-cash" />
-                    Cash{" "}
+                    {split[0]!.label}{" "}
                     <strong className="tabular-nums text-foreground">
-                      {formatCompactNaira(summary.pending.cash)}
+                      {formatCompactNaira(split[0]!.value)}
                     </strong>
                   </span>
                   <span className="flex items-center gap-1.5 text-muted-foreground">
                     <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-chart-transfer" />
-                    Transfer{" "}
+                    {split[1]!.label}{" "}
                     <strong className="tabular-nums text-foreground">
-                      {formatCompactNaira(summary.pending.transfer)}
+                      {formatCompactNaira(split[1]!.value)}
                     </strong>
                   </span>
                 </div>
@@ -341,11 +386,11 @@ export function AccountantDashboard() {
                 >
                   <div
                     className="fill-slide h-full bg-chart-cash"
-                    style={{ width: `${pct(summary.pending.cash, summary.pending.total)}%` }}
+                    style={{ width: `${pct(split[0]!.value, splitTotal)}%` }}
                   />
                   <div
                     className="fill-slide h-full bg-chart-transfer"
-                    style={{ width: `${pct(summary.pending.transfer, summary.pending.total)}%` }}
+                    style={{ width: `${pct(split[1]!.value, splitTotal)}%` }}
                   />
                 </div>
                 {summary.pending.count > 0 && (
@@ -421,8 +466,8 @@ export function AccountantDashboard() {
           {/* ---- What waits for you: money to confirm, and delivered orders pending payment (brief 4.1 step 5) ---- */}
           <div className="grid gap-4 xl:grid-cols-12">
             <Card
-              title="Waiting for confirmation"
-              meta={queue.length ? "Oldest first" : undefined}
+              title={byAccountant ? "Awaiting confirmation" : "Waiting for confirmation"}
+              meta={queue.length || orderRows.length ? "Oldest first" : undefined}
               className="xl:col-span-7"
               action={
                 <div className="flex items-center gap-1.5">
@@ -440,16 +485,21 @@ export function AccountantDashboard() {
               }
               bodyClassName="overflow-x-auto pb-2"
             >
-              {queue.length ? (
+              {queue.length || orderRows.length ? (
                 <table className="w-full min-w-[560px] text-label">
                   <thead>
                     <tr className="text-left text-caption text-muted-foreground">
                       <th className="w-10 py-2 pl-5 sm:pl-6">
                         <Checkbox
                           aria-label="Select all to confirm together"
-                          checked={bulkable.length > 0 && bulkable.slice(0, 6).every((q) => picked.has(q.id))}
+                          checked={
+                            bulkable.length > 0 &&
+                            bulkable.slice(0, 6).every((q) => picked.has(q.id))
+                          }
                           onCheckedChange={(v) =>
-                            setPicked(v ? new Set(bulkable.slice(0, 6).map((q) => q.id)) : new Set())
+                            setPicked(
+                              v ? new Set(bulkable.slice(0, 6).map((q) => q.id)) : new Set(),
+                            )
                           }
                         />
                       </th>
@@ -462,7 +512,50 @@ export function AccountantDashboard() {
                     </tr>
                   </thead>
                   <tbody>
-                    {queue.slice(0, 6).map((q) => (
+                    {shownOrders.map((o) => (
+                      <tr key={o.orderId} className="border-t border-border">
+                        <td className="py-3 pl-5 sm:pl-6" />
+                        <td className="px-3 py-3">
+                          <p className="max-w-56 truncate font-medium">{o.customerName}</p>
+                          <p className="text-caption text-muted-foreground">
+                            {orderCode.get(o.orderId) ?? "Order"} · {o.repName} · delivered{" "}
+                            {formatDate(o.deliveredOn)}
+                            {o.paid > 0.004 &&
+                              ` · ${formatCompactNaira(o.paid)} of ${formatCompactNaira(o.total)} paid`}
+                          </p>
+                        </td>
+                        <td className="px-3 py-3">
+                          <StatusBadge tone={o.days > 7 ? "danger" : "warning"}>
+                            {deliveredStateLabel[o.state]}
+                          </StatusBadge>
+                        </td>
+                        <td className="px-3 py-3 text-right font-semibold tabular-nums">
+                          {formatNaira(o.left)}
+                        </td>
+                        <td className="px-5 py-3 text-right sm:px-6">
+                          <div className="flex justify-end gap-1.5">
+                            <Button
+                              size="sm"
+                              className="h-8"
+                              onClick={() =>
+                                setPayFor({ customerId: o.customerId, orderId: o.orderId })
+                              }
+                            >
+                              Record payment
+                            </Button>
+                            <Button asChild size="sm" variant="ghost" className="h-8">
+                              <Link
+                                to="/customers/$customerId"
+                                params={{ customerId: o.customerId }}
+                              >
+                                View
+                              </Link>
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                    {shownQueue.map((q) => (
                       <tr key={q.id} className="border-t border-border">
                         <td className="py-3 pl-5 sm:pl-6">
                           {(q.kind === "walk_in" || q.by !== "Hand-in") && (
@@ -536,13 +629,14 @@ export function AccountantDashboard() {
                 </table>
               ) : (
                 <p className="flex min-h-40 items-center justify-center px-5 text-caption text-muted-foreground">
-                  Nothing waits for you. New rep collections, walk-in sales and warehouse payments
-                  appear here.
+                  {byAccountant
+                    ? "Nothing waits for you. Delivered orders appear here until they are paid, with walk-in sales to confirm."
+                    : "Nothing waits for you. New rep collections, walk-in sales and warehouse payments appear here."}
                 </p>
               )}
-              {queue.length > 6 && (
+              {moreWaiting > 0 && (
                 <p className="px-5 pt-2 text-caption text-muted-foreground sm:px-6">
-                  {queue.length - 6} more on{" "}
+                  {moreWaiting} more in Delivered · pending payment, and on{" "}
                   <Link
                     to="/payment"
                     search={pendingSearch as never}
@@ -564,7 +658,11 @@ export function AccountantDashboard() {
               className="xl:col-span-5"
               action={
                 <div className="flex items-center gap-1">
-                  <div role="tablist" aria-label="Group by" className="flex rounded-md border border-border p-0.5 text-caption">
+                  <div
+                    role="tablist"
+                    aria-label="Group by"
+                    className="flex rounded-md border border-border p-0.5 text-caption"
+                  >
                     {(["order", "customer", "rep"] as const).map((k) => (
                       <button
                         key={k}
@@ -780,7 +878,6 @@ export function AccountantDashboard() {
               </p>
             )}
           </Card>
-
         </div>
       </DataGate>
 
@@ -789,6 +886,13 @@ export function AccountantDashboard() {
         open={bulkOpen}
         onOpenChange={setBulkOpen}
         onDone={() => setPicked(new Set())}
+      />
+      <RecordCustomerPaymentDialog
+        open={!!payFor && !!payCustomer}
+        onOpenChange={(o) => !o && setPayFor(null)}
+        actorId={userId}
+        customer={payCustomer}
+        orderId={payFor?.orderId ?? null}
       />
       <WalkInDecision
         db={db}

@@ -559,6 +559,8 @@ export type PlannedRpcs = {
     p_payment_date: string;
     p_note: string | null;
     p_idempotency_key: string;
+    /** Migration 0070: a delivered order to record it against (an instalment). */
+    p_order_id?: string | null;
   };
   /** Storekeeper takes a customer payment; waits for the Accountant (or Owner). */
   record_warehouse_payment: {

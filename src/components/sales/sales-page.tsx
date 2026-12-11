@@ -3,6 +3,7 @@ import { useRowMotion } from "@/hooks/use-motion";
 import { IconMorph } from "@/components/icon-morph";
 import { FEATURES, needsBranchPicker, showBranches } from "@/lib/features";
 import { getAwaitingConfirmation, getConfirmedSales } from "@/lib/confirmed-sales";
+import { getOwedOnDeliveries } from "@/lib/customer-calculations";
 import { getRouteApi } from "@tanstack/react-router";
 import {
   Banknote,
@@ -154,7 +155,29 @@ export function SalesPage() {
     const cf = { range, branchId, branchIds: scope.branchIds, repId, customerId, saleType };
     const supplied = getSalesRevenue(db, filters);
     const confirmed = confirmedMode ? getConfirmedSales(db, cf) : 0;
-    const awaiting = confirmedMode ? getAwaitingConfirmation(db, { ...cf, range: undefined }) : { total: 0, count: 0 };
+    // 0070: with the Accountant recording the money, what waits is everything still owed
+    // on delivered orders, plus walk-in takings to confirm.
+    const awaiting = !confirmedMode
+      ? { total: 0, count: 0 }
+      : FEATURES.repRecordsCash
+        ? getAwaitingConfirmation(db, { ...cf, range: undefined })
+        : (() => {
+            const owed =
+              saleType === "walk_in"
+                ? { total: 0, count: 0 }
+                : getOwedOnDeliveries(db, {
+                    repId,
+                    branchId,
+                    branchIds: scope.branchIds,
+                    customerId,
+                  });
+            const walkIns = getAwaitingConfirmation(db, {
+              ...cf,
+              range: undefined,
+              saleType: "walk_in",
+            });
+            return { total: owed.total + walkIns.total, count: owed.count + walkIns.count };
+          })();
     const revenue = confirmedMode ? confirmed : supplied;
     const count = getSalesCount(db, filters);
     const target =
@@ -335,7 +358,11 @@ export function SalesPage() {
               tone="violet"
               label="Awaiting confirmation"
               value={formatNaira(data.awaiting.total)}
-              detail={`${data.awaiting.count} payment${data.awaiting.count === 1 ? "" : "s"} with reps or the accountant`}
+              detail={
+                FEATURES.repRecordsCash
+                  ? `${data.awaiting.count} payment${data.awaiting.count === 1 ? "" : "s"} with reps or the accountant`
+                  : `${data.awaiting.count} delivered order${data.awaiting.count === 1 ? "" : "s"} or walk-in sale${data.awaiting.count === 1 ? "" : "s"} not yet paid`
+              }
             />
           </>
         ) : (

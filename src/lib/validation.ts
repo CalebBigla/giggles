@@ -17,6 +17,7 @@ import { getRepBalance, getRepTotalSales, isValidPaymentPeriod } from "@/lib/pay
 import { fieldErrorsFrom } from "@/lib/supabase-helpers";
 import { canReviewApproval } from "@/lib/approvals";
 import { findInventory, getAvailable } from "@/lib/inventory-calculations";
+import { getCustomerOrders } from "@/lib/customer-calculations";
 import type { AccessScope } from "@/lib/session";
 
 export const FIELD_NAMES = [
@@ -64,6 +65,7 @@ export const FIELD_NAMES = [
   "reference",
   "payeeType",
   "customerId",
+  "orderId",
   "walkInName",
   "contactPerson",
   "creditLimit",
@@ -266,6 +268,14 @@ export function validateReceivedPayment(db: Db, scope: AccessScope, input: Custo
   if (input.method !== "cash" && input.method !== "transfer") errors.method = "Choose a method";
   if (input.method === "transfer" && !input.reference?.trim()) errors.reference = "A bank reference is required for a transfer";
   if (!isValidDate(input.paymentDate) || input.paymentDate > db.tenant.referenceDate) errors.paymentDate = "Enter a valid date (not in the future)";
+  // Migration 0070: an instalment against a delivered order, never more than is left on it.
+  if (input.orderId && !errors.customerId) {
+    const order = getCustomerOrders(db, input.customerId).find((o) => o.orderId === input.orderId);
+    const left = order ? order.total - order.paid : 0;
+    if (!order) errors.orderId = "Choose one of this customer's delivered orders";
+    else if (left <= 0.004) errors.orderId = "This order is already paid";
+    else if (!errors.amount && input.amount > left + 0.004) errors.amount = `More than is left on this order (₦${left.toLocaleString("en-NG")})`;
+  }
   return hasErrors(errors) ? errors : null;
 }
 

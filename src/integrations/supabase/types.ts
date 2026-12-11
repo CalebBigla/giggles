@@ -4920,6 +4920,7 @@ export type Database = {
           p_idempotency_key?: string
           p_method: string
           p_note: string
+          p_order_id?: string
           p_payment_date: string
           p_reference: string
         }

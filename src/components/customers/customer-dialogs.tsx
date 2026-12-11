@@ -22,6 +22,7 @@ import { useLiveWorkspace } from "@/hooks/use-live-workspace";
 import { useCreateCustomer, useCustomerAccounts, useReassignCustomers, useSetCustomerCreditLimit, useUpdateCustomer } from "@/hooks/use-customers";
 import { useRecordCustomerPayment, useRecordReceivedPayment, useRecordWarehousePayment } from "@/hooks/use-customer-payments";
 import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
+import { useCustomerOrders } from "@/hooks/use-orders";
 import { getAccessScope } from "@/lib/session";
 import {
   runWrite,
@@ -180,12 +181,15 @@ export function RecordCustomerPaymentDialog({
   onOpenChange,
   actorId,
   customer,
+  orderId: presetOrderId,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   actorId: string;
   /** Leave out to let the Accountant or Owner pick the customer (Payments page). */
   customer?: Customer | null;
+  /** Migration 0070: record an instalment against this delivered order (Money desk). */
+  orderId?: string | null;
 }) {
   const { db } = useLiveWorkspace();
   const recordPayment = useRecordCustomerPayment();
@@ -207,19 +211,23 @@ export function RecordCustomerPaymentDialog({
   const [pickedId, setPickedId] = useState("");
   const pickable = customer ? [] : getCustomersForScope(db, actorScope).filter((c) => c.status === "active");
   const target = customer ?? pickable.find((c) => c.id === pickedId) ?? null;
+  const { accounts } = useCustomerAccounts(db, getAccessScope(db, actorId));
+  const openOrders = (target ? getCustomerOrders(accounts, target.id) : []).filter((o) => o.paymentStatus !== "paid");
+  const orderRecords = useCustomerOrders(open);
+  const orderCode = (id: string) => (orderRecords.data ?? []).find((o) => o.id === id)?.code ?? "Order";
+  const presetOrder = presetOrderId ? openOrders.find((o) => o.orderId === presetOrderId) : undefined;
   useEffect(() => {
     if (!open) return;
     setPickedId("");
-    setAmount("");
+    // An instalment on a chosen order starts at what is left on it.
+    setAmount(presetOrder ? String(Math.round((presetOrder.total - presetOrder.paid) * 100) / 100) : "");
     setMethod("cash");
     setReference("");
-    setOrderId("none");
+    setOrderId(presetOrderId ?? "none");
     setNote("");
     setDate(db.tenant.referenceDate);
     setErrors({});
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-  const { accounts } = useCustomerAccounts(db, getAccessScope(db, actorId));
-  const openOrders = (target ? getCustomerOrders(accounts, target.id) : []).filter((o) => o.paymentStatus !== "paid");
   const save = async () => {
     setBusy(true);
     const input = {
@@ -244,6 +252,7 @@ export function RecordCustomerPaymentDialog({
             p_payment_date: input.paymentDate,
             p_note: input.note.trim() || null,
             p_idempotency_key: idempotencyKey,
+            p_order_id: input.orderId ?? null,
           })
         : isStorekeeper
         ? recordWarehousePayment.mutateAsync({
@@ -271,7 +280,10 @@ export function RecordCustomerPaymentDialog({
       setErrors(result.errors);
       return;
     }
-    if (mode === "received") toast.success("Payment recorded · confirmed");
+    if (mode === "received")
+      toast.success("Payment recorded · confirmed", input.orderId
+        ? { description: "It comes off the order, the customer's debt and what the rep owes." }
+        : {});
     else if (isStorekeeper)
       toast.success("Payment recorded · awaiting the accountant's confirmation", {
         description: "It comes off the customer's debt once the accountant confirms it.",
@@ -286,10 +298,10 @@ export function RecordCustomerPaymentDialog({
     <Dialog open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{mode === "received" ? "Record payment received" : "Record payment"}</DialogTitle>
+          <DialogTitle>{presetOrderId ? "Record a payment on this order" : mode === "received" ? "Record payment received" : "Record payment"}</DialogTitle>
           <DialogDescription>
             {mode === "received"
-              ? `${target ? `${target.name}. ` : ""}Money that reached the company account. It is confirmed as you record it, and the customer's rep is told.`
+              ? `${target ? `${target.name}. ` : ""}Cash the rep handed you, or a transfer into the company account. Record part payments as they come. It is confirmed as you record it, and the rep is told.`
               : mode === "warehouse"
                 ? `${target?.name ?? ""}. Comes off the customer's debt once the accountant confirms it.`
                 : `${target?.name ?? ""}. Cash you collected stays with you until you remit it to the accountant. It comes off the customer's debt, and counts as your sales, once the accountant confirms it. Transfers go straight into the company account; the accountant records them.`}
@@ -353,23 +365,31 @@ export function RecordCustomerPaymentDialog({
               aria-label="Reference"
             />
           </Field>
-          {mode !== "received" && <div className="sm:col-span-2">
-            <Field label="Link to order (optional)">
-              <FilterSelect
-                label="Order"
-                className="w-full"
-                value={orderId}
-                onChange={setOrderId}
-                options={[
-                  { value: "none", label: "Apply to oldest unpaid orders" },
-                  ...openOrders.map((o) => ({
-                    value: o.orderId,
-                    label: `${o.orderId} · ${formatNaira(o.total - o.paid)} due`,
-                  })),
-                ]}
-              />
+          <div className="sm:col-span-2">
+            <Field label={presetOrderId ? "Order" : "Link to order (optional)"} error={errors.orderId}>
+              {presetOrder ? (
+                <Input
+                  readOnly
+                  aria-label="Order"
+                  value={`${orderCode(presetOrder.orderId)} · ${formatNaira(presetOrder.total)} · ${formatNaira(presetOrder.total - presetOrder.paid)} left`}
+                />
+              ) : (
+                <FilterSelect
+                  label="Order"
+                  className="w-full"
+                  value={orderId}
+                  onChange={setOrderId}
+                  options={[
+                    { value: "none", label: "Apply to oldest unpaid orders" },
+                    ...openOrders.map((o) => ({
+                      value: o.orderId,
+                      label: `${orderCode(o.orderId)} · ${formatNaira(o.total - o.paid)} due`,
+                    })),
+                  ]}
+                />
+              )}
             </Field>
-          </div>}
+          </div>
           <div className="sm:col-span-2">
             <Field label="Note">
               <Textarea value={note} onChange={(e) => setNote(e.target.value)} aria-label="Note" />

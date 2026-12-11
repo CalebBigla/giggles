@@ -40,6 +40,7 @@ import {
 } from "@/lib/confirmed-sales";
 import { daysInMonth, monthOf } from "@/lib/dates";
 import { FEATURES } from "@/lib/features";
+import { getOwedOnDeliveries } from "@/lib/customer-calculations";
 import {
   formatCompactNaira,
   formatDate,
@@ -136,6 +137,7 @@ function RepDashboardContent() {
       confirmedMonth: getConfirmedSalesForRep(db, repId, monthSoFar),
       confirmedToday: getConfirmedSalesForRep(db, repId, { from: today, to: today }),
       awaiting: getAwaitingForRep(db, repId),
+      owed: getOwedOnDeliveries(db, { repId }),
       suppliedMonth: getSalesRevenue(db, { repId, range: monthSoFar }),
       cashHeld: getRepCashHeld(db, repId),
       toRemit: getRepCollected(db, repId),
@@ -168,6 +170,10 @@ function RepDashboardContent() {
   const openVisit = open.data;
   const remitTotal = d.toRemit.reduce((s, p) => s + p.amount, 0);
   const owedTotal = d.debtors.reduce((s, x) => s + x.owed, 0);
+  // Migration 0070: the Accountant records the money, so a rep sees what they owe on
+  // their deliveries; the old "Cash with you / Remit" shows only while some is left.
+  const byAccountant = !FEATURES.repRecordsCash;
+  const showCashWithYou = !byAccountant || d.cashHeld > 0 || d.awaiting > 0;
 
   return (
     <AppShell title="Today">
@@ -210,7 +216,11 @@ function RepDashboardContent() {
                 <Plus />
                 Raise order
               </Button>
-              <Button variant="secondary" className="min-h-12 sm:min-h-9" onClick={() => setCheckOutOpen(true)}>
+              <Button
+                variant="secondary"
+                className="min-h-12 sm:min-h-9"
+                onClick={() => setCheckOutOpen(true)}
+              >
                 Check out
               </Button>
             </div>
@@ -281,8 +291,10 @@ function RepDashboardContent() {
             </div>
           )}
           <p className="mt-3 text-caption text-muted-foreground">
-            {formatNaira(d.awaiting)} awaiting the accountant · {formatNaira(d.suppliedMonth)}{" "}
-            supplied this month
+            {byAccountant
+              ? `${formatNaira(d.owed.total)} owed on your deliveries`
+              : `${formatNaira(d.awaiting)} awaiting the accountant`}{" "}
+            · {formatNaira(d.suppliedMonth)} supplied this month
           </p>
         </section>
 
@@ -306,55 +318,98 @@ function RepDashboardContent() {
               d.ordersToday.length ? `${formatNaira(d.ordersTodayValue)} raised` : "None raised yet"
             }
           />
-          <MetricCard
-            icon={Banknote}
-            tone="success"
-            label="Cash collected today"
-            value={formatNaira(d.collectedToday)}
-            detail={`${formatNumber(d.collectedCount)} payment${d.collectedCount === 1 ? "" : "s"} · ${formatCompactNaira(d.confirmedToday)} confirmed`}
-          />
+          {byAccountant ? (
+            <MetricCard
+              icon={Banknote}
+              tone="success"
+              label="Confirmed today"
+              value={formatNaira(d.confirmedToday)}
+              detail="Money the accountant recorded for your customers"
+            />
+          ) : (
+            <MetricCard
+              icon={Banknote}
+              tone="success"
+              label="Cash collected today"
+              value={formatNaira(d.collectedToday)}
+              detail={`${formatNumber(d.collectedCount)} payment${d.collectedCount === 1 ? "" : "s"} · ${formatCompactNaira(d.confirmedToday)} confirmed`}
+            />
+          )}
         </div>
 
-        {/* ---- 5. Cash with you ---- */}
-        <section
-          aria-label="Cash with you"
-          className="flex flex-col gap-4 rounded-[14px] border border-border bg-card p-5 shadow-panel sm:flex-row sm:items-center sm:justify-between sm:p-6"
-        >
-          <div className="flex min-w-0 items-center gap-4">
-            <span className="metric-icon metric-icon-warning shrink-0">
-              <HandCoins className="size-4" />
-            </span>
-            <div className="min-w-0">
-              <p className="text-label font-medium text-muted-foreground">Cash with you</p>
-              <p
-                className={`text-2xl font-bold tabular-nums ${d.cashHeld > 0 ? "text-warning" : ""}`}
-              >
-                <CountUp text={formatNaira(d.cashHeld)} />
-              </p>
-              <p className="text-caption text-muted-foreground">
-                {d.cashHeld > 0
-                  ? "Remit it to the accountant. It counts as your sales once confirmed."
-                  : "Nothing to remit."}
-              </p>
+        {/* ---- 5a. Owed on your deliveries (0070) ---- */}
+        {byAccountant && (
+          <section
+            aria-label="Owed on your deliveries"
+            className="flex flex-col gap-4 rounded-[14px] border border-border bg-card p-5 shadow-panel sm:flex-row sm:items-center sm:justify-between sm:p-6"
+          >
+            <div className="flex min-w-0 items-center gap-4">
+              <span className="metric-icon metric-icon-warning shrink-0">
+                <HandCoins className="size-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-label font-medium text-muted-foreground">
+                  Owed on your deliveries
+                </p>
+                <p
+                  className={`text-2xl font-bold tabular-nums ${d.owed.total > 0 ? "text-warning" : ""}`}
+                >
+                  <CountUp text={formatNaira(d.owed.total)} />
+                </p>
+                <p className="text-caption text-muted-foreground">
+                  {d.owed.count
+                    ? `${formatNumber(d.owed.count)} delivered order${d.owed.count === 1 ? "" : "s"} not yet paid. Hand any cash to the accountant: it comes off here, and counts as your sales, once she records it.`
+                    : "All your deliveries are paid."}
+                </p>
+              </div>
             </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge tone={d.awaiting > 0 ? "warning" : "success"}>
-              {d.awaiting > 0
-                ? `${formatCompactNaira(d.awaiting)} awaiting confirmation`
-                : "All confirmed"}
-            </StatusBadge>
-            {remitTotal > 0 && (
-              <Button className="min-h-12 sm:min-h-9" onClick={() => setRemitOpen(true)}>
-                <HandCoins />
-                Remit to accountant
-              </Button>
-            )}
             <Button asChild variant="secondary" className="min-h-12 sm:min-h-9">
-              <Link to="/payment">My payments</Link>
+              <Link to="/customers">My customers</Link>
             </Button>
-          </div>
-        </section>
+          </section>
+        )}
+        {/* ---- 5. Cash with you (switched off with FEATURES.repRecordsCash, 0070) ---- */}
+        {showCashWithYou && (
+          <section
+            aria-label="Cash with you"
+            className="flex flex-col gap-4 rounded-[14px] border border-border bg-card p-5 shadow-panel sm:flex-row sm:items-center sm:justify-between sm:p-6"
+          >
+            <div className="flex min-w-0 items-center gap-4">
+              <span className="metric-icon metric-icon-warning shrink-0">
+                <HandCoins className="size-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-label font-medium text-muted-foreground">Cash with you</p>
+                <p
+                  className={`text-2xl font-bold tabular-nums ${d.cashHeld > 0 ? "text-warning" : ""}`}
+                >
+                  <CountUp text={formatNaira(d.cashHeld)} />
+                </p>
+                <p className="text-caption text-muted-foreground">
+                  {d.cashHeld > 0
+                    ? "Remit it to the accountant. It counts as your sales once confirmed."
+                    : "Nothing to remit."}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge tone={d.awaiting > 0 ? "warning" : "success"}>
+                {d.awaiting > 0
+                  ? `${formatCompactNaira(d.awaiting)} awaiting confirmation`
+                  : "All confirmed"}
+              </StatusBadge>
+              {remitTotal > 0 && (
+                <Button className="min-h-12 sm:min-h-9" onClick={() => setRemitOpen(true)}>
+                  <HandCoins />
+                  Remit to accountant
+                </Button>
+              )}
+              <Button asChild variant="secondary" className="min-h-12 sm:min-h-9">
+                <Link to="/payment">My payments</Link>
+              </Button>
+            </div>
+          </section>
+        )}
         <ConfirmDialog
           open={remitOpen}
           onOpenChange={setRemitOpen}
