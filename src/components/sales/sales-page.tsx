@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from "react";
 import { useRowMotion } from "@/hooks/use-motion";
 import { IconMorph } from "@/components/icon-morph";
-import { needsBranchPicker, showBranches } from "@/lib/features";
+import { FEATURES, needsBranchPicker, showBranches } from "@/lib/features";
+import { getAwaitingConfirmation, getConfirmedSales } from "@/lib/confirmed-sales";
 import { getRouteApi } from "@tanstack/react-router";
 import {
   Banknote,
@@ -14,6 +15,8 @@ import {
   X,
   Target,
   UserRound,
+  Truck,
+  Hourglass,
 } from "lucide-react";
 
 import { AppShell, RestrictedNotice } from "@/components/app-shell";
@@ -144,8 +147,15 @@ export function SalesPage() {
     customerId,
     saleType,
   };
+  // Sales = money the Accountant confirmed (brief 4.2). Money is not split by product,
+  // so with a product filter the page shows goods supplied instead.
+  const confirmedMode = FEATURES.salesAreConfirmed && !productId;
   const data = useMemo(() => {
-    const revenue = getSalesRevenue(db, filters);
+    const cf = { range, branchId, branchIds: scope.branchIds, repId, customerId, saleType };
+    const supplied = getSalesRevenue(db, filters);
+    const confirmed = confirmedMode ? getConfirmedSales(db, cf) : 0;
+    const awaiting = confirmedMode ? getAwaitingConfirmation(db, { ...cf, range: undefined }) : { total: 0, count: 0 };
+    const revenue = confirmedMode ? confirmed : supplied;
     const count = getSalesCount(db, filters);
     const target =
       scope.user.role === "manager"
@@ -158,14 +168,19 @@ export function SalesPage() {
     const rows = filterSales(db, { ...filters, includeNonCompleted: true, includePromo: true }).sort((a, b) =>
       b.createdAt.localeCompare(a.createdAt),
     );
+    const buckets = getRevenueSeries(db, range, filters);
     return {
       revenue,
+      supplied,
+      awaiting,
       count,
       avg: count ? revenue / count : 0,
       target,
       achievement: target ? (revenue / target) * 100 : 0,
       rows,
-      series: getRevenueSeries(db, range, filters),
+      series: confirmedMode
+        ? buckets.map((b) => ({ ...b, revenue: getConfirmedSales(db, { ...cf, range: { from: b.from, to: b.to } }) }))
+        : buckets,
     };
   }, [
     db,
@@ -178,6 +193,7 @@ export function SalesPage() {
     saleType,
     scope.branchIds,
     scope.user.role,
+    confirmedMode,
   ]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const repProgress = scope.repId ? getRepTargetProgress(db, scope.repId, monthOf(today)) : null;
@@ -299,11 +315,36 @@ export function SalesPage() {
       <section
         className={`grid grid-cols-2 gap-3 sm:gap-4 ${showTargets ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}
       >
+        {confirmedMode ? (
+          <>
+            <HeroMetricCard
+              icon={Banknote}
+              label="Confirmed sales"
+              value={formatNaira(data.revenue)}
+              detail="Money the accountant confirmed"
+            />
+            <MetricCard
+              icon={Truck}
+              tone="brand"
+              label="Goods supplied"
+              value={formatNaira(data.supplied)}
+              detail="Delivered · a sale once paid and confirmed"
+            />
+            <MetricCard
+              icon={Hourglass}
+              tone="violet"
+              label="Awaiting confirmation"
+              value={formatNaira(data.awaiting.total)}
+              detail={`${data.awaiting.count} payment${data.awaiting.count === 1 ? "" : "s"} with reps or the accountant`}
+            />
+          </>
+        ) : (
+        <>
         <HeroMetricCard
           icon={Banknote}
-          label="Total revenue"
+          label={productId && FEATURES.salesAreConfirmed ? "Goods supplied" : "Total revenue"}
           value={formatNaira(data.revenue)}
-          detail="Completed sales in period"
+          detail={productId && FEATURES.salesAreConfirmed ? "Money is not split by product" : "Completed sales in period"}
         />
         {scope.user.role === "owner" ? (
           <MetricCard
@@ -329,6 +370,8 @@ export function SalesPage() {
           value={formatNaira(Math.round(data.avg))}
           detail={`Revenue ÷ ${data.count} completed sale${data.count === 1 ? "" : "s"}`}
         />
+        </>
+        )}
         {showTargets && (
           <MetricCard
             icon={Target}
@@ -349,7 +392,8 @@ export function SalesPage() {
               Target <strong>{formatNaira(repProgress.target)}</strong>
             </span>
             <span>
-              Sales <strong>{formatNaira(repProgress.revenue)}</strong>
+              {FEATURES.confirmedSalesTargets ? "Confirmed sales" : "Sales"}{" "}
+              <strong>{formatNaira(repProgress.revenue)}</strong>
             </span>
             <span>
               Remaining <strong>{formatNaira(repProgress.remaining)}</strong>
@@ -363,11 +407,10 @@ export function SalesPage() {
 
       <Panel
         className="mt-5"
-        title="Revenue over time"
+        title={confirmedMode ? "Confirmed sales over time" : "Revenue over time"}
         subtitle={
-          data.series.length > 1 && data.series[0]?.to !== data.series[0]?.from
-            ? "Weekly completed revenue"
-            : "Daily completed revenue"
+          (data.series.length > 1 && data.series[0]?.to !== data.series[0]?.from ? "Weekly " : "Daily ") +
+          (confirmedMode ? "money the accountant confirmed" : "completed revenue")
         }
         action={peak ? <span className="status status-brand self-start sm:self-auto">Peak: {formatShortDate(peak.from)}</span> : undefined}
       >
@@ -405,8 +448,12 @@ export function SalesPage() {
 
       <Panel
         className="mt-5 overflow-hidden"
-        title="Sales records"
-        subtitle={`${data.rows.length} records`}
+        title={confirmedMode ? "Goods supplied" : "Sales records"}
+        subtitle={
+          confirmedMode
+            ? `${data.rows.length} records · goods out to customers; each becomes a sale when its money is confirmed`
+            : `${data.rows.length} records`
+        }
         action={
           <>
             <div className="hidden lg:block">{filterControls}</div>

@@ -12,7 +12,7 @@ import { UserAvatar } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth-context";
 import { useGlobalFilters } from "@/hooks/use-global-filters";
-import { useSalesReport } from "@/hooks/use-giggles-reports";
+import { salesView, useSalesReport } from "@/hooks/use-giggles-reports";
 import { useCustomers } from "@/hooks/use-customers";
 import { useAllCustomerPayments } from "@/hooks/use-customer-payments";
 import { usePayments } from "@/hooks/use-payments";
@@ -167,8 +167,13 @@ export function ManagerCommand() {
   const orders = useCustomerOrders();
   const approvals = usePendingApprovals(tenantId);
 
-  const total = sales.data?.total ?? 0;
-  const delta = change(total, prevSales.data?.total ?? 0);
+  // Sales = money the Accountant confirmed; goods delivered are "supplied" (brief 4.2).
+  const view = salesView(sales.data);
+  const prevView = salesView(prevSales.data);
+  const confirmedBasis = view?.basis === "confirmed";
+  const total = view?.total ?? 0;
+  const supplied = sales.data?.total ?? 0;
+  const delta = change(total, prevView?.total ?? 0);
   const channelOf = new Map((customers.data ?? []).map((c) => [c.id, c.channel]));
   const keep = (c: { channel: string }) => !filters.channel || c.channel === filters.channel;
   const balances = customerBalances(allSales.data ?? [], payments.data ?? []);
@@ -191,12 +196,14 @@ export function ManagerCommand() {
 
   const rows = reps
     .map((r) => {
-      const value = sales.data?.byPerson.find((p) => p.userId === r.id)?.value ?? 0;
+      const value = view?.byPerson.find((p) => p.userId === r.id)?.value ?? 0;
+      const suppliedBy = sales.data?.byPerson.find((p) => p.userId === r.id)?.value ?? 0;
       const target = (targets.data ?? []).find((t) => t.userId === r.id)?.amount ?? 0;
       const v = visitRows.filter((x) => x.repId === r.id);
       return {
         r,
         value,
+        suppliedBy,
         target,
         visits: v.length,
         conv: visitConversion(v),
@@ -211,7 +218,7 @@ export function ManagerCommand() {
   const reached = pct(total, branchTarget);
   const moneyLoading =
     payments.isLoading || payIns.isLoading || allSales.isLoading || customers.isLoading;
-  const channels = sales.data?.byChannel ?? [];
+  const channels = view?.byChannel ?? [];
   const dateSpan = `${formatShortDate(range.from)} – ${formatShortDate(range.to)}`;
 
   return (
@@ -225,7 +232,9 @@ export function ManagerCommand() {
           >
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-label font-medium text-muted-foreground">Team sales</p>
+                <p className="text-label font-medium text-muted-foreground">
+                  {confirmedBasis ? "Confirmed sales" : "Team sales"}
+                </p>
                 {!sales.isLoading && !prevSales.isLoading && (
                   <span
                     className={`status tabular-nums ${delta.tone === "up" ? "status-success" : delta.tone === "down" ? "status-danger" : "status-muted"}`}
@@ -245,6 +254,13 @@ export function ManagerCommand() {
               >
                 <CountUp text={formatNaira(total)} />
               </Figure>
+              {confirmedBasis && (
+                <p className="mt-2 text-caption text-muted-foreground">
+                  Money the accountant confirmed ·{" "}
+                  <span className="font-semibold text-foreground tabular-nums">{formatNaira(supplied)}</span>{" "}
+                  goods supplied in the period
+                </p>
+              )}
             </div>
             <div>
               <div className="mb-2 flex items-baseline justify-between gap-3 text-caption">
@@ -330,7 +346,7 @@ export function ManagerCommand() {
         {/* ---- Trend, with what waits on you and the channel split beside it ---- */}
         <div className="grid gap-4 xl:grid-cols-12">
           <Card
-            title="Sales by day"
+            title={confirmedBasis ? "Confirmed sales by day" : "Sales by day"}
             meta={`${dateSpan} · dashed line is the previous period`}
             className="xl:col-span-8"
             action={
@@ -359,8 +375,8 @@ export function ManagerCommand() {
                 from={range.from}
                 to={range.to}
                 prevFrom={prev.from}
-                cur={sales.data?.byDay ?? []}
-                prev={prevSales.data?.byDay ?? []}
+                cur={view?.byDay ?? []}
+                prev={prevView?.byDay ?? []}
                 height="h-64 sm:h-72"
               />
             </WidgetState>
@@ -386,7 +402,7 @@ export function ManagerCommand() {
                 />
               </ul>
             </Card>
-            <Card title="Sales by channel">
+            <Card title={confirmedBasis ? "Confirmed sales by channel" : "Sales by channel"}>
               <WidgetState
                 loading={sales.isLoading}
                 error={sales.error}
@@ -418,7 +434,11 @@ export function ManagerCommand() {
         {/* ---- Each rep against target ---- */}
         <Card
           title="Rep performance"
-          meta="Sales in period against the month target"
+          meta={
+            confirmedBasis
+              ? "Confirmed sales in period against the month target · supplied = goods delivered, not yet paid for or confirmed"
+              : "Sales in period against the month target"
+          }
           bodyClassName="overflow-x-auto pb-1"
         >
           <WidgetState
@@ -427,12 +447,15 @@ export function ManagerCommand() {
             empty={!rows.length}
             emptyText="No active sales reps yet. Invite one from Team."
           >
-            <table className="w-full min-w-[720px] text-label">
+            <table className="w-full min-w-[820px] text-label">
               <thead>
                 <tr className="text-left">
                   <th className="px-5 py-2.5 font-medium sm:px-6">Rep</th>
                   <th className="px-4 py-2.5 font-medium">Against target</th>
-                  <th className="px-4 py-2.5 text-right font-medium">Sales</th>
+                  <th className="px-4 py-2.5 text-right font-medium">
+                    {confirmedBasis ? "Confirmed" : "Sales"}
+                  </th>
+                  {confirmedBasis && <th className="px-4 py-2.5 text-right font-medium">Supplied</th>}
                   <th className="px-4 py-2.5 text-right font-medium">Visits</th>
                   <th className="px-4 py-2.5 text-right font-medium">Conversion</th>
                   <th className="px-5 py-2.5 text-right font-medium sm:px-6">To remit</th>
@@ -469,6 +492,11 @@ export function ManagerCommand() {
                       <td className="px-4 py-3.5 text-right tabular-nums">
                         {formatNaira(x.value)}
                       </td>
+                      {confirmedBasis && (
+                        <td className="px-4 py-3.5 text-right tabular-nums text-muted-foreground">
+                          {formatNaira(x.suppliedBy)}
+                        </td>
+                      )}
                       <td className="px-4 py-3.5 text-right tabular-nums">{x.visits}</td>
                       <td className="px-4 py-3.5 text-right tabular-nums">
                         {formatPercent(x.conv, 0)}

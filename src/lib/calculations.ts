@@ -4,7 +4,7 @@
  */
 import type { Branch, Db, Sale, User } from "@/data/mock-db";
 import { addDays, daysBetween, daysInMonth, isoWeek, monthOf, type DateRange } from "@/lib/dates";
-import { getConfirmedSalesForRep } from "@/lib/confirmed-sales";
+import { getConfirmedSales, getConfirmedSalesForRep } from "@/lib/confirmed-sales";
 import { FEATURES } from "@/lib/features";
 
 export type SalesFilters = {
@@ -145,8 +145,10 @@ function progress(revenue: number, target: number) {
 }
 /** Monthly Target Remaining = Target − Cumulative Sales (PRD). */
 export function getBranchPerformance(db: Db, branchId: string, month: string) {
+  const range = monthRange(month, db.tenant.referenceDate);
   return progress(
-    getBranchRevenue(db, branchId, monthRange(month, db.tenant.referenceDate)),
+    // Confirmed sales, as for reps (FEATURES.confirmedSalesTargets); off = goods supplied.
+    FEATURES.confirmedSalesTargets ? getConfirmedSales(db, { branchId, range }) : getBranchRevenue(db, branchId, range),
     getBranchTarget(db, branchId, month),
   );
 }

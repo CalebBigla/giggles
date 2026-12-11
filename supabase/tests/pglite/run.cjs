@@ -136,6 +136,9 @@ async function main() {
     const visitFlow = require(path.join(__dirname, "visit-flow.test.cjs"));
     await visitFlow(db, tests.result);
     failed += visitFlow.result.failed;
+    const confirmedSalesReport = require(path.join(__dirname, "confirmed-sales-report.test.cjs"));
+    await confirmedSalesReport(db, tests.result);
+    failed += confirmedSalesReport.result.failed;
     if (process.argv.includes("--rls")) await require(path.join(__dirname, "rls-survey.cjs"))(db, tests.result);
   }
   await db.close();

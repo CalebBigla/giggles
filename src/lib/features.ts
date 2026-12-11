@@ -31,6 +31,12 @@ export const FEATURES = {
    */
   confirmedSalesTargets: true,
   /**
+   * Every "Sales" figure (Sales page, dashboards, reports, team pages) is confirmed
+   * sales: money the Accountant confirmed. Goods delivered show as "Supplied". Off:
+   * those screens go back to counting goods supplied as sales.
+   */
+  salesAreConfirmed: true,
+  /**
    * Money desk panels (Phase 3d), switched off to keep the desk clean: the Exceptions
    * list and Unallocated transfers (record, match or void money with no clear customer).
    */

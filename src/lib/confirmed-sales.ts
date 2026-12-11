@@ -50,3 +50,79 @@ export function getAwaitingForRep(db: Db, repId: string) {
     )
     .reduce((t, p) => t + p.amount, 0);
 }
+
+export type ConfirmedSalesFilters = {
+  range?: DateRange | undefined;
+  repId?: string | undefined;
+  branchId?: string | undefined;
+  branchIds?: string[] | null | undefined;
+  customerId?: string | undefined;
+  /** walk_in = counter and walk-in takings only; customer = customer accounts only. */
+  saleType?: "walk_in" | "customer" | undefined;
+};
+export type ConfirmedEntry = { date: string; amount: number; repId: string | null; kind: "payment" | "walk_in" };
+
+const inRange = (d: string, r?: DateRange) => !r || (d >= r.from && d <= r.to);
+
+/**
+ * Every confirmed sale (brief 4.2): customer money the Accountant confirmed (by payment
+ * date, for the rep who collected it or else the customer's rep), and walk-in or counter
+ * takings the Accountant confirmed (by sale date, for whoever recorded them). Same rule
+ * as get_sales_report's "confirmed" (0069).
+ */
+export function getConfirmedEntries(db: Db, f: ConfirmedSalesFilters = {}): ConfirmedEntry[] {
+  const out: ConfirmedEntry[] = [];
+  const branchOk = (b: string | null) => (!f.branchId || b === f.branchId) && (!f.branchIds || (b !== null && f.branchIds.includes(b)));
+  if (f.saleType !== "walk_in") {
+    for (const p of db.customerPayments) {
+      if (p.tenantId !== db.tenant.id || !inRange(p.paymentDate, f.range) || !isConfirmedMoney(db, p)) continue;
+      if (!branchOk(p.branchId) || (f.customerId && p.customerId !== f.customerId)) continue;
+      const repId = paymentRepId(db, p);
+      if (f.repId && repId !== f.repId) continue;
+      out.push({ date: p.paymentDate, amount: p.amount, repId, kind: "payment" });
+    }
+  }
+  if (f.saleType !== "customer" && !f.customerId) {
+    for (const s of db.sales) {
+      if (s.tenantId !== db.tenant.id || s.customerId || s.status !== "completed" || s.isPromo) continue;
+      if (s.moneyStatus !== "confirmed" || !inRange(s.saleDate, f.range) || !branchOk(s.branchId)) continue;
+      if (f.repId && s.salesRepId !== f.repId) continue;
+      const kept = s.quantity - (s.quantityReturned ?? 0);
+      out.push({ date: s.saleDate, amount: kept * s.unitPrice - s.discountAmount, repId: s.salesRepId, kind: "walk_in" });
+    }
+  }
+  return out;
+}
+
+export const getConfirmedSales = (db: Db, f: ConfirmedSalesFilters = {}) =>
+  getConfirmedEntries(db, f).reduce((t, e) => t + e.amount, 0);
+
+/**
+ * Money not yet a sale: cash with reps or remitted, payments waiting for the Accountant,
+ * and walk-in takings waiting for confirmation.
+ */
+export function getAwaitingConfirmation(db: Db, f: ConfirmedSalesFilters = {}) {
+  let total = 0;
+  let count = 0;
+  const branchOk = (b: string | null) => (!f.branchId || b === f.branchId) && (!f.branchIds || (b !== null && f.branchIds.includes(b)));
+  if (f.saleType !== "walk_in") {
+    for (const p of db.customerPayments) {
+      if (p.tenantId !== db.tenant.id || !["collected", "submitted", "acknowledged"].includes(p.status)) continue;
+      if (!branchOk(p.branchId) || (f.customerId && p.customerId !== f.customerId)) continue;
+      if (f.repId && paymentRepId(db, p) !== f.repId) continue;
+      total += p.amount;
+      count += 1;
+    }
+  }
+  if (f.saleType !== "customer" && !f.customerId) {
+    const orders = new Set<string>();
+    for (const s of db.sales) {
+      if (s.tenantId !== db.tenant.id || s.customerId || s.status !== "completed" || s.moneyStatus !== "pending") continue;
+      if (!branchOk(s.branchId) || (f.repId && s.salesRepId !== f.repId)) continue;
+      total += (s.quantity - (s.quantityReturned ?? 0)) * s.unitPrice - s.discountAmount;
+      orders.add(s.orderId ?? s.id);
+    }
+    count += orders.size;
+  }
+  return { total, count };
+}

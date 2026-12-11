@@ -259,8 +259,10 @@ module.exports = async function characterisation(db, { ID }) {
       p1.id,
     ])
   ).rows?.[0]?.r;
-  eq("report: P1 sales value today (50,000 + 27,000)", rep?.total, 77000);
-  eq("report: P1 units today", rep?.units, 8);
+  // Changed on purpose (0069, finding F3 fixed): O2 is on the way, not delivered, so the
+  // report's supplied figure leaves it out. Was 77,000 / 8 units.
+  eq("report: P1 supplied value today (50,000; O2's 27,000 is still on the way)", rep?.total, 50000);
+  eq("report: P1 units today (was 8)", rep?.units, 5);
   const rep2 = (
     await as(ID.owner, `SELECT public.get_sales_report($1::date,$1::date,$2,null,null) r`, [
       today,

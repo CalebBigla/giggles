@@ -4,7 +4,8 @@
  */
 import type { Db, Role, User, UserStatus } from "@/data/mock-db";
 import type { AccessScope } from "@/lib/session";
-import { isEnabled } from "@/lib/features";
+import { FEATURES, isEnabled } from "@/lib/features";
+import { getConfirmedSales } from "@/lib/confirmed-sales";
 import { filterSales, saleTotal } from "@/lib/calculations";
 import { findRepTarget, getTargetProgress } from "@/lib/catalog-calculations";
 
@@ -81,7 +82,10 @@ export function getRepPerformance(db: Db, repId: string, month: string, range: {
   const target = findRepTarget(db, repId, month);
   const progress = target ? getTargetProgress(db, target) : null;
   const sales = filterSales(db, { repId, range });
-  return { target, progress, salesCount: sales.length, revenue: sales.reduce((s, x) => s + saleTotal(x), 0) };
+  const supplied = sales.reduce((s, x) => s + saleTotal(x), 0);
+  // Sales = money the Accountant confirmed; supplied = goods delivered (brief 4.2).
+  const revenue = FEATURES.salesAreConfirmed ? getConfirmedSales(db, { repId, range }) : supplied;
+  return { target, progress, salesCount: sales.length, revenue, supplied };
 }
 
 export function getStorekeeperActivity(db: Db, userId: string) {

@@ -277,7 +277,7 @@ export function StorekeeperDashboard() {
           >
             <dl className="mx-2 mb-2 grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-border bg-border">
               {[
-                { label: "Sales", value: warehouse.revenue, tone: "" },
+                { label: "Goods out", value: warehouse.revenue, tone: "" },
                 { label: "Confirmed", value: warehouse.confirmed, tone: "text-success" },
                 {
                   label: "Awaiting",

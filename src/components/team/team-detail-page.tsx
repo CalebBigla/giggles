@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { isEnabled, needsBranchPicker, showBranches } from "@/lib/features";
+import { FEATURES, isEnabled, needsBranchPicker, showBranches } from "@/lib/features";
+import { getConfirmedSales } from "@/lib/confirmed-sales";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Pencil, Power, Trash2 } from "lucide-react";
 
@@ -203,19 +204,21 @@ function RepSection({
   const { db } = useLiveWorkspace({ movements: true });
   if (managerView) {
     const sales = filterSales(db, { repId, range });
-    const revenue = sales.reduce((sum, sale) => sum + saleTotal(sale), 0);
+    const supplied = sales.reduce((sum, sale) => sum + saleTotal(sale), 0);
+    const confirmed = FEATURES.salesAreConfirmed;
+    const revenue = confirmed ? getConfirmedSales(db, { repId, range }) : supplied;
     return (
       <Panel
         title={`Sales activity · ${formatMonth(month)}`}
-        subtitle="Completed sales recorded by this representative"
+        subtitle={confirmed ? "Confirmed sales: money the accountant confirmed" : "Completed sales recorded by this representative"}
       >
         <div className="grid grid-cols-2 gap-3 p-5">
           <MetricCard
             icon={CircleDollarSign}
             tone="success"
-            label="Monthly sales"
+            label={confirmed ? "Confirmed sales" : "Monthly sales"}
             value={formatNaira(revenue)}
-            detail={`${formatNumber(sales.length)} sales`}
+            detail={confirmed ? `${formatNaira(supplied)} supplied` : `${formatNumber(sales.length)} sales`}
           />
         </div>
       </Panel>
@@ -225,7 +228,11 @@ function RepSection({
   return (
     <Panel
       title={`Performance · ${formatMonth(month)}`}
-      subtitle="Achievement is calculated from recorded sales"
+      subtitle={
+        FEATURES.salesAreConfirmed
+          ? "Achievement counts confirmed sales: money the accountant confirmed"
+          : "Achievement is calculated from recorded sales"
+      }
       action={
         p.target ? (
           <Button variant="secondary" size="sm" asChild>
@@ -246,9 +253,13 @@ function RepSection({
         <MetricCard
           icon={CircleDollarSign}
           tone="success"
-          label="Monthly sales"
+          label={FEATURES.salesAreConfirmed ? "Confirmed sales" : "Monthly sales"}
           value={formatNaira(p.revenue)}
-          detail={`${formatNumber(p.salesCount)} sales`}
+          detail={
+            FEATURES.salesAreConfirmed
+              ? `${formatNaira(p.supplied)} supplied`
+              : `${formatNumber(p.salesCount)} sales`
+          }
         />
         <div className="col-span-2 rounded-lg border border-border bg-card p-4 shadow-panel xl:col-span-1">
           <p className="text-xs text-muted-foreground">Target progress</p>
@@ -309,7 +320,14 @@ function ManagerSection({
   const team = getManagerTeam(db, manager);
   const revenue = team
     .filter((member) => member.role === "sales_rep")
-    .reduce((sum, member) => sum + getSalesRevenue(db, { repId: member.id, range }), 0);
+    .reduce(
+      (sum, member) =>
+        sum +
+        (FEATURES.salesAreConfirmed
+          ? getConfirmedSales(db, { repId: member.id, range })
+          : getSalesRevenue(db, { repId: member.id, range })),
+      0,
+    );
   return (
     <Panel title={`Team summary · ${formatMonth(month)}`}>
       <div className="grid grid-cols-2 gap-3 p-5 xl:grid-cols-3">
@@ -323,7 +341,15 @@ function ManagerSection({
         <MetricCard
           icon={CircleDollarSign}
           tone="success"
-          label={showBranches() ? "Branch sales this month" : "Sales this month"}
+          label={
+            FEATURES.salesAreConfirmed
+              ? showBranches()
+                ? "Branch confirmed sales this month"
+                : "Confirmed sales this month"
+              : showBranches()
+                ? "Branch sales this month"
+                : "Sales this month"
+          }
           value={formatNaira(revenue)}
         />
       </div>
